@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 治疗项目管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>基础数据管理</span>
+                    <span>治疗项目管理</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">治疗项目管理</h1>
+
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="nameFilter">项目名称</label>
+                                <input type="text" id="nameFilter" class="filter-input" placeholder="请输入名称">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="codeFilter">项目/HIS编码</label>
+                                <input type="text" id="codeFilter" class="filter-input" placeholder="请输入编码">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="catFilter">项目分类</label>
+                                <select id="catFilter" class="filter-select">
+                                    <option value="">全部分类</option>
+                                    <option value="运动治疗">运动治疗</option>
+                                    <option value="物理治疗">物理治疗</option>
+                                    <option value="物理因子">物理因子</option>
+                                    <option value="作业治疗">作业治疗</option>
+                                    <option value="言语吞咽">言语吞咽</option>
+                                    <option value="专科护理">专科护理</option>
+                                    <option value="心理治疗">心理治疗</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-left">
+                            <button type="button" class="ui-btn ui-btn-primary" id="addItemBtn">
+                                <i class="fas fa-plus"></i> 新增治疗项目
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 56px;">序号</th>
+                                    <th>项目名称</th>
+                                    <th>项目编码</th>
+                                    <th>分类</th>
+                                    <th>单价(元)</th>
+                                    <th>计费单位</th>
+                                    <th>默认时长(分)</th>
+                                    <th>默认频率</th>
+                                    <th>HIS项目编码</th>
+                                    <th>医保编码</th>
+                                    <th>状态</th>
+                                    <th style="width: 140px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="proto-modal-overlay" id="itemModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3 id="itemModalTitle">新增治疗项目</h3>
+                <button type="button" class="proto-modal-close" data-close="itemModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiName"><span class="required-mark">*</span>项目名称</label>
+                        <input type="text" id="tiName" class="proto-input" placeholder="请输入项目名称">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiCode"><span class="required-mark">*</span>项目编码</label>
+                        <input type="text" id="tiCode" class="proto-input" placeholder="如 PT-YD01">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiCategory"><span class="required-mark">*</span>项目分类</label>
+                        <select id="tiCategory" class="proto-select">
+                            <option value="运动治疗">运动治疗</option>
+                            <option value="物理治疗">物理治疗</option>
+                            <option value="物理因子">物理因子</option>
+                            <option value="作业治疗">作业治疗</option>
+                            <option value="言语吞咽">言语吞咽</option>
+                            <option value="专科护理">专科护理</option>
+                            <option value="心理治疗">心理治疗</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiPrice"><span class="required-mark">*</span>单价（元）</label>
+                        <input type="number" id="tiPrice" class="proto-input" min="0" step="1" placeholder="请输入单价">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiUnit"><span class="required-mark">*</span>计费单位</label>
+                        <select id="tiUnit" class="proto-select">
+                            <option value="次">次</option>
+                            <option value="部位">部位</option>
+                            <option value="半小时">半小时</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiDuration"><span class="required-mark">*</span>默认时长（分钟）</label>
+                        <input type="number" id="tiDuration" class="proto-input" min="5" value="30">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiDefaultFreq"><span class="required-mark">*</span>默认执行频率</label>
+                        <select id="tiDefaultFreq" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiHisCode">HIS 项目编码</label>
+                        <input type="text" id="tiHisCode" class="proto-input" placeholder="二期 HIS 对接编码">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiMedicareCode">国家医保编码</label>
+                        <input type="text" id="tiMedicareCode" class="proto-input" placeholder="选填">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiEquip">关联设备类型</label>
+                        <input type="text" id="tiEquip" class="proto-input" placeholder="如 运动训练设备">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiStatus">状态</label>
+                        <select id="tiStatus" class="proto-select">
+                            <option value="active">启用</option>
+                            <option value="disabled">停用</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="itemModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveItemBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('treatment_items');
+
+            const state = { currentPage: 1, pageSize: 10, name: '', code: '', category: '', editingId: null };
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function getList() {
+                return RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []);
+            }
+
+            function getFiltered() {
+                const nKw = state.name.trim().toLowerCase();
+                const cKw = state.code.trim().toLowerCase();
+                return getList().filter(function(item) {
+                    const mName = !nKw || (item.name || '').toLowerCase().includes(nKw);
+                    const mCode = !cKw || ((item.code || '') + (item.hisItemCode || '')).toLowerCase().includes(cKw);
+                    const mCat = !state.category || item.category === state.category;
+                    return mName && mCode && mCat;
+                });
+            }
+
+            function render() {
+                const list = getFiltered();
+                const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+                const start = (state.currentPage - 1) * state.pageSize;
+                const items = list.slice(start, start + state.pageSize);
+
+                if (items.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="12">暂无匹配数据</td></tr>';
+                } else {
+                    tableBody.innerHTML = items.map(function(it, idx) {
+                        return `
+                            <tr data-id="${it.id}">
+                                <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(it.name)}</td>
+                                <td>${RehabStore.escapeHtml(it.code)}</td>
+                                <td><span class="plain-tag">${RehabStore.escapeHtml(it.category)}</span></td>
+                                <td>¥${Number(it.price || 0).toFixed(2)}</td>
+                                <td>${RehabStore.escapeHtml(it.billingUnit || '次')}</td>
+                                <td>${it.duration || 30}</td>
+                                <td>${RehabStore.escapeHtml(it.defaultFrequency || '每日1次')}</td>
+                                <td>${RehabStore.escapeHtml(it.hisItemCode || '-')}</td>
+                                <td>${RehabStore.escapeHtml(it.medicareCode || '-')}</td>
+                                <td>${it.status === 'active' ? '启用' : '<span style="color:var(--text-secondary);">停用</span>'}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-edit">编辑</button>
+                                        <button type="button" class="row-btn is-danger action-del">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                totalCountEl.textContent = list.length;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+                let pHtml = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    pHtml += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                pHtml += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = pHtml;
+            }
+
+            function initDefaultFreqOptions() {
+                document.getElementById('tiDefaultFreq').innerHTML = (RehabStore.FREQUENCY_OPTIONS || ['每日1次']).map(function(f) {
+                    return `<option value="${RehabStore.escapeHtml(f)}">${RehabStore.escapeHtml(f)}</option>`;
+                }).join('');
+            }
+
+            function openModal(item) {
+                initDefaultFreqOptions();
+                state.editingId = item ? item.id : null;
+                document.getElementById('itemModalTitle').textContent = item ? '编辑治疗项目' : '新增治疗项目';
+                document.getElementById('tiName').value = item ? item.name : '';
+                document.getElementById('tiCode').value = item ? item.code : '';
+                document.getElementById('tiCategory').value = item ? item.category : '运动治疗';
+                document.getElementById('tiPrice').value = item ? item.price : '';
+                document.getElementById('tiUnit').value = item ? (item.billingUnit || '次') : '次';
+                document.getElementById('tiDuration').value = item ? (item.duration || 30) : 30;
+                document.getElementById('tiDefaultFreq').value = item ? (item.defaultFrequency || '每日1次') : '每日1次';
+                document.getElementById('tiHisCode').value = item ? (item.hisItemCode || '') : '';
+                document.getElementById('tiMedicareCode').value = item ? (item.medicareCode || '') : '';
+                document.getElementById('tiEquip').value = item ? (item.equipmentType || '') : '';
+                document.getElementById('tiStatus').value = item ? (item.status || 'active') : 'active';
+                document.getElementById('itemModal').classList.add('is-open');
+            }
+
+            document.getElementById('addItemBtn').addEventListener('click', function() { openModal(null); });
+
+            document.getElementById('saveItemBtn').addEventListener('click', function() {
+                const name = document.getElementById('tiName').value.trim();
+                const code = document.getElementById('tiCode').value.trim();
+                const price = Number(document.getElementById('tiPrice').value);
+                if (!name || !code || isNaN(price) || price < 0) {
+                    showMessage('请填写项目名称、编码和有效单价', 'error');
+                    return;
+                }
+                const list = getList();
+                const payload = {
+                    name, code,
+                    category: document.getElementById('tiCategory').value,
+                    price,
+                    billingUnit: document.getElementById('tiUnit').value,
+                    duration: Number(document.getElementById('tiDuration').value) || 30,
+                    defaultFrequency: document.getElementById('tiDefaultFreq').value || '每日1次',
+                    hisItemCode: document.getElementById('tiHisCode').value.trim(),
+                    medicareCode: document.getElementById('tiMedicareCode').value.trim(),
+                    equipmentType: document.getElementById('tiEquip').value.trim() || '无专用设备',
+                    status: document.getElementById('tiStatus').value
+                };
+                if (state.editingId) {
+                    const idx = list.findIndex(function(x) { return x.id === state.editingId; });
+                    if (idx !== -1) list[idx] = Object.assign({}, list[idx], payload);
+                } else {
+                    list.unshift(Object.assign({ id: RehabStore.nextId('TI', list) }, payload));
+                }
+                RehabStore.write(RehabStore.KEYS.TREATMENT_ITEMS, list);
+                document.getElementById('itemModal').classList.remove('is-open');
+                render();
+                showMessage('治疗项目保存成功', 'success');
+            });
+
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-id]');
+                if (!row) return;
+                const id = row.getAttribute('data-id');
+                const list = getList();
+                const item = list.find(function(x) { return x.id === id; });
+                if (!item) return;
+
+                if (e.target.closest('.action-edit')) {
+                    openModal(item);
+                } else if (e.target.closest('.action-del')) {
+                    if (confirm(`确定删除治疗项目“${item.name}”吗？`)) {
+                        RehabStore.write(RehabStore.KEYS.TREATMENT_ITEMS, list.filter(function(x) { return x.id !== id; }));
+                        render();
+                        showMessage('删除成功', 'success');
+                    }
+                }
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                state.name = document.getElementById('nameFilter').value;
+                state.code = document.getElementById('codeFilter').value;
+                state.category = document.getElementById('catFilter').value;
+                state.currentPage = 1;
+                render();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('nameFilter').value = '';
+                document.getElementById('codeFilter').value = '';
+                document.getElementById('catFilter').value = '';
+                state.name = state.code = state.category = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+                const totalPages = Math.max(1, Math.ceil(getFiltered().length / state.pageSize));
+                if (action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (pageAttr) state.currentPage = parseInt(pageAttr, 10);
+                render();
+            });
+
+            jumpPageInput.addEventListener('change', function() {
+                const totalPages = Math.max(1, Math.ceil(getFiltered().length / state.pageSize));
+                let p = parseInt(this.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

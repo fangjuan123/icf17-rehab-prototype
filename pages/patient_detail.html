@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 患者详情</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .pd-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .pd-header-card {
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .pd-qr-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            width: 80px;
+        }
+
+        .pd-qr-box {
+            width: 68px;
+            height: 68px;
+            padding: 4px;
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+            background-color: #fff;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .pd-qr-box:hover {
+            border-color: var(--primary-color);
+        }
+
+        .pd-qr-box svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .pd-patient-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .pd-info-col {
+            flex: 1;
+            min-width: 0;
+            display: grid;
+            grid-template-columns: 1.05fr 1.25fr 0.95fr;
+            gap: 8px 14px;
+            font-size: 14px;
+        }
+
+        .pd-info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            line-height: 1.5;
+        }
+
+        .pd-info-item.is-span-all {
+            grid-column: 1 / -1;
+        }
+
+        .pd-info-label {
+            color: var(--text-secondary);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .pd-info-val {
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pd-metrics-col {
+            flex-shrink: 0;
+            padding-left: 18px;
+            border-left: 1px solid #ebeef5;
+            display: grid;
+            grid-template-columns: max-content max-content;
+            gap: 10px 18px;
+            font-size: 14px;
+        }
+
+        .pd-metric-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .pd-metric-icon {
+            color: var(--text-secondary);
+            font-size: 12px;
+            width: 14px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .pd-metric-label {
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pd-metric-val {
+            color: var(--text-primary);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pd-body-split {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .pd-tree-card {
+            width: 236px;
+            flex-shrink: 0;
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 12px 0;
+            max-height: calc(100vh - 230px);
+            overflow-y: auto;
+        }
+
+        .pd-tree-group {
+            margin-bottom: 4px;
+        }
+
+        .pd-tree-group-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .pd-tree-group-header:hover {
+            background-color: #f7f8fa;
+        }
+
+        .pd-tree-caret {
+            font-size: 12px;
+            color: var(--text-secondary);
+            width: 12px;
+            text-align: center;
+            transition: transform 0.15s;
+        }
+
+        .pd-tree-group.is-collapsed .pd-tree-caret {
+            transform: rotate(-90deg);
+        }
+
+        .pd-tree-group.is-collapsed .pd-tree-children {
+            display: none;
+        }
+
+        .pd-tree-leaf {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 16px 8px 34px;
+            font-size: 14px;
+            color: var(--text-regular);
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .pd-tree-leaf:hover {
+            background-color: #f7f8fa;
+            color: var(--text-primary);
+        }
+
+        .pd-tree-leaf.is-active {
+            background-color: #ecf5ff;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .pd-tree-leaf-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pd-tree-count {
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .pd-tree-leaf.is-active .pd-tree-count {
+            color: var(--primary-color);
+        }
+
+        .pd-main-card {
+            flex: 1;
+            min-width: 0;
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 18px 20px;
+            min-height: 540px;
+        }
+
+        .pd-main-card .data-table th,
+        .pd-main-card .data-table td {
+            padding: 10px 8px;
+        }
+
+        .pd-main-card .cell-ellipsis {
+            max-width: 148px;
+        }
+
+        .pd-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #ebeef5;
+        }
+
+        .pd-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .pd-filter-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 12px 16px;
+            background-color: #f7f8fa;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            margin-bottom: 14px;
+        }
+
+        .pd-filter-left {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pd-date-input {
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: #fff;
+            outline: none;
+        }
+
+        .pd-date-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .pd-toolbar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .pd-table-footer {
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pd-archive-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            border-top: 1px solid #ebeef5;
+            border-left: 1px solid #ebeef5;
+        }
+
+        .pd-archive-cell {
+            display: flex;
+            border-right: 1px solid #ebeef5;
+            border-bottom: 1px solid #ebeef5;
+            font-size: 14px;
+        }
+
+        .pd-archive-cell.is-full {
+            grid-column: 1 / -1;
+        }
+
+        .pd-archive-label {
+            width: 124px;
+            flex-shrink: 0;
+            padding: 10px 12px;
+            background-color: #f7f8fa;
+            color: var(--text-secondary);
+            border-right: 1px solid #ebeef5;
+        }
+
+        .pd-archive-val {
+            flex: 1;
+            padding: 10px 12px;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        .pd-sub-block-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 18px 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pd-sub-block-title:first-child {
+            margin-top: 0;
+        }
+
+        .pd-scale-score-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background-color: #f7f8fa;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            margin-bottom: 14px;
+            font-size: 14px;
+        }
+
+        .pd-scale-items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .pd-scale-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 12px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .pd-scale-item-label {
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .pd-opt-group {
+            display: inline-flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .pd-opt-btn {
+            min-width: 34px;
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: #fff;
+            color: var(--text-regular);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .pd-opt-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .pd-opt-btn.is-selected {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #fff;
+        }
+
+        .pd-bedside-card {
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            padding: 20px;
+            text-align: center;
+            background-color: #fff;
+        }
+
+        .pd-bedside-qr {
+            width: 176px;
+            height: 176px;
+            margin: 12px auto;
+            padding: 8px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+        }
+
+        .pd-bedside-qr svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .pd-bedside-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 14px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #ebeef5;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .pd-photo-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .pd-photo-card {
+            width: 132px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #fafbfc;
+        }
+
+        .pd-photo-card img {
+            width: 100%;
+            height: 82px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .pd-photo-name {
+            padding: 4px 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pd-sig-box {
+            margin-top: 8px;
+            padding: 8px 12px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            background-color: #fafbfc;
+            display: inline-flex;
+            align-items: center;
+            min-height: 52px;
+        }
+
+        .pd-sig-box img {
+            max-height: 44px;
+            display: block;
+        }
+
+        @media screen and (max-width: 1180px) {
+            .pd-header-card {
+                flex-wrap: wrap;
+            }
+            .pd-metrics-col {
+                width: 100%;
+                padding-left: 0;
+                padding-top: 12px;
+                border-left: none;
+                border-top: 1px solid #ebeef5;
+            }
+        }
+
+        @media screen and (max-width: 900px) {
+            .pd-body-split {
+                flex-direction: column;
+            }
+            .pd-tree-card {
+                width: 100%;
+                max-height: none;
+            }
+            .pd-info-col,
+            .pd-archive-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <a href="patients.html">患者管理</a>
+                    <span>患者详情</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="pd-top-bar">
+                    <h1 class="page-title" style="margin-bottom: 0;">患者详情</h1>
+                    <button type="button" class="ui-btn ui-btn-default" id="backPatientsBtn">返回患者列表</button>
+                </div>
+
+                <!-- 顶部患者基本信息 + 床头二维码 -->
+                <div class="pd-header-card" id="patientHeaderCard"></div>
+
+                <!-- 下方左侧树状结构 + 右侧内容区 -->
+                <div class="pd-body-split">
+                    <div class="pd-tree-card" id="patientTreeNav"></div>
+                    <div class="pd-main-card" id="patientMainContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 床头二维码预览/打印弹窗 -->
+    <div class="proto-modal-overlay" id="qrCardModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>床头二维码</h3>
+                <button type="button" class="proto-modal-close" data-close="qrCardModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="qrCardBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="qrCardModal">关闭</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="printQrBtn">打印床头卡</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 专科量表新增 / 编辑弹窗 -->
+    <div class="proto-modal-overlay" id="scaleFormModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3 id="scaleFormTitle">新增评估</h3>
+                <button type="button" class="proto-modal-close" data-close="scaleFormModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid" style="margin-bottom: 14px;">
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="sfDate"><span class="required-mark">*</span>评估日期</label>
+                        <input type="date" id="sfDate" class="proto-input">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="sfTimepoint"><span class="required-mark">*</span>评估时点</label>
+                        <select id="sfTimepoint" class="proto-select">
+                            <option value="initial">初评</option>
+                            <option value="middle">中评</option>
+                            <option value="final">末评</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="sfEvaluator"><span class="required-mark">*</span>评估人</label>
+                        <select id="sfEvaluator" class="proto-select"></select>
+                    </div>
+                </div>
+
+                <div class="pd-scale-score-bar">
+                    <span>实时评定结果：<strong id="sfLiveScore">-</strong></span>
+                    <span>临床分级：<strong id="sfLiveLevel" style="color: var(--primary-color);">-</strong></span>
+                </div>
+
+                <div class="pd-scale-items-list" id="sfItemsContainer"></div>
+
+                <div class="proto-form-field">
+                    <label class="proto-field-label" for="sfRemark">评估备注</label>
+                    <textarea id="sfRemark" class="proto-textarea" placeholder="请输入临床观察或补充说明"></textarea>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="scaleFormModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveScaleBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 评估记录详情 / 打印预览弹窗 -->
+    <div class="proto-modal-overlay" id="recordDetailModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3 id="recordDetailTitle">评估详情</h3>
+                <button type="button" class="proto-modal-close" data-close="recordDetailModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="recordDetailBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="recordDetailModal">关闭</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="printRecordBtn" style="display: none;">打印评估表</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('patients');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const managedPatients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+            const requestedId = urlParams.get('patientId') || '';
+            let patient = managedPatients.find(function(p) { return p.id === requestedId; }) || managedPatients[0];
+
+            if (!patient) {
+                document.getElementById('patientHeaderCard').innerHTML = '<div style="padding:20px;color:var(--text-secondary);">未找到在管患者信息</div>';
+                document.getElementById('patientTreeNav').style.display = 'none';
+                document.getElementById('patientMainContent').innerHTML = '<div style="text-align:center;padding:48px;color:var(--text-secondary);">暂无可查看的患者档案</div>';
+                document.getElementById('backPatientsBtn').addEventListener('click', function() {
+                    window.location.href = 'patients.html';
+                });
+                return;
+            }
+
+            const state = {
+                activeNode: urlParams.get('node') || 'archive',
+                collapsedGroups: {},
+                dateStart: '',
+                dateEnd: '',
+                selectedPlanId: '',
+                editingScaleCode: '',
+                editingRecordId: null,
+                draftScaleValues: {}
+            };
+
+            const SCALE_MAP = {};
+            (RehabStore.SPECIAL_SCALE_DEFS || []).forEach(function(def) {
+                SCALE_MAP[def.code] = def;
+            });
+
+            function buildQrSvg(seedText) {
+                const size = 21;
+                const cells = [];
+                for (let r = 0; r < size; r++) {
+                    cells[r] = new Array(size).fill(false);
+                }
+
+                function drawFinder(sr, sc) {
+                    for (let r = 0; r < 7; r++) {
+                        for (let c = 0; c < 7; c++) {
+                            const border = r === 0 || r === 6 || c === 0 || c === 6;
+                            const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                            cells[sr + r][sc + c] = border || center;
+                        }
+                    }
+                }
+
+                drawFinder(0, 0);
+                drawFinder(0, size - 7);
+                drawFinder(size - 7, 0);
+
+                let hash = 2166136261;
+                const str = String(seedText || 'REHAB');
+                for (let i = 0; i < str.length; i++) {
+                    hash ^= str.charCodeAt(i);
+                    hash = Math.imul(hash, 16777619);
+                }
+
+                function inFinderArea(r, c) {
+                    if (r < 8 && c < 8) return true;
+                    if (r < 8 && c >= size - 8) return true;
+                    if (r >= size - 8 && c < 8) return true;
+                    return false;
+                }
+
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (inFinderArea(r, c)) continue;
+                        hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619) >>> 0;
+                        cells[r][c] = (hash % 11) < 5;
+                    }
+                }
+
+                let rects = '';
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (cells[r][c]) {
+                            rects += `<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#1f2937"/>`;
+                        }
+                    }
+                }
+                return `<svg viewBox="0 0 ${size + 2} ${size + 2}" xmlns="http://www.w3.org/2000/svg"><rect width="${size + 2}" height="${size + 2}" fill="#ffffff"/>${rects}</svg>`;
+            }
+
+            function getInitialStatusSummary() {
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const assessments = RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []);
+                const settings = RehabStore.read(RehabStore.KEYS.ICF_SETTINGS, { lockHours: 72 });
+                const lockHours = Number(settings.lockHours) || 72;
+                const initialTask = tasks.find(function(t) {
+                    return t.patientId === patient.id && t.timepoint === 'initial';
+                });
+                if (!initialTask) {
+                    const isOverdue = Boolean(
+                        patient.admissionTime &&
+                        RehabStore.getHoursUntilDeadline(RehabStore.addHoursStr(patient.admissionTime, lockHours)) <= 0
+                    );
+                    return { label: '待发起', isOverdue: isOverdue };
+                }
+                if (initialTask.status === 'submitted') return { label: '已完成', isOverdue: false };
+                if (initialTask.status === 'locked') {
+                    const a = assessments.find(function(x) { return x.id === initialTask.assessmentId; });
+                    const started = Boolean(a && (a.startedAt || (a.scores && Object.keys(a.scores).length > 0)));
+                    return { label: started ? '评估中' : '待评估', isOverdue: true };
+                }
+                if (initialTask.status === 'in_progress') return { label: '评估中', isOverdue: false };
+                return { label: '待评估', isOverdue: false };
+            }
+
+            function getPatientTasks() {
+                return RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []).filter(function(t) {
+                    return t.patientId === patient.id;
+                });
+            }
+
+            function getPatientAssessmentsMap() {
+                const map = {};
+                RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []).forEach(function(a) {
+                    if (a.patientId === patient.id) {
+                        RehabStore.ensureAssessmentGroupData(a);
+                        map[a.id] = a;
+                    }
+                });
+                return map;
+            }
+
+            function getSpecialRecords(scaleCode) {
+                return RehabStore.read(RehabStore.KEYS.SPECIAL_ASSESSMENTS, []).filter(function(r) {
+                    return r.patientId === patient.id && (!scaleCode || r.scaleCode === scaleCode);
+                }).sort(function(a, b) {
+                    return (b.evalDate || '').localeCompare(a.evalDate || '');
+                });
+            }
+
+            function maskIdCard(idCard) {
+                if (!idCard) return '-';
+                if (idCard.length >= 14) {
+                    return idCard.slice(0, 6) + '********' + idCard.slice(-4);
+                }
+                return idCard;
+            }
+
+            function filterByDateRange(list, dateExtractor) {
+                return list.filter(function(item) {
+                    const raw = String(dateExtractor(item) || '').slice(0, 10);
+                    if (state.dateStart && (!raw || raw < state.dateStart)) return false;
+                    if (state.dateEnd && (!raw || raw > state.dateEnd)) return false;
+                    return true;
+                });
+            }
+
+            function renderHeaderCard() {
+                const initSt = getInitialStatusSummary();
+                const qrSvg = buildQrSvg(`PATIENT|${patient.visitNo}|${patient.name}|${patient.wardName}|${patient.bedNo}`);
+                const admDoctor = patient.admissionDoctor || patient.attendingDoctor || '-';
+                const bedDoctor = patient.bedDoctor || (patient.visitType === '住院' ? (patient.attendingDoctor || '-') : '-');
+
+                document.getElementById('patientHeaderCard').innerHTML = `
+                    <div class="pd-qr-col">
+                        <div class="pd-qr-box" id="openQrCardBtn" title="点击查看/打印床头二维码">${qrSvg}</div>
+                        <div class="pd-patient-name">${RehabStore.escapeHtml(patient.name)}</div>
+                        <span class="plain-tag">${RehabStore.escapeHtml(patient.visitType)}</span>
+                    </div>
+                    <div class="pd-info-col">
+                        <div class="pd-info-item">
+                            <span class="pd-info-label">状态：</span>
+                            <span class="pd-info-val">
+                                <span class="plain-tag">${RehabStore.escapeHtml(patient.inHospitalStatus || '-')}</span>
+                                <span class="plain-tag${initSt.label === '已完成' ? ' is-primary' : ''}">初评：${initSt.label}</span>
+                                ${initSt.isOverdue ? '<span class="plain-tag is-danger">已超时</span>' : ''}
+                            </span>
+                        </div>
+                        <div class="pd-info-item">
+                            <span class="pd-info-label">入院病区：</span>
+                            <span class="pd-info-val">${RehabStore.escapeHtml(patient.wardName || '-')} / ${RehabStore.escapeHtml(patient.deptName || '-')}</span>
+                        </div>
+                        <div class="pd-info-item">
+                            <span class="pd-info-label">性别/年龄：</span>
+                            <span class="pd-info-val">${RehabStore.escapeHtml(patient.gender || '-')} / ${patient.age || '-'}岁</span>
+                        </div>
+                        <div class="pd-info-item">
+                            <span class="pd-info-label">入院时间：</span>
+                            <span class="pd-info-val">${RehabStore.escapeHtml(patient.admissionTime || '-')}</span>
+                        </div>
+                        <div class="pd-info-item">
+                            <span class="pd-info-label">床号：</span>
+                            <span class="pd-info-val">${RehabStore.escapeHtml(patient.bedNo || '-')}</span>
+                        </div>
+                        <div class="pd-info-item">
+                            <span class="pd-info-label">住院/门诊号：</span>
+                            <span class="pd-info-val">${RehabStore.escapeHtml(patient.visitNo || '-')}</span>
+                        </div>
+                        <div class="pd-info-item is-span-all">
+                            <span class="pd-info-label">入院主诊断：</span>
+                            <span class="pd-info-val" title="${RehabStore.escapeHtml(patient.mainDiagnosis || '-')}">${RehabStore.escapeHtml(patient.mainDiagnosis || '-')}</span>
+                        </div>
+                    </div>
+                    <div class="pd-metrics-col">
+                        <div class="pd-metric-item">
+                            <i class="fas fa-user-md pd-metric-icon"></i>
+                            <span class="pd-metric-label">入院医生：</span>
+                            <span class="pd-metric-val">${RehabStore.escapeHtml(admDoctor)}</span>
+                        </div>
+                        <div class="pd-metric-item">
+                            <i class="fas fa-stethoscope pd-metric-icon"></i>
+                            <span class="pd-metric-label">管床医生：</span>
+                            <span class="pd-metric-val">${RehabStore.escapeHtml(bedDoctor)}</span>
+                        </div>
+                        <div class="pd-metric-item">
+                            <i class="fas fa-id-card pd-metric-icon"></i>
+                            <span class="pd-metric-label">费别：</span>
+                            <span class="pd-metric-val">${RehabStore.escapeHtml(patient.insuranceType || '-')}</span>
+                        </div>
+                        <div class="pd-metric-item">
+                            <i class="fas fa-yen-sign pd-metric-icon"></i>
+                            <span class="pd-metric-label">总费用：</span>
+                            <span class="pd-metric-val">${RehabStore.escapeHtml(RehabStore.formatCurrency(patient.totalFee))}元</span>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('openQrCardBtn').addEventListener('click', function() {
+                    document.getElementById('qrCardBody').innerHTML = `
+                        <div class="pd-bedside-card">
+                            <div style="font-size:16px;font-weight:600;color:var(--text-primary);">${RehabStore.escapeHtml(patient.name)}（${RehabStore.escapeHtml(patient.gender)} / ${patient.age}岁）</div>
+                            <div style="font-size:14px;color:var(--text-secondary);margin-top:4px;">${RehabStore.escapeHtml(patient.wardName || '-')} · ${RehabStore.escapeHtml(patient.bedNo || '-')}</div>
+                            <div class="pd-bedside-qr">${qrSvg}</div>
+                            <div class="pd-bedside-meta">
+                                <div><span style="color:var(--text-secondary);">住院/门诊号：</span>${RehabStore.escapeHtml(patient.visitNo || '-')}</div>
+                                <div><span style="color:var(--text-secondary);">入院科室：</span>${RehabStore.escapeHtml(patient.deptName || '-')}</div>
+                                <div><span style="color:var(--text-secondary);">管床医生：</span>${RehabStore.escapeHtml(bedDoctor)}</div>
+                                <div><span style="color:var(--text-secondary);">费别：</span>${RehabStore.escapeHtml(patient.insuranceType || '-')}</div>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('qrCardModal').classList.add('is-open');
+                });
+            }
+
+            function renderTreeNav() {
+                const tasksCount = getPatientTasks().length;
+                const plansCount = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).filter(function(p) { return p.patientId === patient.id; }).length;
+                const execCount = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).filter(function(e) { return e.patientId === patient.id; }).length;
+                const billCount = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).filter(function(b) { return b.patientId === patient.id; }).length;
+
+                const specialNodes = (RehabStore.SPECIAL_SCALE_DEFS || []).map(function(def) {
+                    return {
+                        id: 'scale_' + def.code,
+                        label: def.shortName,
+                        count: getSpecialRecords(def.code).length
+                    };
+                });
+
+                const treeGroups = [
+                    {
+                        key: 'archive_grp',
+                        title: '患者档案',
+                        children: [
+                            { id: 'archive', label: '基本信息', count: 0 }
+                        ]
+                    },
+                    {
+                        key: 'assess_grp',
+                        title: '评估项目',
+                        children: [
+                            { id: 'icf_doctor', label: 'ICF-17 医生评估', count: tasksCount },
+                            { id: 'icf_therapist', label: 'ICF-17 康复师评估', count: tasksCount },
+                            { id: 'icf_nurse', label: 'ICF-17 护士评估', count: tasksCount },
+                            { id: 'icf_summary', label: 'ICF-17 汇总对比', count: tasksCount }
+                        ].concat(specialNodes)
+                    },
+                    {
+                        key: 'treat_grp',
+                        title: '治疗与执行',
+                        children: [
+                            { id: 'treatment_plan', label: '治疗方案', count: plansCount },
+                            { id: 'execution_records', label: '执行记录', count: execCount },
+                            { id: 'billing_records', label: '费用明细', count: billCount }
+                        ]
+                    }
+                ];
+
+                document.getElementById('patientTreeNav').innerHTML = treeGroups.map(function(grp) {
+                    const collapsedCls = state.collapsedGroups[grp.key] ? ' is-collapsed' : '';
+                    const childrenHtml = grp.children.map(function(node) {
+                        const activeCls = state.activeNode === node.id ? ' is-active' : '';
+                        const countHtml = node.count > 0 ? `<span class="pd-tree-count">${node.count}</span>` : '';
+                        return `
+                            <div class="pd-tree-leaf${activeCls}" data-node="${node.id}" title="${RehabStore.escapeHtml(node.label)}">
+                                <span class="pd-tree-leaf-text">${RehabStore.escapeHtml(node.label)}</span>
+                                ${countHtml}
+                            </div>
+                        `;
+                    }).join('');
+                    return `
+                        <div class="pd-tree-group${collapsedCls}" data-grp="${grp.key}">
+                            <div class="pd-tree-group-header" data-toggle-grp="${grp.key}">
+                                <i class="fas fa-caret-down pd-tree-caret"></i>
+                                <span>${RehabStore.escapeHtml(grp.title)}</span>
+                            </div>
+                            <div class="pd-tree-children">${childrenHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderDateFilterBar(labelText) {
+                return `
+                    <div class="pd-filter-strip">
+                        <div class="pd-filter-left">
+                            <span class="filter-label">${labelText}：</span>
+                            <input type="date" id="pdDateStart" class="pd-date-input" value="${RehabStore.escapeHtml(state.dateStart)}">
+                            <span style="color:var(--text-secondary);">至</span>
+                            <input type="date" id="pdDateEnd" class="pd-date-input" value="${RehabStore.escapeHtml(state.dateEnd)}">
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <button type="button" class="ui-btn ui-btn-primary" id="pdFilterSearchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="pdFilterResetBtn">重置</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function bindDateFilterEvents() {
+                const sBtn = document.getElementById('pdFilterSearchBtn');
+                const rBtn = document.getElementById('pdFilterResetBtn');
+                if (sBtn) {
+                    sBtn.addEventListener('click', function() {
+                        state.dateStart = document.getElementById('pdDateStart').value;
+                        state.dateEnd = document.getElementById('pdDateEnd').value;
+                        renderMainContent();
+                    });
+                }
+                if (rBtn) {
+                    rBtn.addEventListener('click', function() {
+                        state.dateStart = '';
+                        state.dateEnd = '';
+                        renderMainContent();
+                    });
+                }
+            }
+
+            function renderArchiveView(container) {
+                const admCountText = (patient.visitType === '住院' && patient.admissionCount) ? `${patient.admissionCount}次` : '-';
+                const admDoctor = patient.admissionDoctor || patient.attendingDoctor || '-';
+                const bedDoctor = patient.bedDoctor || (patient.visitType === '住院' ? (patient.attendingDoctor || '-') : '-');
+                const initSt = getInitialStatusSummary();
+
+                const fields = [
+                    { label: '患者姓名', val: patient.name },
+                    { label: '性别', val: patient.gender || '-' },
+                    { label: '年龄', val: patient.age ? patient.age + '岁' : '-' },
+                    { label: '就诊类型', val: patient.visitType || '-' },
+                    { label: '住院/门诊号', val: patient.visitNo || '-' },
+                    { label: '住院次数', val: admCountText },
+                    { label: '入院科室', val: patient.deptName || '-' },
+                    { label: '入院病区', val: patient.wardName || '-' },
+                    { label: '床号', val: patient.bedNo || '-' },
+                    { label: '入院时间', val: patient.admissionTime || '-' },
+                    { label: '在院状态', val: patient.inHospitalStatus || '-' },
+                    { label: '联系电话', val: patient.phone || '-' },
+                    { label: '身份证号', val: maskIdCard(patient.idCard) },
+                    { label: '入院医生', val: admDoctor },
+                    { label: '管床医生', val: bedDoctor },
+                    { label: '费别', val: patient.insuranceType || '-' },
+                    { label: '总费用(元)', val: RehabStore.formatCurrency(patient.totalFee) },
+                    { label: '初评状态', val: `${initSt.label}（超时：${initSt.isOverdue ? '是' : '否'}）` },
+                    { label: '格拉斯评分', val: patient.gcsScore || '-' },
+                    { label: '急性期出院时间', val: patient.acuteDischargeTime || '-' },
+                    { label: '纳入康复时间', val: patient.includedAt || '-' },
+                    { label: '入院主诊断', val: patient.mainDiagnosis || '-', full: true }
+                ];
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">患者基本信息</h2>
+                    </div>
+                    <div class="pd-archive-grid">
+                        ${fields.map(function(f) {
+                            return `
+                                <div class="pd-archive-cell${f.full ? ' is-full' : ''}">
+                                    <div class="pd-archive-label">${RehabStore.escapeHtml(f.label)}</div>
+                                    <div class="pd-archive-val">${RehabStore.escapeHtml(f.val)}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            function renderIcfRoleView(container, roleKey) {
+                const roleTitleMap = {
+                    doctor: 'ICF-17 医生评估',
+                    therapist: 'ICF-17 康复师评估',
+                    nurse: 'ICF-17 护士评估'
+                };
+                const tasks = filterByDateRange(getPatientTasks(), function(t) { return t.createdAt; });
+                const aMap = getPatientAssessmentsMap();
+                const allItems = RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []).filter(function(i) {
+                    return i.enabled !== false && i.roleGroup === roleKey;
+                });
+
+                const rowsHtml = tasks.length === 0
+                    ? '<tr class="empty-row"><td colspan="7">暂无评估记录</td></tr>'
+                    : tasks.map(function(t, idx) {
+                        const a = aMap[t.assessmentId];
+                        const prog = RehabStore.getAssessmentGroupProgress(a)[roleKey];
+                        const scores = (a && a.scores) || {};
+                        const roleScores = {};
+                        allItems.forEach(function(i) {
+                            if (scores[i.code] !== undefined && scores[i.code] !== null && scores[i.code] !== '') {
+                                roleScores[i.code] = scores[i.code];
+                            }
+                        });
+                        const subScore = RehabStore.calculateAssessmentTotal(roleScores);
+                        const stText = t.status === 'locked'
+                            ? '<span class="plain-tag is-danger">已超时锁定</span>'
+                            : (prog.submitted ? '<span class="plain-tag is-primary">本组已提交</span>' : `<span class="plain-tag">${prog.filled > 0 ? '填报中' : '待填报'}</span>`);
+                        const fillBtn = t.status !== 'locked'
+                            ? `<button type="button" class="row-btn action-goto-icf" data-tid="${t.id}" data-role="${roleKey}">${t.status === 'submitted' ? '查看/修改' : '去填报'}</button>`
+                            : '';
+                        return `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.TIMEPOINT_LABELS[t.timepoint] || t.timepoint}</td>
+                                <td>${RehabStore.escapeHtml(t.createdAt || '-')}</td>
+                                <td>${prog.filled} / ${prog.total}</td>
+                                <td>${prog.filled > 0 ? subScore : '-'}</td>
+                                <td>${stText}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-icf-detail" data-aid="${t.assessmentId}" data-role="${roleKey}">详情</button>
+                                        ${fillBtn}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">${roleTitleMap[roleKey]}</h2>
+                    </div>
+                    ${renderDateFilterBar('发起日期')}
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:60px;">序号</th>
+                                    <th>评估时点</th>
+                                    <th>发起时间</th>
+                                    <th>本组完成度</th>
+                                    <th>本组得分</th>
+                                    <th>状态</th>
+                                    <th style="width:170px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="pd-table-footer"><span>共 ${tasks.length} 条记录</span></div>
+                `;
+                bindDateFilterEvents();
+            }
+
+            function renderIcfSummaryView(container) {
+                const tasks = getPatientTasks();
+                const aMap = getPatientAssessmentsMap();
+                const icfItems = RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []).filter(function(i) { return i.enabled !== false; });
+                const byTp = {};
+                tasks.forEach(function(t) {
+                    if (!byTp[t.timepoint] && aMap[t.assessmentId]) {
+                        byTp[t.timepoint] = { task: t, assess: aMap[t.assessmentId] };
+                    }
+                });
+
+                const initScore = byTp.initial && byTp.initial.task.status === 'submitted' ? byTp.initial.assess.totalScore : '';
+                const midScore = byTp.middle && byTp.middle.task.status === 'submitted' ? byTp.middle.assess.totalScore : '';
+                const finScore = byTp.final && byTp.final.task.status === 'submitted' ? byTp.final.assess.totalScore : '';
+
+                const rowsHtml = icfItems.map(function(item, idx) {
+                    const v1 = byTp.initial && byTp.initial.assess.scores[item.code] !== undefined ? byTp.initial.assess.scores[item.code] : '-';
+                    const v2 = byTp.middle && byTp.middle.assess.scores[item.code] !== undefined ? byTp.middle.assess.scores[item.code] : '-';
+                    const v3 = byTp.final && byTp.final.assess.scores[item.code] !== undefined ? byTp.final.assess.scores[item.code] : '-';
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(item.code)}</td>
+                            <td class="text-left">${RehabStore.escapeHtml(item.name)}</td>
+                            <td>${RehabStore.GROUP_LABELS[item.roleGroup] || item.roleGroup}</td>
+                            <td>${v1}</td>
+                            <td>${v2}</td>
+                            <td>${v3}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const rateMid = RehabStore.calculateImprovementRate(initScore, midScore);
+                const rateFin = RehabStore.calculateImprovementRate(midScore !== '' ? midScore : initScore, finScore);
+                const latestTask = tasks[0];
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">ICF-17 汇总对比</h2>
+                        ${latestTask ? `<button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='icf_assessment.html?taskId=${encodeURIComponent(latestTask.id)}'">查看完整评估表</button>` : ''}
+                    </div>
+                    <div class="pd-scale-score-bar">
+                        <span>初评总分：<strong>${initScore !== '' ? initScore : '-'}</strong></span>
+                        <span>中评总分：<strong>${midScore !== '' ? midScore : '-'}</strong>（改善率：${rateMid}）</span>
+                        <span>末评总分：<strong>${finScore !== '' ? finScore : '-'}</strong>（改善率：${rateFin}）</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px;">序号</th>
+                                    <th style="width:90px;">编码</th>
+                                    <th class="text-left">评估项目</th>
+                                    <th style="width:100px;">责任组</th>
+                                    <th style="width:80px;">初评</th>
+                                    <th style="width:80px;">中评</th>
+                                    <th style="width:80px;">末评</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            function renderSpecialScaleView(container, scaleCode) {
+                const def = SCALE_MAP[scaleCode];
+                if (!def) return;
+                const records = filterByDateRange(getSpecialRecords(scaleCode), function(r) { return r.evalDate; });
+
+                const rowsHtml = records.length === 0
+                    ? '<tr class="empty-row"><td colspan="8">暂无评定记录</td></tr>'
+                    : records.map(function(r, idx) {
+                        const evalRes = RehabStore.evaluateSpecialScale(scaleCode, r.values);
+                        return `
+                            <tr data-srid="${r.id}">
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(r.evalDate || '-')}</td>
+                                <td><span class="plain-tag">${RehabStore.TIMEPOINT_LABELS[r.timepoint] || r.timepoint}</span></td>
+                                <td>${RehabStore.escapeHtml(evalRes.scoreText)}</td>
+                                <td>${RehabStore.escapeHtml(evalRes.level)}</td>
+                                <td>${RehabStore.escapeHtml(r.evaluator || '-')}</td>
+                                <td class="cell-ellipsis text-left" title="${RehabStore.escapeHtml(r.remark || '')}">${RehabStore.escapeHtml(r.remark || '-')}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-scale-detail" data-srid="${r.id}">详情</button>
+                                        <button type="button" class="row-btn action-scale-edit" data-srid="${r.id}">编辑</button>
+                                        <button type="button" class="row-btn is-danger action-scale-del" data-srid="${r.id}">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">${RehabStore.escapeHtml(def.name)}</h2>
+                    </div>
+                    ${renderDateFilterBar('评估日期')}
+                    <div class="pd-toolbar-row">
+                        <button type="button" class="ui-btn ui-btn-primary" id="addScaleRecordBtn" data-scale="${scaleCode}">新增</button>
+                        <button type="button" class="ui-btn ui-btn-default" id="printLatestScaleBtn" data-scale="${scaleCode}">打印</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:48px;">序号</th>
+                                    <th style="width:102px;">评估日期</th>
+                                    <th style="width:74px;">评估时点</th>
+                                    <th style="width:116px;">评定结果</th>
+                                    <th style="width:154px;">临床分级</th>
+                                    <th style="width:78px;">评估人</th>
+                                    <th class="text-left">评估备注</th>
+                                    <th style="width:152px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="pd-table-footer"><span>共 ${records.length} 条记录</span></div>
+                `;
+                bindDateFilterEvents();
+
+                document.getElementById('addScaleRecordBtn').addEventListener('click', function() {
+                    openScaleFormModal(scaleCode, null);
+                });
+                document.getElementById('printLatestScaleBtn').addEventListener('click', function() {
+                    if (records.length === 0) {
+                        showMessage('暂无可打印的评定记录', 'warning');
+                        return;
+                    }
+                    openScaleDetailModal(records[0], true);
+                });
+            }
+
+            function renderTreatmentPlanView(container) {
+                const plans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).filter(function(p) {
+                    return p.patientId === patient.id;
+                });
+                const orders = RehabStore.read(RehabStore.KEYS.DISPATCH_ORDERS, []).filter(function(o) {
+                    return o.patientId === patient.id;
+                });
+                const rehabTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).filter(function(t) {
+                    return t.patientId === patient.id;
+                });
+
+                const currentPlan = plans[0] || null;
+                const planStatusText = currentPlan
+                    ? (currentPlan.status === 'confirmed' ? '已生成' : (currentPlan.status === 'matching' ? '待匹配项目' : '待指定频率'))
+                    : '';
+                const planMetaText = currentPlan
+                    ? `${RehabStore.TIMEPOINT_LABELS[currentPlan.timepoint] || ''} · ${planStatusText} · 更新于 ${currentPlan.updatedAt || '-'}`
+                    : '';
+                const planJumpUrl = currentPlan
+                    ? (currentPlan.status === 'confirmed'
+                        ? `prsp_detail.html?planId=${encodeURIComponent(currentPlan.id)}`
+                        : `initial_flow.html?planId=${encodeURIComponent(currentPlan.id)}&from=patients`)
+                    : 'prsp_plans.html';
+                const planJumpLabel = currentPlan
+                    ? (currentPlan.status === 'confirmed' ? '查看计划详情' : (currentPlan.status === 'matching' ? '前往匹配项目' : '前往生成计划'))
+                    : '前往 PRSP 管理';
+
+                const prspRowsHtml = (!currentPlan || !currentPlan.items || currentPlan.items.length === 0)
+                    ? '<tr class="empty-row"><td colspan="5">暂无 PRSP 康复计划</td></tr>'
+                    : currentPlan.items.filter(function(i) { return i.status !== 'disabled'; }).map(function(item, idx) {
+                        const srcStr = (item.sources || []).map(function(s) { return `${s.code}(${s.score}分)`; }).join('、') || '手工增补';
+                        return `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(item.treatmentItemName)}</td>
+                                <td><span class="plain-tag">${item.sourceType === 'manual' ? '人工增补' : '自动映射'}</span></td>
+                                <td>${RehabStore.escapeHtml(item.frequency || '待指定')}</td>
+                                <td class="text-left wrap-cell">${RehabStore.escapeHtml(item.implementation || '待治疗师补充')} <span style="color:var(--text-secondary);font-size:12px;">[${RehabStore.escapeHtml(srcStr)}]</span></td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                const orderRowsHtml = orders.length === 0
+                    ? '<tr class="empty-row"><td colspan="6">暂无治疗派单记录</td></tr>'
+                    : orders.map(function(o, idx) {
+                        const sub = rehabTasks.filter(function(t) { return t.dispatchId === o.id; });
+                        const done = sub.filter(function(t) { return t.status === 'completed'; }).length;
+                        return `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(o.treatmentItemName)}</td>
+                                <td>${RehabStore.escapeHtml(o.therapistName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(o.frequency || '-')}</td>
+                                <td>${done} / ${o.totalCount}</td>
+                                <td><span class="plain-tag${done >= o.totalCount ? ' is-primary' : ''}">${done >= o.totalCount ? '已完成' : '进行中'}</span></td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">治疗方案</h2>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            ${planMetaText ? `<span style="font-size:12px;color:var(--text-secondary);">${RehabStore.escapeHtml(planMetaText)}</span>` : ''}
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='${planJumpUrl}'">${planJumpLabel}</button>
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='schedule.html'">前往派单管理</button>
+                        </div>
+                    </div>
+
+                    <div class="pd-sub-block-title"><span>PRSP 康复计划明细</span></div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px;">序号</th>
+                                    <th style="width:180px;">治疗项目</th>
+                                    <th style="width:96px;">来源</th>
+                                    <th style="width:100px;">执行频率</th>
+                                    <th class="text-left">具体实施内容</th>
+                                </tr>
+                            </thead>
+                            <tbody>${prspRowsHtml}</tbody>
+                        </table>
+                    </div>
+
+                    <div class="pd-sub-block-title"><span>派单任务进度</span></div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px;">序号</th>
+                                    <th>治疗项目</th>
+                                    <th style="width:110px;">责任治疗师</th>
+                                    <th style="width:120px;">频次</th>
+                                    <th style="width:110px;">已完成/计划</th>
+                                    <th style="width:90px;">状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>${orderRowsHtml}</tbody>
+                        </table>
+                    </div>
+                `;
+
+                const planSelectEl = document.getElementById('pdPlanSelect');
+                if (planSelectEl) {
+                    planSelectEl.addEventListener('change', function() {
+                        state.selectedPlanId = this.value;
+                        renderMainContent();
+                    });
+                }
+            }
+
+            function renderExecutionRecordsView(container) {
+                const allExecs = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).filter(function(e) {
+                    return e.patientId === patient.id;
+                });
+                const execs = filterByDateRange(allExecs, function(e) { return e.executedAt || e.date; });
+
+                const rowsHtml = execs.length === 0
+                    ? '<tr class="empty-row"><td colspan="7">暂无治疗执行记录</td></tr>'
+                    : execs.map(function(ex, idx) {
+                        return `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(ex.executedAt || ex.date || '-')}</td>
+                                <td>${RehabStore.escapeHtml(ex.treatmentItemName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(ex.therapistName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(ex.deviceName || '-')}</td>
+                                <td>${ex.duration ? ex.duration + '分钟' : '-'}</td>
+                                <td class="text-left wrap-cell">${RehabStore.escapeHtml(ex.notes || ex.feedback || '-')}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">执行记录</h2>
+                        <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='treatment.html'">前往治疗执行</button>
+                    </div>
+                    ${renderDateFilterBar('执行日期')}
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px;">序号</th>
+                                    <th style="width:150px;">执行时间</th>
+                                    <th style="width:170px;">治疗项目</th>
+                                    <th style="width:96px;">执行人</th>
+                                    <th style="width:160px;">使用设备</th>
+                                    <th style="width:86px;">时长</th>
+                                    <th class="text-left">治疗记录/反馈</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="pd-table-footer"><span>共 ${execs.length} 条记录</span></div>
+                `;
+                bindDateFilterEvents();
+            }
+
+            function renderBillingView(container) {
+                const allBills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).filter(function(b) {
+                    return b.patientId === patient.id;
+                });
+                const bills = filterByDateRange(allBills, function(b) { return b.billingDate; });
+                const activeSum = bills.reduce(function(acc, b) {
+                    return acc + (b.status === 'voided' ? 0 : (Number(b.amount) || 0));
+                }, 0);
+
+                const rowsHtml = bills.length === 0
+                    ? '<tr class="empty-row"><td colspan="7">暂无计费明细</td></tr>'
+                    : bills.map(function(b, idx) {
+                        const isVoid = b.status === 'voided';
+                        return `
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(b.billingNo || b.id)}</td>
+                                <td>${RehabStore.escapeHtml(b.billingDate || '-')}</td>
+                                <td>${RehabStore.escapeHtml(b.treatmentItemName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(b.therapistName || '-')}</td>
+                                <td class="text-right">${isVoid ? '0.00' : RehabStore.formatCurrency(b.amount)}</td>
+                                <td><span class="plain-tag${isVoid ? ' is-danger' : ''}">${isVoid ? '已冲销' : '正常'}</span></td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                container.innerHTML = `
+                    <div class="pd-section-header">
+                        <h2 class="pd-section-title">费用明细</h2>
+                        <span style="font-size:14px;color:var(--text-secondary);">本次筛选有效康复计费合计：<strong style="color:var(--text-primary);">${RehabStore.formatCurrency(activeSum)} 元</strong></span>
+                    </div>
+                    ${renderDateFilterBar('计费日期')}
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px;">序号</th>
+                                    <th>计费单号</th>
+                                    <th style="width:116px;">计费日期</th>
+                                    <th>治疗项目</th>
+                                    <th style="width:96px;">执行人</th>
+                                    <th class="text-right" style="width:110px;">金额(元)</th>
+                                    <th style="width:90px;">状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="pd-table-footer"><span>共 ${bills.length} 条记录</span></div>
+                `;
+                bindDateFilterEvents();
+            }
+
+            function renderMainContent() {
+                const container = document.getElementById('patientMainContent');
+                const node = state.activeNode;
+                if (node === 'archive') {
+                    renderArchiveView(container);
+                } else if (node === 'icf_doctor') {
+                    renderIcfRoleView(container, 'doctor');
+                } else if (node === 'icf_therapist') {
+                    renderIcfRoleView(container, 'therapist');
+                } else if (node === 'icf_nurse') {
+                    renderIcfRoleView(container, 'nurse');
+                } else if (node === 'icf_summary') {
+                    renderIcfSummaryView(container);
+                } else if (node.startsWith('scale_')) {
+                    renderSpecialScaleView(container, node.replace('scale_', ''));
+                } else if (node === 'treatment_plan') {
+                    renderTreatmentPlanView(container);
+                } else if (node === 'execution_records') {
+                    renderExecutionRecordsView(container);
+                } else if (node === 'billing_records') {
+                    renderBillingView(container);
+                } else {
+                    renderArchiveView(container);
+                }
+            }
+
+            function refreshLiveScaleSummary() {
+                const res = RehabStore.evaluateSpecialScale(state.editingScaleCode, state.draftScaleValues);
+                document.getElementById('sfLiveScore').textContent = res.scoreText;
+                document.getElementById('sfLiveLevel').textContent = res.level;
+            }
+
+            function renderScaleFormItems() {
+                const def = SCALE_MAP[state.editingScaleCode];
+                if (!def) return;
+                const container = document.getElementById('sfItemsContainer');
+                container.innerHTML = def.items.map(function(item) {
+                    const curVal = state.draftScaleValues[item.key];
+                    let controlHtml = '';
+                    if (def.mode === 'select') {
+                        controlHtml = `<select class="proto-select sf-item-select" data-key="${item.key}" style="width:120px;">
+                            ${item.options.map(function(opt) {
+                                const sel = String(curVal) === String(opt) ? ' selected' : '';
+                                return `<option value="${RehabStore.escapeHtml(opt)}"${sel}>${RehabStore.escapeHtml(opt)}</option>`;
+                            }).join('')}
+                        </select>`;
+                    } else if (def.mode === 'options') {
+                        controlHtml = `<div class="pd-opt-group">
+                            ${item.options.map(function(opt) {
+                                const selCls = Number(curVal) === Number(opt) ? ' is-selected' : '';
+                                return `<button type="button" class="pd-opt-btn${selCls}" data-key="${item.key}" data-val="${opt}">${opt}分</button>`;
+                            }).join('')}
+                        </div>`;
+                    } else {
+                        controlHtml = `<input type="number" class="proto-input sf-item-num" data-key="${item.key}" min="${item.min}" max="${item.max}" value="${curVal !== undefined ? curVal : item.min}" style="width:110px;">`;
+                    }
+                    return `
+                        <div class="pd-scale-item-row">
+                            <span class="pd-scale-item-label">${RehabStore.escapeHtml(item.label)}</span>
+                            ${controlHtml}
+                        </div>
+                    `;
+                }).join('');
+                refreshLiveScaleSummary();
+            }
+
+            function openScaleFormModal(scaleCode, recordId) {
+                const def = SCALE_MAP[scaleCode];
+                if (!def) return;
+                state.editingScaleCode = scaleCode;
+                state.editingRecordId = recordId || null;
+
+                const existing = recordId
+                    ? RehabStore.read(RehabStore.KEYS.SPECIAL_ASSESSMENTS, []).find(function(r) { return r.id === recordId; })
+                    : null;
+
+                document.getElementById('scaleFormTitle').textContent = (existing ? '编辑' : '新增') + ' - ' + def.name;
+                document.getElementById('sfDate').value = existing ? existing.evalDate : RehabStore.formatToday();
+                document.getElementById('sfTimepoint').value = existing ? existing.timepoint : 'initial';
+
+                const staffList = RehabStore.getStaffList().filter(function(s) { return !RehabStore.getStaffRoleProfile(s).isAdmin; });
+                const actor = RehabStore.getCurrentActor();
+                const evalSel = document.getElementById('sfEvaluator');
+                evalSel.innerHTML = staffList.map(function(s) {
+                    return `<option value="${RehabStore.escapeHtml(s.name)}">${RehabStore.escapeHtml(s.name)}</option>`;
+                }).join('');
+                evalSel.value = existing ? existing.evaluator : (actor ? actor.name : (staffList[0] ? staffList[0].name : ''));
+
+                document.getElementById('sfRemark').value = existing ? (existing.remark || '') : '';
+
+                state.draftScaleValues = {};
+                def.items.forEach(function(item) {
+                    if (existing && existing.values && existing.values[item.key] !== undefined) {
+                        state.draftScaleValues[item.key] = existing.values[item.key];
+                    } else if (def.mode === 'select') {
+                        state.draftScaleValues[item.key] = item.options[0];
+                    } else if (def.mode === 'options') {
+                        state.draftScaleValues[item.key] = item.options[0];
+                    } else {
+                        state.draftScaleValues[item.key] = item.min;
+                    }
+                });
+
+                renderScaleFormItems();
+                document.getElementById('scaleFormModal').classList.add('is-open');
+            }
+
+            function openScaleDetailModal(record, showPrint) {
+                const def = SCALE_MAP[record.scaleCode];
+                if (!def) return;
+                const evalRes = RehabStore.evaluateSpecialScale(record.scaleCode, record.values);
+                document.getElementById('recordDetailTitle').textContent = `${def.name}（${RehabStore.TIMEPOINT_LABELS[record.timepoint] || record.timepoint}）`;
+                document.getElementById('printRecordBtn').style.display = showPrint ? 'inline-flex' : 'inline-flex';
+
+                const rowsHtml = def.items.map(function(it, idx) {
+                    const v = record.values && record.values[it.key] !== undefined ? record.values[it.key] : '-';
+                    const unit = def.mode === 'select' ? '' : ' 分';
+                    return `<tr><td>${idx + 1}</td><td class="text-left">${RehabStore.escapeHtml(it.label)}</td><td>${RehabStore.escapeHtml(v)}${v !== '-' ? unit : ''}</td></tr>`;
+                }).join('');
+
+                document.getElementById('recordDetailBody').innerHTML = `
+                    <div class="print-sheet">
+                        <div class="print-sheet-title">${RehabStore.escapeHtml(def.name)}</div>
+                        <div class="print-meta-grid">
+                            <div>姓名：${RehabStore.escapeHtml(patient.name)}</div>
+                            <div>性别/年龄：${RehabStore.escapeHtml(patient.gender)} / ${patient.age}岁</div>
+                            <div>住院/门诊号：${RehabStore.escapeHtml(patient.visitNo)}</div>
+                            <div>病区/床号：${RehabStore.escapeHtml(patient.wardName || '-')} ${RehabStore.escapeHtml(patient.bedNo || '')}</div>
+                            <div>评估日期：${RehabStore.escapeHtml(record.evalDate || '-')}</div>
+                            <div>评估人：${RehabStore.escapeHtml(record.evaluator || '-')}</div>
+                        </div>
+                        <table class="print-table">
+                            <thead><tr><th style="width:56px;">序号</th><th class="text-left">评定项目 / 维度</th><th style="width:120px;">评定值</th></tr></thead>
+                            <tbody>
+                                ${rowsHtml}
+                                <tr><td colspan="2" style="font-weight:600;">综合评定结果 / 临床分级</td><td style="font-weight:600;">${RehabStore.escapeHtml(evalRes.scoreText)}（${RehabStore.escapeHtml(evalRes.level)}）</td></tr>
+                            </tbody>
+                        </table>
+                        <div style="font-size:12px;color:var(--text-regular);margin-top:8px;">评估备注：${RehabStore.escapeHtml(record.remark || '无')}</div>
+                    </div>
+                `;
+                document.getElementById('recordDetailModal').classList.add('is-open');
+            }
+
+            function openIcfGroupDetailModal(assessmentId, roleKey) {
+                const aMap = getPatientAssessmentsMap();
+                const assess = aMap[assessmentId];
+                if (!assess) return;
+                const roleLabelMap = { doctor: '医生组', therapist: '康复师组', nurse: '护理组' };
+                const items = RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []).filter(function(i) {
+                    return i.enabled !== false && i.roleGroup === roleKey;
+                });
+                const gd = RehabStore.ensureAssessmentGroupData(assess).groupData[roleKey] || {};
+                const scores = assess.scores || {};
+
+                const rowsHtml = items.map(function(i, idx) {
+                    const v = scores[i.code];
+                    const meta = (assess.itemMeta || {})[i.code];
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(i.code)}</td>
+                            <td class="text-left">${RehabStore.escapeHtml(i.name)}</td>
+                            <td>${v !== undefined && v !== null && v !== '' ? v + ' 分' : '未评分'}</td>
+                            <td>${meta ? RehabStore.escapeHtml(meta.filledByName) : '-'}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const photosHtml = (gd.photos && gd.photos.length > 0)
+                    ? gd.photos.map(function(ph) {
+                        return `<div class="pd-photo-card"><img src="${ph.dataUrl}" alt="${RehabStore.escapeHtml(ph.name)}"><div class="pd-photo-name">${RehabStore.escapeHtml(ph.name)}</div></div>`;
+                    }).join('')
+                    : '<span style="font-size:12px;color:var(--text-secondary);">尚未上传本组照片</span>';
+
+                const sigHtml = gd.signature
+                    ? `<div class="pd-sig-box"><img src="${gd.signature}" alt="签字"></div>`
+                    : '<span style="font-size:12px;color:var(--text-secondary);">尚未完成本组签字</span>';
+
+                document.getElementById('recordDetailTitle').textContent = `ICF-17 ${roleLabelMap[roleKey]}评定详情（${RehabStore.TIMEPOINT_LABELS[assess.timepoint] || assess.timepoint}）`;
+                document.getElementById('printRecordBtn').style.display = 'none';
+                document.getElementById('recordDetailBody').innerHTML = `
+                    <table class="data-table">
+                        <thead><tr><th style="width:56px;">序号</th><th style="width:90px;">编码</th><th class="text-left">评估项目</th><th style="width:90px;">得分</th><th style="width:100px;">填写人</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="pd-sub-block-title"><span>本组评估照片</span></div>
+                    <div class="pd-photo-strip">${photosHtml}</div>
+                    <div class="pd-sub-block-title"><span>本组患者/监护人签名</span></div>
+                    <div>${sigHtml}</div>
+                `;
+                document.getElementById('recordDetailModal').classList.add('is-open');
+            }
+
+            // 事件绑定
+            document.getElementById('backPatientsBtn').addEventListener('click', function() {
+                window.location.href = 'patients.html';
+            });
+
+            document.getElementById('patientTreeNav').addEventListener('click', function(e) {
+                const grpHeader = e.target.closest('[data-toggle-grp]');
+                if (grpHeader) {
+                    const key = grpHeader.getAttribute('data-toggle-grp');
+                    state.collapsedGroups[key] = !state.collapsedGroups[key];
+                    renderTreeNav();
+                    return;
+                }
+                const leaf = e.target.closest('.pd-tree-leaf[data-node]');
+                if (leaf) {
+                    state.activeNode = leaf.getAttribute('data-node');
+                    state.dateStart = '';
+                    state.dateEnd = '';
+                    renderTreeNav();
+                    renderMainContent();
+                }
+            });
+
+            document.getElementById('patientMainContent').addEventListener('click', function(e) {
+                const gotoIcf = e.target.closest('.action-goto-icf');
+                if (gotoIcf) {
+                    const tid = gotoIcf.getAttribute('data-tid');
+                    const role = gotoIcf.getAttribute('data-role');
+                    window.location.href = `icf_assessment.html?taskId=${encodeURIComponent(tid)}&roleGroup=${encodeURIComponent(role)}`;
+                    return;
+                }
+                const icfDetail = e.target.closest('.action-icf-detail');
+                if (icfDetail) {
+                    openIcfGroupDetailModal(icfDetail.getAttribute('data-aid'), icfDetail.getAttribute('data-role'));
+                    return;
+                }
+                const scaleDetail = e.target.closest('.action-scale-detail');
+                if (scaleDetail) {
+                    const srid = scaleDetail.getAttribute('data-srid');
+                    const rec = RehabStore.read(RehabStore.KEYS.SPECIAL_ASSESSMENTS, []).find(function(r) { return r.id === srid; });
+                    if (rec) openScaleDetailModal(rec, true);
+                    return;
+                }
+                const scaleEdit = e.target.closest('.action-scale-edit');
+                if (scaleEdit) {
+                    const srid = scaleEdit.getAttribute('data-srid');
+                    const rec = RehabStore.read(RehabStore.KEYS.SPECIAL_ASSESSMENTS, []).find(function(r) { return r.id === srid; });
+                    if (rec) openScaleFormModal(rec.scaleCode, rec.id);
+                    return;
+                }
+                const scaleDel = e.target.closest('.action-scale-del');
+                if (scaleDel) {
+                    const srid = scaleDel.getAttribute('data-srid');
+                    if (confirm('确定删除该条评估记录吗？')) {
+                        const list = RehabStore.read(RehabStore.KEYS.SPECIAL_ASSESSMENTS, []).filter(function(r) { return r.id !== srid; });
+                        RehabStore.write(RehabStore.KEYS.SPECIAL_ASSESSMENTS, list);
+                        renderTreeNav();
+                        renderMainContent();
+                        showMessage('评估记录已删除', 'success');
+                    }
+                }
+            });
+
+            document.getElementById('sfItemsContainer').addEventListener('click', function(e) {
+                const btn = e.target.closest('.pd-opt-btn');
+                if (!btn) return;
+                const key = btn.getAttribute('data-key');
+                const val = Number(btn.getAttribute('data-val'));
+                state.draftScaleValues[key] = val;
+                const group = btn.parentElement;
+                group.querySelectorAll('.pd-opt-btn').forEach(function(b) {
+                    b.classList.toggle('is-selected', b === btn);
+                });
+                refreshLiveScaleSummary();
+            });
+
+            document.getElementById('sfItemsContainer').addEventListener('change', function(e) {
+                const sel = e.target.closest('.sf-item-select');
+                if (sel) {
+                    state.draftScaleValues[sel.getAttribute('data-key')] = sel.value;
+                    refreshLiveScaleSummary();
+                    return;
+                }
+                const num = e.target.closest('.sf-item-num');
+                if (num) {
+                    const min = Number(num.getAttribute('min'));
+                    const max = Number(num.getAttribute('max'));
+                    let v = Number(num.value);
+                    if (isNaN(v)) v = min;
+                    if (v < min) v = min;
+                    if (v > max) v = max;
+                    num.value = v;
+                    state.draftScaleValues[num.getAttribute('data-key')] = v;
+                    refreshLiveScaleSummary();
+                }
+            });
+
+            document.getElementById('sfItemsContainer').addEventListener('input', function(e) {
+                const num = e.target.closest('.sf-item-num');
+                if (num) {
+                    const v = Number(num.value);
+                    if (!isNaN(v)) {
+                        state.draftScaleValues[num.getAttribute('data-key')] = v;
+                        refreshLiveScaleSummary();
+                    }
+                }
+            });
+
+            document.getElementById('saveScaleBtn').addEventListener('click', function() {
+                const evalDate = document.getElementById('sfDate').value;
+                const timepoint = document.getElementById('sfTimepoint').value;
+                const evaluator = document.getElementById('sfEvaluator').value;
+                const remark = document.getElementById('sfRemark').value.trim();
+
+                if (!evalDate || !evaluator) {
+                    showMessage('请完善评估日期与评估人', 'error');
+                    return;
+                }
+
+                const list = RehabStore.read(RehabStore.KEYS.SPECIAL_ASSESSMENTS, []);
+                if (state.editingRecordId) {
+                    const idx = list.findIndex(function(r) { return r.id === state.editingRecordId; });
+                    if (idx !== -1) {
+                        list[idx] = Object.assign({}, list[idx], {
+                            evalDate: evalDate,
+                            timepoint: timepoint,
+                            evaluator: evaluator,
+                            remark: remark,
+                            values: Object.assign({}, state.draftScaleValues)
+                        });
+                    }
+                } else {
+                    list.unshift({
+                        id: RehabStore.nextId('SA', list),
+                        patientId: patient.id,
+                        scaleCode: state.editingScaleCode,
+                        timepoint: timepoint,
+                        evalDate: evalDate,
+                        evaluator: evaluator,
+                        remark: remark,
+                        values: Object.assign({}, state.draftScaleValues)
+                    });
+                }
+
+                RehabStore.write(RehabStore.KEYS.SPECIAL_ASSESSMENTS, list);
+                document.getElementById('scaleFormModal').classList.remove('is-open');
+                renderTreeNav();
+                renderMainContent();
+                showMessage('评定记录已保存', 'success');
+            });
+
+            document.getElementById('printQrBtn').addEventListener('click', function() {
+                showMessage('已触发床头二维码打印预览', 'success');
+            });
+
+            document.getElementById('printRecordBtn').addEventListener('click', function() {
+                showMessage('已触发评估表打印预览', 'success');
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            renderHeaderCard();
+            renderTreeNav();
+            renderMainContent();
+        });
+    </script>
+</body>
+</html>

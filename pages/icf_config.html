@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - ICF量表与映射配置</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .check-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 16px;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .check-grid label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .check-grid input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--primary-color);
+        }
+
+        .settings-card {
+            max-width: 680px;
+        }
+
+        .condition-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .condition-input-group .proto-select:first-child {
+            flex: 1.25;
+        }
+
+        .condition-input-group .proto-select:last-child {
+            flex: 0.75;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>基础数据管理</span>
+                    <span>ICF量表与映射配置</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">ICF量表与映射配置</h1>
+
+                <div class="tab-bar" id="configTabs">
+                    <div class="tab-item active" data-tab="items">ICF-17 条目与评分细则</div>
+                    <div class="tab-item" data-tab="mappings">分值—治疗项目映射</div>
+                    <div class="tab-item" data-tab="settings">时限与规则参数</div>
+                </div>
+
+                <!-- 筛选栏（条目/映射共用） -->
+                <div class="panel-card filter-card" id="filterCard">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="codeNameFilter">编码/名称</label>
+                                <input type="text" id="codeNameFilter" class="filter-input" placeholder="如 d450 / 步行">
+                            </div>
+                            <div class="filter-item" id="groupFilterWrap">
+                                <label class="filter-label" for="groupFilter">责任专业组</label>
+                                <select id="groupFilter" class="filter-select">
+                                    <option value="">全部专业组</option>
+                                    <option value="doctor">医生组</option>
+                                    <option value="therapist">治疗师组</option>
+                                    <option value="nurse">护理组</option>
+                                </select>
+                            </div>
+                            <div class="filter-item" id="operatorFilterWrap" style="display: none;">
+                                <label class="filter-label" for="operatorFilter">判断条件</label>
+                                <select id="operatorFilter" class="filter-select">
+                                    <option value="">全部条件</option>
+                                    <option value="gte">≥ 大于等于</option>
+                                    <option value="gt">&gt; 大于</option>
+                                    <option value="eq">= 等于</option>
+                                    <option value="lt">&lt; 小于</option>
+                                    <option value="lte">≤ 小于等于</option>
+                                </select>
+                            </div>
+                            <div class="filter-item" id="scoreFilterWrap" style="display: none;">
+                                <label class="filter-label" for="scoreFilter">命中分值</label>
+                                <select id="scoreFilter" class="filter-select">
+                                    <option value="">全部分值</option>
+                                    <option value="1">1分</option>
+                                    <option value="2">2分</option>
+                                    <option value="3">3分</option>
+                                    <option value="4">4分</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表容器 -->
+                <div class="panel-card list-card" id="listCard">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-left" id="toolbarLeft"></div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size" aria-label="每页条数">
+                            <option value="5">5条/页</option>
+                            <option value="10">10条/页</option>
+                            <option value="20" selected>20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 时限与规则参数 -->
+                <div class="panel-card settings-card" id="settingsCard" style="display: none;">
+                    <div class="proto-form-grid">
+                        <div class="proto-form-field">
+                            <label class="proto-field-label" for="warnHoursInput">初评提前预警阈值（小时）</label>
+                            <input type="number" id="warnHoursInput" class="proto-input" min="1" max="168">
+                        </div>
+                        <div class="proto-form-field">
+                            <label class="proto-field-label" for="lockHoursInput">初评超时锁定阈值（小时）</label>
+                            <input type="number" id="lockHoursInput" class="proto-input" min="1" max="240">
+                        </div>
+                        <div class="proto-form-field is-full">
+                            <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;">
+                                <input type="checkbox" id="defaultShowCriteriaInput" style="width:14px;height:14px;accent-color:var(--primary-color);">
+                                <span>进入 ICF-17 填报页时默认展开各分值评分细则</span>
+                            </label>
+                        </div>
+                        <div class="proto-form-field is-full" style="margin-top:8px;">
+                            <div>
+                                <button type="button" class="ui-btn ui-btn-primary" id="saveSettingsBtn">保存参数配置</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑条目与细则弹窗 -->
+    <div class="proto-modal-overlay" id="itemModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3 id="itemModalTitle">编辑评估条目</h3>
+                <button type="button" class="proto-modal-close" data-close="itemModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="imCode">ICF 编码</label>
+                        <input type="text" id="imCode" class="proto-input" readonly>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="imName"><span class="required-mark">*</span>条目名称</label>
+                        <input type="text" id="imName" class="proto-input">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="imDomain">评估领域</label>
+                        <input type="text" id="imDomain" class="proto-input">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="imRoleGroup"><span class="required-mark">*</span>责任专业组</label>
+                        <select id="imRoleGroup" class="proto-select">
+                            <option value="doctor">医生组</option>
+                            <option value="therapist">治疗师组</option>
+                            <option value="nurse">护理组</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="imWeight"><span class="required-mark">*</span>算分权重</label>
+                        <input type="number" id="imWeight" class="proto-input" step="0.1" min="0.1" max="10">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="imEnabled">状态</label>
+                        <select id="imEnabled" class="proto-select">
+                            <option value="true">启用</option>
+                            <option value="false">停用</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="imC0">0分评分细则</label>
+                        <input type="text" id="imC0" class="proto-input">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="imC1">1分评分细则</label>
+                        <input type="text" id="imC1" class="proto-input">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="imC2">2分评分细则</label>
+                        <input type="text" id="imC2" class="proto-input">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="imC3">3分评分细则</label>
+                        <input type="text" id="imC3" class="proto-input">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="imC4">4分评分细则</label>
+                        <input type="text" id="imC4" class="proto-input">
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="itemModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveItemBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑分值映射弹窗 -->
+    <div class="proto-modal-overlay" id="mappingModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3 id="mappingModalTitle">新增分值映射</h3>
+                <button type="button" class="proto-modal-close" data-close="mappingModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="mmItemCode"><span class="required-mark">*</span>ICF 评估条目</label>
+                        <select id="mmItemCode" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="mmOperator"><span class="required-mark">*</span>触发条件</label>
+                        <div class="condition-input-group">
+                            <select id="mmOperator" class="proto-select" aria-label="判断条件">
+                                <option value="gte">≥ 大于等于</option>
+                                <option value="gt">&gt; 大于</option>
+                                <option value="eq">= 等于</option>
+                                <option value="lt">&lt; 小于</option>
+                                <option value="lte">≤ 小于等于</option>
+                            </select>
+                            <select id="mmScore" class="proto-select" aria-label="触发分值">
+                                <option value="0">0分</option>
+                                <option value="1">1分</option>
+                                <option value="2">2分</option>
+                                <option value="3">3分</option>
+                                <option value="4">4分</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <span class="proto-field-label"><span class="required-mark">*</span>映射治疗项目（支持多选）</span>
+                        <div class="check-grid" id="mmTreatmentGrid"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="mappingModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveMappingBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('icf_config');
+
+            const state = {
+                activeTab: 'items',
+                currentPage: 1,
+                pageSize: 20,
+                kw: '',
+                group: '',
+                operator: '',
+                score: '',
+                editingItemCode: null,
+                editingMappingId: null
+            };
+
+            const filterCard = document.getElementById('filterCard');
+            const listCard = document.getElementById('listCard');
+            const settingsCard = document.getElementById('settingsCard');
+            const groupFilterWrap = document.getElementById('groupFilterWrap');
+            const operatorFilterWrap = document.getElementById('operatorFilterWrap');
+            const scoreFilterWrap = document.getElementById('scoreFilterWrap');
+            const toolbarLeft = document.getElementById('toolbarLeft');
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function getIcfItems() {
+                return RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []);
+            }
+
+            function getMappings() {
+                return RehabStore.read(RehabStore.KEYS.ICF_MAPPINGS, []);
+            }
+
+            function getTreatmentMap() {
+                const map = {};
+                RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []).forEach(function(t) {
+                    map[t.id] = t.name;
+                });
+                return map;
+            }
+
+            function getFilteredList() {
+                const kw = state.kw.trim().toLowerCase();
+                if (state.activeTab === 'items') {
+                    return getIcfItems().filter(function(item) {
+                        const matchKw = !kw || item.code.toLowerCase().includes(kw) || item.name.toLowerCase().includes(kw);
+                        const matchGroup = !state.group || item.roleGroup === state.group;
+                        return matchKw && matchGroup;
+                    });
+                }
+                const itemMap = {};
+                getIcfItems().forEach(function(i) { itemMap[i.code] = i.name; });
+                return getMappings().filter(function(m) {
+                    const op = m.operator || 'eq';
+                    const label = m.itemCode + ' ' + (itemMap[m.itemCode] || '');
+                    const matchKw = !kw || label.toLowerCase().includes(kw);
+                    const matchOp = !state.operator || op === state.operator;
+                    const matchScore = !state.score || RehabStore.matchMappingRule(Number(state.score), op, m.score);
+                    return matchKw && matchOp && matchScore;
+                });
+            }
+
+            function render() {
+                if (state.activeTab === 'settings') {
+                    filterCard.style.display = 'none';
+                    listCard.style.display = 'none';
+                    settingsCard.style.display = 'block';
+                    const cfg = RehabStore.read(RehabStore.KEYS.ICF_SETTINGS, { warnHours: 48, lockHours: 72, defaultShowCriteria: true });
+                    document.getElementById('warnHoursInput').value = cfg.warnHours;
+                    document.getElementById('lockHoursInput').value = cfg.lockHours;
+                    document.getElementById('defaultShowCriteriaInput').checked = Boolean(cfg.defaultShowCriteria);
+                    return;
+                }
+
+                filterCard.style.display = 'block';
+                listCard.style.display = 'block';
+                settingsCard.style.display = 'none';
+
+                if (state.activeTab === 'items') {
+                    groupFilterWrap.style.display = 'flex';
+                    operatorFilterWrap.style.display = 'none';
+                    scoreFilterWrap.style.display = 'none';
+                    toolbarLeft.innerHTML = '';
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th style="width: 60px;">序号</th>
+                            <th style="width: 110px;">ICF 编码</th>
+                            <th>条目名称</th>
+                            <th>评估领域</th>
+                            <th>责任专业组</th>
+                            <th style="width: 90px;">权重</th>
+                            <th style="width: 90px;">状态</th>
+                            <th style="width: 110px;">操作</th>
+                        </tr>
+                    `;
+                } else {
+                    groupFilterWrap.style.display = 'none';
+                    operatorFilterWrap.style.display = 'flex';
+                    scoreFilterWrap.style.display = 'flex';
+                    toolbarLeft.innerHTML = `<button type="button" class="ui-btn ui-btn-primary" id="addMappingBtn"><i class="fas fa-plus"></i> 新增映射规则</button>`;
+                    document.getElementById('addMappingBtn').addEventListener('click', function() {
+                        openMappingModal(null);
+                    });
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th style="width: 60px;">序号</th>
+                            <th style="width: 220px;">评估条目（编码+名称）</th>
+                            <th style="width: 120px;">触发条件</th>
+                            <th>对应治疗项目</th>
+                            <th style="width: 90px;">状态</th>
+                            <th style="width: 140px;">操作</th>
+                        </tr>
+                    `;
+                }
+
+                const list = getFilteredList();
+                const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+                const start = (state.currentPage - 1) * state.pageSize;
+                const pageItems = list.slice(start, start + state.pageSize);
+
+                if (pageItems.length === 0) {
+                    const col = state.activeTab === 'items' ? 8 : 6;
+                    tableBody.innerHTML = `<tr class="empty-row"><td colspan="${col}">暂无匹配数据</td></tr>`;
+                } else if (state.activeTab === 'items') {
+                    tableBody.innerHTML = pageItems.map(function(item, idx) {
+                        return `
+                            <tr data-code="${item.code}">
+                                <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(item.code)}</td>
+                                <td>${RehabStore.escapeHtml(item.name)}</td>
+                                <td>${RehabStore.escapeHtml(item.domain)}</td>
+                                <td><span class="plain-tag">${RehabStore.GROUP_LABELS[item.roleGroup] || item.roleGroup}</span></td>
+                                <td>${item.weight}</td>
+                                <td>${item.enabled ? '启用' : '<span style="color:var(--text-secondary);">停用</span>'}</td>
+                                <td><button type="button" class="row-btn is-primary action-edit-item">编辑</button></td>
+                            </tr>
+                        `;
+                    }).join('');
+                } else {
+                    const itemMap = {};
+                    getIcfItems().forEach(function(i) { itemMap[i.code] = i.name; });
+                    const tMap = getTreatmentMap();
+                    tableBody.innerHTML = pageItems.map(function(m, idx) {
+                        const tags = (m.treatmentItemIds || []).map(function(tid) {
+                            return `<span class="plain-tag">${RehabStore.escapeHtml(tMap[tid] || tid)}</span>`;
+                        }).join(' ');
+                        return `
+                            <tr data-mid="${m.id}">
+                                <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(m.itemCode)} ${RehabStore.escapeHtml(itemMap[m.itemCode] || '')}</td>
+                                <td>${RehabStore.escapeHtml(RehabStore.formatMappingCondition(m.operator, m.score))}</td>
+                                <td>${tags || '-'}</td>
+                                <td>${m.enabled ? '启用' : '<span style="color:var(--text-secondary);">停用</span>'}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-edit-map">编辑</button>
+                                        <button type="button" class="row-btn is-danger action-del-map">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                totalCountEl.textContent = list.length;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+                let pHtml = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    pHtml += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                pHtml += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = pHtml;
+            }
+
+            function openItemModal(code) {
+                const item = getIcfItems().find(function(i) { return i.code === code; });
+                if (!item) return;
+                state.editingItemCode = code;
+                document.getElementById('imCode').value = item.code;
+                document.getElementById('imName').value = item.name;
+                document.getElementById('imDomain').value = item.domain;
+                document.getElementById('imRoleGroup').value = item.roleGroup;
+                document.getElementById('imWeight').value = item.weight;
+                document.getElementById('imEnabled').value = String(Boolean(item.enabled));
+                const c = item.criteria || {};
+                for (let s = 0; s <= 4; s++) {
+                    document.getElementById('imC' + s).value = c[s] || '';
+                }
+                document.getElementById('itemModal').classList.add('is-open');
+            }
+
+            document.getElementById('saveItemBtn').addEventListener('click', function() {
+                const items = getIcfItems();
+                const idx = items.findIndex(function(i) { return i.code === state.editingItemCode; });
+                if (idx === -1) return;
+                const name = document.getElementById('imName').value.trim();
+                const weight = parseFloat(document.getElementById('imWeight').value);
+                if (!name || isNaN(weight) || weight <= 0) {
+                    showMessage('请填写正确的条目名称与权重', 'error');
+                    return;
+                }
+                items[idx] = Object.assign({}, items[idx], {
+                    name: name,
+                    domain: document.getElementById('imDomain').value.trim(),
+                    roleGroup: document.getElementById('imRoleGroup').value,
+                    weight: weight,
+                    enabled: document.getElementById('imEnabled').value === 'true',
+                    criteria: {
+                        0: document.getElementById('imC0').value.trim(),
+                        1: document.getElementById('imC1').value.trim(),
+                        2: document.getElementById('imC2').value.trim(),
+                        3: document.getElementById('imC3').value.trim(),
+                        4: document.getElementById('imC4').value.trim()
+                    }
+                });
+                RehabStore.write(RehabStore.KEYS.ICF_ITEMS, items);
+                document.getElementById('itemModal').classList.remove('is-open');
+                render();
+                showMessage('条目配置已保存', 'success');
+            });
+
+            function openMappingModal(mappingId) {
+                const icfItems = getIcfItems();
+                const treatments = RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []);
+                const existing = mappingId ? getMappings().find(function(m) { return m.id === mappingId; }) : null;
+                state.editingMappingId = existing ? existing.id : null;
+                document.getElementById('mappingModalTitle').textContent = existing ? '编辑分值映射' : '新增分值映射';
+
+                document.getElementById('mmItemCode').innerHTML = icfItems.map(function(i) {
+                    return `<option value="${i.code}">${RehabStore.escapeHtml(i.code)} ${RehabStore.escapeHtml(i.name)}</option>`;
+                }).join('');
+                document.getElementById('mmItemCode').value = existing ? existing.itemCode : (icfItems[0] ? icfItems[0].code : '');
+                document.getElementById('mmOperator').value = existing ? (existing.operator || 'eq') : 'gte';
+                document.getElementById('mmScore').value = existing ? String(existing.score) : '1';
+
+                const selectedIds = existing ? existing.treatmentItemIds : [];
+                document.getElementById('mmTreatmentGrid').innerHTML = treatments.map(function(t) {
+                    const checked = selectedIds.includes(t.id) ? ' checked' : '';
+                    return `<label><input type="checkbox" value="${t.id}"${checked}><span>${RehabStore.escapeHtml(t.name)}</span></label>`;
+                }).join('');
+
+                document.getElementById('mappingModal').classList.add('is-open');
+            }
+
+            document.getElementById('saveMappingBtn').addEventListener('click', function() {
+                const itemCode = document.getElementById('mmItemCode').value;
+                const operator = document.getElementById('mmOperator').value;
+                const score = Number(document.getElementById('mmScore').value);
+                const treatmentItemIds = Array.from(document.querySelectorAll('#mmTreatmentGrid input:checked')).map(function(cb) {
+                    return cb.value;
+                });
+                if (treatmentItemIds.length === 0) {
+                    showMessage('请至少选择一个对应治疗项目', 'error');
+                    return;
+                }
+                const canTrigger = [1, 2, 3, 4].some(function(s) {
+                    return RehabStore.matchMappingRule(s, operator, score);
+                });
+                if (!canTrigger) {
+                    showMessage('该触发条件在 1~4 分有效评估范围内无法命中，请调整', 'error');
+                    return;
+                }
+                const list = getMappings();
+                const dup = list.some(function(m) {
+                    return m.itemCode === itemCode && (m.operator || 'eq') === operator && Number(m.score) === score && m.id !== state.editingMappingId;
+                });
+                if (dup) {
+                    showMessage('该条目相同触发条件的映射规则已存在', 'error');
+                    return;
+                }
+                if (state.editingMappingId) {
+                    const idx = list.findIndex(function(m) { return m.id === state.editingMappingId; });
+                    if (idx !== -1) {
+                        list[idx] = Object.assign({}, list[idx], { itemCode, operator, score, treatmentItemIds });
+                    }
+                } else {
+                    list.unshift({
+                        id: RehabStore.nextId('MAP', list),
+                        itemCode, operator, score, treatmentItemIds, enabled: true
+                    });
+                }
+                RehabStore.write(RehabStore.KEYS.ICF_MAPPINGS, list);
+                document.getElementById('mappingModal').classList.remove('is-open');
+                render();
+                showMessage('映射规则保存成功', 'success');
+            });
+
+            document.getElementById('saveSettingsBtn').addEventListener('click', function() {
+                const warnHours = Number(document.getElementById('warnHoursInput').value);
+                const lockHours = Number(document.getElementById('lockHoursInput').value);
+                const defaultShowCriteria = document.getElementById('defaultShowCriteriaInput').checked;
+                if (!warnHours || !lockHours || warnHours >= lockHours) {
+                    showMessage('预警小时数必须小于锁定小时数', 'error');
+                    return;
+                }
+                RehabStore.write(RehabStore.KEYS.ICF_SETTINGS, { warnHours, lockHours, defaultShowCriteria, timepointMode: 'short' });
+                showMessage('参数配置已保存', 'success');
+            });
+
+            document.getElementById('configTabs').addEventListener('click', function(e) {
+                const tab = e.target.closest('.tab-item');
+                if (!tab) return;
+                state.activeTab = tab.getAttribute('data-tab');
+                document.querySelectorAll('#configTabs .tab-item').forEach(function(t) {
+                    t.classList.toggle('active', t === tab);
+                });
+                state.currentPage = 1;
+                render();
+            });
+
+            function applySearch() {
+                state.kw = document.getElementById('codeNameFilter').value;
+                state.group = document.getElementById('groupFilter').value;
+                state.operator = document.getElementById('operatorFilter').value;
+                state.score = document.getElementById('scoreFilter').value;
+                state.currentPage = 1;
+                render();
+            }
+
+            document.getElementById('searchBtn').addEventListener('click', applySearch);
+            document.getElementById('codeNameFilter').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') applySearch();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('codeNameFilter').value = '';
+                document.getElementById('groupFilter').value = '';
+                document.getElementById('operatorFilter').value = '';
+                document.getElementById('scoreFilter').value = '';
+                state.kw = state.group = state.operator = state.score = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 20;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+                const totalPages = Math.max(1, Math.ceil(getFilteredList().length / state.pageSize));
+                if (action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (pageAttr) state.currentPage = parseInt(pageAttr, 10);
+                render();
+            });
+
+            jumpPageInput.addEventListener('change', function() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredList().length / state.pageSize));
+                let p = parseInt(this.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            });
+
+            tableBody.addEventListener('click', function(e) {
+                if (e.target.closest('.action-edit-item')) {
+                    const row = e.target.closest('tr[data-code]');
+                    if (row) openItemModal(row.getAttribute('data-code'));
+                } else if (e.target.closest('.action-edit-map')) {
+                    const row = e.target.closest('tr[data-mid]');
+                    if (row) openMappingModal(row.getAttribute('data-mid'));
+                } else if (e.target.closest('.action-del-map')) {
+                    const row = e.target.closest('tr[data-mid]');
+                    if (row && confirm('确定删除该映射规则吗？')) {
+                        const mid = row.getAttribute('data-mid');
+                        const list = getMappings().filter(function(m) { return m.id !== mid; });
+                        RehabStore.write(RehabStore.KEYS.ICF_MAPPINGS, list);
+                        render();
+                        showMessage('映射规则已删除', 'success');
+                    }
+                }
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

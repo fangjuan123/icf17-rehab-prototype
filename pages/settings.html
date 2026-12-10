@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 系统设置</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .settings-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .settings-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .settings-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .settings-card h3 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+        }
+        
+        .settings-card h3 i {
+            margin-right: 10px;
+            color: var(--primary-color);
+        }
+        
+        .settings-card p {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+        
+        .settings-btn {
+            display: block;
+            text-align: center;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            text-decoration: none;
+            transition: background-color 0.3s;
+        }
+        
+        .settings-btn:hover {
+            background-color: #3a8ee6;
+            text-decoration: none;
+        }
+        
+        .system-info {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .system-info h2 {
+            margin-bottom: 15px;
+            font-size: 20px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+        }
+        
+        .system-info h2 i {
+            margin-right: 10px;
+            color: var(--primary-color);
+        }
+        
+        .info-table {
+            width: 100%;
+            border-spacing: 0;
+        }
+        
+        .info-table tr:nth-child(even) {
+            background-color: #f8f8f8;
+        }
+        
+        .info-table td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .info-table td:first-child {
+            font-weight: bold;
+            color: var(--text-primary);
+            width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar"></div>
+        
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>系统设置</span>
+                </div>
+                
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content">
+                <h1 class="page-title">系统设置</h1>
+                
+                <div class="system-info">
+                    <h2><i class="fas fa-info-circle"></i> 系统信息</h2>
+                    <table class="info-table">
+                        <tr>
+                            <td>系统版本</td>
+                            <td>康复管理系统 v1.0.0</td>
+                        </tr>
+                        <tr>
+                            <td>最后更新时间</td>
+                            <td>2023-08-15</td>
+                        </tr>
+                        <tr>
+                            <td>授权状态</td>
+                            <td><span class="status-badge status-active">已授权</span></td>
+                        </tr>
+                        <tr>
+                            <td>授权有效期</td>
+                            <td>2023-01-01 至 2024-01-01</td>
+                        </tr>
+                        <tr>
+                            <td>技术支持</td>
+                            <td><a href="mailto:support@example.com">support@example.com</a></td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="settings-container">
+                    <div class="settings-card">
+                        <h3><i class="fas fa-user-tag"></i> 角色管理</h3>
+                        <p>管理系统角色和权限设置，包括系统管理员、康复师、护理员和护士等角色配置。</p>
+                        <a href="roles.html" class="settings-btn">进入角色管理</a>
+                    </div>
+                    
+                    <div class="settings-card">
+                        <h3><i class="fas fa-users-cog"></i> 员工管理</h3>
+                        <p>管理系统员工信息，设置员工角色，分配系统权限。</p>
+                        <a href="staff.html" class="settings-btn">进入员工管理</a>
+                    </div>
+                    
+                    <div class="settings-card">
+                        <h3><i class="fas fa-database"></i> 数据备份</h3>
+                        <p>系统数据备份和恢复功能，设置自动备份策略。</p>
+                        <a href="#" class="settings-btn">数据备份设置</a>
+                    </div>
+                    
+                    <div class="settings-card">
+                        <h3><i class="fas fa-bell"></i> 通知设置</h3>
+                        <p>配置系统通知和提醒功能，设置消息推送方式。</p>
+                        <a href="#" class="settings-btn">通知设置</a>
+                    </div>
+                    
+                    <div class="settings-card">
+                        <h3><i class="fas fa-palette"></i> 界面设置</h3>
+                        <p>自定义系统界面，设置主题颜色、布局风格等。</p>
+                        <a href="#" class="settings-btn">界面设置</a>
+                    </div>
+                    
+                    <div class="settings-card">
+                        <h3><i class="fas fa-shield-alt"></i> 安全设置</h3>
+                        <p>系统安全配置，包括密码策略、登录限制等设置。</p>
+                        <a href="#" class="settings-btn">安全设置</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化侧边栏，并设置当前页面为系统设置
+            initSidebar('settings');
+        });
+    </script>
+</body>
+</html> 

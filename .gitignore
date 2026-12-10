@@ -1,0 +1,11 @@
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+*.docx
+*.doc
+*.xlsx
+*.pdf
+*.zip
+~$*
+/rehabilitationSystem/

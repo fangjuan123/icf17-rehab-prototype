@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 角色管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .panel-card {
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            padding: 18px 20px;
+        }
+
+        .filter-card {
+            margin-bottom: 16px;
+        }
+
+        .filter-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+        }
+
+        .filter-fields {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 18px;
+            flex: 1;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-label {
+            font-size: 14px;
+            color: var(--text-regular);
+            white-space: nowrap;
+        }
+
+        .filter-input {
+            width: 180px;
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .filter-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .ui-btn {
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .ui-btn-primary {
+            background-color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            color: #fff;
+        }
+
+        .ui-btn-primary:hover {
+            background-color: #337ecc;
+            border-color: #337ecc;
+        }
+
+        .ui-btn-default {
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            color: var(--text-regular);
+        }
+
+        .ui-btn-default:hover {
+            border-color: #c0c4cc;
+            color: var(--text-primary);
+            background-color: #fafafa;
+        }
+
+        .table-toolbar {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .role-table {
+            width: 100%;
+            min-width: 680px;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .role-table th {
+            text-align: center;
+            padding: 12px 14px;
+            background-color: #f7f8fa;
+            color: var(--text-primary);
+            font-weight: 500;
+            border-bottom: 1px solid #ebeef5;
+            white-space: nowrap;
+        }
+
+        .role-table td {
+            text-align: center;
+            padding: 12px 14px;
+            color: var(--text-regular);
+            border-bottom: 1px solid #f0f2f5;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .role-table tbody tr:hover {
+            background-color: #fafbfc;
+        }
+
+        .role-desc-cell {
+            max-width: 380px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .role-action {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row-btn {
+            padding: 3px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1.5;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            color: var(--text-regular);
+            transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+        }
+
+        .row-btn.action-edit {
+            border-color: #c6e2ff;
+            background-color: #f4f9ff;
+            color: var(--primary-color);
+        }
+
+        .row-btn.action-edit:hover {
+            border-color: var(--primary-color);
+            background-color: #ecf5ff;
+        }
+
+        .row-btn.action-delete {
+            border-color: #e4e7ed;
+            background-color: #fff;
+            color: var(--text-regular);
+        }
+
+        .row-btn.action-delete:hover {
+            border-color: #fbc4c4;
+            background-color: #fef0f0;
+            color: #d9534f;
+        }
+
+        .empty-row td {
+            padding: 36px 14px;
+            color: var(--text-secondary);
+        }
+
+        .pagination-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+
+        .pagination-total {
+            color: var(--text-secondary);
+        }
+
+        .pagination-size {
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-regular);
+            background-color: #fff;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .pagination-size:focus {
+            border-color: var(--primary-color);
+        }
+
+        .pagination-pages {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .page-btn {
+            min-width: 30px;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #fff;
+            color: var(--text-regular);
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled):not(.active) {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .page-btn.active {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background-color: #fff;
+            font-weight: 500;
+        }
+
+        .page-btn:disabled {
+            color: #c0c4cc;
+            background-color: #f7f8fa;
+            border-color: #ebeef5;
+            cursor: not-allowed;
+        }
+
+        .pagination-jumper {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .pagination-jumper input {
+            width: 46px;
+            height: 30px;
+            padding: 0 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .pagination-jumper input:focus {
+            border-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar"></div>
+
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>系统设置</span>
+                    <span>角色管理</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">角色管理</h1>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="roleNameFilter">角色名称</label>
+                                <input type="text" id="roleNameFilter" class="filter-input" placeholder="请输入角色名称">
+                            </div>
+
+                            <div class="filter-item">
+                                <label class="filter-label" for="roleCodeFilter">角色编号</label>
+                                <input type="text" id="roleCodeFilter" class="filter-input" placeholder="请输入角色编号">
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表栏 -->
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <button type="button" class="ui-btn ui-btn-primary" id="addRoleBtn">
+                            <i class="fas fa-plus"></i> 新增角色
+                        </button>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="role-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 64px;">序号</th>
+                                    <th style="width: 180px;">角色名称</th>
+                                    <th style="width: 160px;">角色编号</th>
+                                    <th>描述</th>
+                                    <th style="width: 150px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roleTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size" aria-label="每页条数">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1" aria-label="跳转页码">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/rolesData.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('roles');
+
+            let roleList = RolesStore.loadRoles();
+
+            const state = {
+                currentPage: 1,
+                pageSize: 10,
+                name: '',
+                code: ''
+            };
+
+            const roleNameFilter = document.getElementById('roleNameFilter');
+            const roleCodeFilter = document.getElementById('roleCodeFilter');
+            const searchBtn = document.getElementById('searchBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const addRoleBtn = document.getElementById('addRoleBtn');
+            const tableBody = document.getElementById('roleTableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function escapeHtml(text) {
+                return String(text || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function getFilteredRoles() {
+                const nameKw = state.name.trim().toLowerCase();
+                const codeKw = state.code.trim().toLowerCase();
+                return roleList.filter(function(item) {
+                    const matchName = !nameKw || item.name.toLowerCase().includes(nameKw);
+                    const matchCode = !codeKw || item.code.toLowerCase().includes(codeKw);
+                    return matchName && matchCode;
+                });
+            }
+
+            function renderTable(filteredList) {
+                const total = filteredList.length;
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.currentPage > totalPages) {
+                    state.currentPage = totalPages;
+                }
+
+                const startIndex = (state.currentPage - 1) * state.pageSize;
+                const pageItems = filteredList.slice(startIndex, startIndex + state.pageSize);
+
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="5">暂无匹配数据</td></tr>';
+                    return totalPages;
+                }
+
+                tableBody.innerHTML = pageItems.map(function(role, idx) {
+                    const descText = role.description ? escapeHtml(role.description) : '-';
+                    return `
+                        <tr data-id="${role.id}">
+                            <td>${startIndex + idx + 1}</td>
+                            <td>${escapeHtml(role.name)}</td>
+                            <td>${escapeHtml(role.code)}</td>
+                            <td class="role-desc-cell" title="${escapeHtml(role.description)}">${descText}</td>
+                            <td>
+                                <div class="role-action">
+                                    <button type="button" class="row-btn action-edit">编辑</button>
+                                    <button type="button" class="row-btn action-delete">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                return totalPages;
+            }
+
+            function renderPagination(total, totalPages) {
+                totalCountEl.textContent = total;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+
+                let html = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''} aria-label="上一页"><i class="fas fa-angle-left"></i></button>`;
+
+                for (let page = 1; page <= totalPages; page++) {
+                    const activeClass = page === state.currentPage ? ' active' : '';
+                    html += `<button type="button" class="page-btn${activeClass}" data-page="${page}">${page}</button>`;
+                }
+
+                html += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''} aria-label="下一页"><i class="fas fa-angle-right"></i></button>`;
+
+                paginationPages.innerHTML = html;
+            }
+
+            function render() {
+                const filteredList = getFilteredRoles();
+                const totalPages = renderTable(filteredList);
+                renderPagination(filteredList.length, totalPages);
+            }
+
+            function applyFilter() {
+                state.name = roleNameFilter.value;
+                state.code = roleCodeFilter.value;
+                state.currentPage = 1;
+                render();
+            }
+
+            searchBtn.addEventListener('click', applyFilter);
+
+            [roleNameFilter, roleCodeFilter].forEach(function(inputEl) {
+                inputEl.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        applyFilter();
+                    }
+                });
+            });
+
+            resetBtn.addEventListener('click', function() {
+                roleNameFilter.value = '';
+                roleCodeFilter.value = '';
+                state.name = '';
+                state.code = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            addRoleBtn.addEventListener('click', function() {
+                window.location.href = 'role_form.html';
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+
+                if (action === 'prev') {
+                    state.currentPage = Math.max(1, state.currentPage - 1);
+                } else if (action === 'next') {
+                    const totalPages = Math.max(1, Math.ceil(getFilteredRoles().length / state.pageSize));
+                    state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                } else if (pageAttr) {
+                    state.currentPage = parseInt(pageAttr, 10);
+                }
+                render();
+            });
+
+            function handleJumpPage() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredRoles().length / state.pageSize));
+                let targetPage = parseInt(jumpPageInput.value, 10);
+                if (isNaN(targetPage) || targetPage < 1) {
+                    targetPage = 1;
+                } else if (targetPage > totalPages) {
+                    targetPage = totalPages;
+                }
+                state.currentPage = targetPage;
+                render();
+            }
+
+            jumpPageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    handleJumpPage();
+                }
+            });
+
+            jumpPageInput.addEventListener('change', handleJumpPage);
+
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-id]');
+                if (!row) return;
+                const roleId = Number(row.getAttribute('data-id'));
+                const role = roleList.find(function(item) {
+                    return item.id === roleId;
+                });
+                if (!role) return;
+
+                if (e.target.closest('.action-edit')) {
+                    window.location.href = `role_form.html?id=${encodeURIComponent(roleId)}`;
+                    return;
+                }
+
+                if (e.target.closest('.action-delete')) {
+                    if (confirm(`确定要删除角色“${role.name}”吗？`)) {
+                        roleList = roleList.filter(function(item) {
+                            return item.id !== roleId;
+                        });
+                        RolesStore.saveRoles(roleList);
+                        render();
+                        showMessage('删除角色成功', 'success');
+                    }
+                }
+            });
+
+            render();
+
+            const flash = RolesStore.consumeFlashMessage();
+            if (flash && flash.message) {
+                showMessage(flash.message, flash.type || 'success');
+            }
+        });
+    </script>
+</body>
+</html>

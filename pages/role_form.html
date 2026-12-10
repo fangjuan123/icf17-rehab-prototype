@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 新增角色</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .breadcrumb a {
+            color: var(--text-secondary);
+            margin: 0 5px;
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .page-header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .panel-card {
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px 24px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-field.is-full {
+            grid-column: 1 / -1;
+        }
+
+        .field-label {
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+
+        .required-mark {
+            color: #d9534f;
+            margin-right: 3px;
+        }
+
+        .field-input,
+        .field-textarea {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text-primary);
+            background-color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .field-input {
+            height: 36px;
+            padding: 0 12px;
+        }
+
+        .field-textarea {
+            padding: 8px 12px;
+            resize: vertical;
+            min-height: 78px;
+            line-height: 1.5;
+        }
+
+        .field-input:focus,
+        .field-textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        .check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-regular);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .check-label input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            accent-color: var(--primary-color);
+        }
+
+        .permission-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .permission-group-box {
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #fff;
+        }
+
+        .permission-group-header {
+            padding: 10px 14px;
+            background-color: #f7f8fa;
+            border-bottom: 1px solid #ebeef5;
+        }
+
+        .permission-group-header .check-label {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .permission-group-body {
+            padding: 14px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 16px;
+        }
+
+        .form-footer-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f2f5;
+        }
+
+        .ui-btn {
+            height: 34px;
+            padding: 0 18px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .ui-btn-primary {
+            background-color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            color: #fff;
+        }
+
+        .ui-btn-primary:hover {
+            background-color: #337ecc;
+            border-color: #337ecc;
+        }
+
+        .ui-btn-default {
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            color: var(--text-regular);
+        }
+
+        .ui-btn-default:hover {
+            border-color: #c0c4cc;
+            color: var(--text-primary);
+            background-color: #fafafa;
+        }
+
+        @media screen and (max-width: 768px) {
+            .form-grid,
+            .permission-grid,
+            .permission-group-body {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar"></div>
+
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>系统设置</span>
+                    <a href="roles.html">角色管理</a>
+                    <span id="breadcrumbCurrent">新增角色</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="page-header-bar">
+                    <h1 class="page-title" id="pageTitle">新增角色</h1>
+                    <button type="button" class="ui-btn ui-btn-default" id="backBtn">返回列表</button>
+                </div>
+
+                <!-- 基础信息 -->
+                <div class="panel-card">
+                    <div class="section-header">
+                        <h2 class="section-title">基础信息</h2>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="field-label" for="roleNameInput"><span class="required-mark">*</span>角色名称</label>
+                            <input type="text" id="roleNameInput" class="field-input" placeholder="请输入角色名称">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="roleCodeInput"><span class="required-mark">*</span>角色编号</label>
+                            <input type="text" id="roleCodeInput" class="field-input" placeholder="请输入角色编号">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="roleGroupSelect"><span class="required-mark">*</span>专业组</label>
+                            <select id="roleGroupSelect" class="field-input">
+                                <option value="doctor">医生组</option>
+                                <option value="therapist">治疗师组</option>
+                                <option value="nurse">护理组</option>
+                                <option value="admin">管理组</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="field-label" for="roleLevelSelect"><span class="required-mark">*</span>角色职级</label>
+                            <select id="roleLevelSelect" class="field-input">
+                                <option value="1">普通</option>
+                                <option value="2">上级/主管</option>
+                                <option value="9">管理员</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field is-full">
+                            <label class="field-label" for="roleDescInput">角色描述</label>
+                            <textarea id="roleDescInput" class="field-textarea" placeholder="请输入角色描述"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 权限设置 -->
+                <div class="panel-card">
+                    <div class="section-header">
+                        <h2 class="section-title">权限设置</h2>
+                        <label class="check-label">
+                            <input type="checkbox" id="selectAllPermissions">
+                            <span>全部权限</span>
+                        </label>
+                    </div>
+
+                    <div class="permission-grid" id="permissionGrid"></div>
+
+                    <div class="form-footer-actions">
+                        <button type="button" class="ui-btn ui-btn-default" id="cancelBtn">取消</button>
+                        <button type="button" class="ui-btn ui-btn-primary" id="saveRoleBtn">保存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/rolesData.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('roles');
+
+            const params = new URLSearchParams(window.location.search);
+            const editIdParam = params.get('id');
+            const isEditMode = editIdParam !== null && editIdParam !== '';
+            const editingRoleId = isEditMode ? Number(editIdParam) : null;
+
+            const pageTitleEl = document.getElementById('pageTitle');
+            const breadcrumbCurrentEl = document.getElementById('breadcrumbCurrent');
+            const roleNameInput = document.getElementById('roleNameInput');
+            const roleCodeInput = document.getElementById('roleCodeInput');
+            const roleGroupSelect = document.getElementById('roleGroupSelect');
+            const roleLevelSelect = document.getElementById('roleLevelSelect');
+            const roleDescInput = document.getElementById('roleDescInput');
+            const permissionGrid = document.getElementById('permissionGrid');
+            const selectAllPermissionsEl = document.getElementById('selectAllPermissions');
+            const backBtn = document.getElementById('backBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const saveRoleBtn = document.getElementById('saveRoleBtn');
+
+            let editingRole = null;
+
+            if (isEditMode) {
+                editingRole = RolesStore.getRoleById(editingRoleId);
+                if (!editingRole) {
+                    RolesStore.setFlashMessage('未找到对应的角色记录', 'error');
+                    window.location.href = 'roles.html';
+                    return;
+                }
+                document.title = '康复管理系统 - 编辑角色';
+                pageTitleEl.textContent = '编辑角色';
+                breadcrumbCurrentEl.textContent = '编辑角色';
+                roleNameInput.value = editingRole.name;
+                roleCodeInput.value = editingRole.code;
+                roleGroupSelect.value = editingRole.group || 'therapist';
+                roleLevelSelect.value = String(editingRole.level || 1);
+                roleDescInput.value = editingRole.description;
+            }
+
+            function renderPermissionGroups(selectedList) {
+                const selectedSet = new Set(Array.isArray(selectedList) ? selectedList : []);
+
+                permissionGrid.innerHTML = RolesStore.PERMISSION_GROUPS.map(function(group) {
+                    const itemsHtml = group.permissions.map(function(perm) {
+                        const checkedAttr = selectedSet.has(perm.id) ? ' checked' : '';
+                        return `
+                            <label class="check-label">
+                                <input type="checkbox" class="perm-checkbox" data-group="${group.id}" value="${perm.id}"${checkedAttr}>
+                                <span>${perm.name}</span>
+                            </label>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="permission-group-box" data-group-box="${group.id}">
+                            <div class="permission-group-header">
+                                <label class="check-label">
+                                    <input type="checkbox" class="group-select-all" data-group="${group.id}">
+                                    <span>${group.name}</span>
+                                </label>
+                            </div>
+                            <div class="permission-group-body">${itemsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                syncAllCheckboxStates();
+            }
+
+            function syncGroupCheckboxState(groupId) {
+                const groupCheckbox = permissionGrid.querySelector(`.group-select-all[data-group="${groupId}"]`);
+                const items = Array.from(permissionGrid.querySelectorAll(`.perm-checkbox[data-group="${groupId}"]`));
+                if (!groupCheckbox || items.length === 0) return;
+
+                const checkedCount = items.filter(function(cb) { return cb.checked; }).length;
+                groupCheckbox.checked = checkedCount === items.length;
+                groupCheckbox.indeterminate = checkedCount > 0 && checkedCount < items.length;
+            }
+
+            function syncMasterCheckboxState() {
+                const allItems = Array.from(permissionGrid.querySelectorAll('.perm-checkbox'));
+                const checkedCount = allItems.filter(function(cb) { return cb.checked; }).length;
+                selectAllPermissionsEl.checked = allItems.length > 0 && checkedCount === allItems.length;
+                selectAllPermissionsEl.indeterminate = checkedCount > 0 && checkedCount < allItems.length;
+            }
+
+            function syncAllCheckboxStates() {
+                RolesStore.PERMISSION_GROUPS.forEach(function(group) {
+                    syncGroupCheckboxState(group.id);
+                });
+                syncMasterCheckboxState();
+            }
+
+            permissionGrid.addEventListener('change', function(e) {
+                const groupToggle = e.target.closest('.group-select-all');
+                if (groupToggle) {
+                    const groupId = groupToggle.getAttribute('data-group');
+                    const checked = groupToggle.checked;
+                    permissionGrid.querySelectorAll(`.perm-checkbox[data-group="${groupId}"]`).forEach(function(cb) {
+                        cb.checked = checked;
+                    });
+                    syncGroupCheckboxState(groupId);
+                    syncMasterCheckboxState();
+                    return;
+                }
+
+                const permCheckbox = e.target.closest('.perm-checkbox');
+                if (permCheckbox) {
+                    const groupId = permCheckbox.getAttribute('data-group');
+                    syncGroupCheckboxState(groupId);
+                    syncMasterCheckboxState();
+                }
+            });
+
+            selectAllPermissionsEl.addEventListener('change', function() {
+                const checked = this.checked;
+                permissionGrid.querySelectorAll('.perm-checkbox').forEach(function(cb) {
+                    cb.checked = checked;
+                });
+                syncAllCheckboxStates();
+            });
+
+            function goBack() {
+                window.location.href = 'roles.html';
+            }
+
+            backBtn.addEventListener('click', goBack);
+            cancelBtn.addEventListener('click', goBack);
+
+            saveRoleBtn.addEventListener('click', function() {
+                const name = roleNameInput.value.trim();
+                const code = roleCodeInput.value.trim();
+                const group = roleGroupSelect.value;
+                const level = Number(roleLevelSelect.value) || 1;
+                const description = roleDescInput.value.trim();
+
+                if (!name) {
+                    showMessage('请输入角色名称', 'error');
+                    roleNameInput.focus();
+                    return;
+                }
+                if (!code) {
+                    showMessage('请输入角色编号', 'error');
+                    roleCodeInput.focus();
+                    return;
+                }
+
+                const roles = RolesStore.loadRoles();
+                const duplicateCode = roles.some(function(item) {
+                    return item.code.toLowerCase() === code.toLowerCase() && item.id !== editingRoleId;
+                });
+                if (duplicateCode) {
+                    showMessage('角色编号已存在，请更换', 'error');
+                    roleCodeInput.focus();
+                    return;
+                }
+
+                const selectedPermissions = Array.from(permissionGrid.querySelectorAll('.perm-checkbox:checked'))
+                    .map(function(cb) { return cb.value; });
+
+                if (isEditMode) {
+                    const targetIndex = roles.findIndex(function(item) {
+                        return item.id === editingRoleId;
+                    });
+                    if (targetIndex !== -1) {
+                        roles[targetIndex] = {
+                            id: editingRoleId,
+                            name: name,
+                            code: code,
+                            group: group,
+                            level: level,
+                            description: description,
+                            permissions: selectedPermissions
+                        };
+                        RolesStore.saveRoles(roles);
+                        RolesStore.setFlashMessage('编辑角色成功', 'success');
+                        window.location.href = 'roles.html';
+                    }
+                } else {
+                    const maxId = roles.reduce(function(max, item) {
+                        return Math.max(max, Number(item.id) || 0);
+                    }, 0);
+                    roles.unshift({
+                        id: maxId + 1,
+                        name: name,
+                        code: code,
+                        group: group,
+                        level: level,
+                        description: description,
+                        permissions: selectedPermissions
+                    });
+                    RolesStore.saveRoles(roles);
+                    RolesStore.setFlashMessage('新增角色成功', 'success');
+                    window.location.href = 'roles.html';
+                }
+            });
+
+            renderPermissionGroups(editingRole ? editingRole.permissions : []);
+        });
+    </script>
+</body>
+</html>

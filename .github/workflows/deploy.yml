@@ -1,0 +1,71 @@
+name: 自动发布 ICF17康复管理系统原型
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取最新原型代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 配置 SSH 部署密钥
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p 22 int.1x1x1.dpdns.org >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: 增量同步到服务器 /var/www/oa/icf17/
+        run: |
+          rsync -avz --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.gitignore' \
+            --exclude='.vscode/' \
+            --exclude='.DS_Store' \
+            --exclude='._*' \
+            --exclude='*.docx' \
+            --exclude='*.doc' \
+            --exclude='~$*' \
+            --exclude='*.zip' \
+            --exclude='/rehabilitationSystem/' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -p 22" \
+            ./ ubuntu@int.1x1x1.dpdns.org:/var/www/oa/icf17/
+
+      - name: 自动生成并推送递增版本 Tag
+        id: auto_tag
+        run: |
+          git fetch --tags --force
+          LATEST_TAG=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [ -z "$LATEST_TAG" ]; then
+            NEXT_TAG="v1.0.0"
+          else
+            CLEAN="${LATEST_TAG#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$CLEAN"
+            NEXT_TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+          fi
+          echo "Latest tag: ${LATEST_TAG:-none} -> Next tag: $NEXT_TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$NEXT_TAG" -m "Auto release $NEXT_TAG"
+          git push origin "$NEXT_TAG"
+          echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: 修复权限并更新大厅版本号与日期
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -p 22 \
+            ubuntu@int.1x1x1.dpdns.org \
+            "chmod -R a+rX /var/www/oa/icf17 && /usr/local/bin/oa-touch-updated icf17 '${{ steps.auto_tag.outputs.tag }}'"

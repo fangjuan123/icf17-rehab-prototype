@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 登录</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <script src="js/mockData.js"></script>
+    <script src="js/mockDataManager.js"></script>
+    <script src="js/main.js"></script>
+    <style>
+        body {
+            background-color: #f5f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        
+        .login-container {
+            width: 400px;
+            padding: 30px;
+            background-color: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-header h1 {
+            font-size: 24px;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .login-header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .input-group i {
+            position: absolute;
+            left: 12px;
+            top: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 10px 15px 10px 35px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            font-size: var(--font-size-base);
+            transition: all 0.3s;
+        }
+        
+        .input-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .login-btn:hover {
+            opacity: 0.9;
+        }
+        
+        .login-footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        
+        .message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            border-radius: 4px;
+            color: white;
+            font-size: 14px;
+            opacity: 1;
+            transition: all 0.3s;
+            z-index: 9999;
+        }
+        
+        .message-success {
+            background-color: #67C23A;
+        }
+        
+        .message-error {
+            background-color: #F56C6C;
+        }
+        
+        .message-info {
+            background-color: #909399;
+        }
+        
+        .message-warning {
+            background-color: #E6A23C;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>康复管理系统</h1>
+            <p>专业的医疗康复患者管理平台</p>
+        </div>
+        
+        <form id="loginForm">
+            <div class="input-group">
+                <i class="fas fa-user"></i>
+                <input type="text" id="username" name="username" placeholder="用户名" value="admin" required>
+            </div>
+            
+            <div class="input-group">
+                <i class="fas fa-lock"></i>
+                <input type="password" id="password" name="password" placeholder="密码" value="admin123" required>
+            </div>
+            
+            <button type="submit" class="login-btn" id="loginBtn">登录</button>
+        </form>
+        
+        <div class="login-footer">
+            ©2023 康复管理系统 - 技术支持热线: 400-123-4567
+        </div>
+    </div>
+    
+    <script>
+        // 模拟请求函数
+        function request(url, method, data) {
+            return new Promise((resolve, reject) => {
+                // 模拟网络延迟
+                setTimeout(() => {
+                    // 模拟登录验证
+                    if (url === '/api/login') {
+                        const username = data.username;
+                        const password = data.password;
+                        
+                        // 简单验证：admin/admin123 或 doctor/doctor123
+                        if ((username === 'admin' && password === 'admin123') || 
+                            (username === 'doctor' && password === 'doctor123')) {
+                            resolve({
+                                code: 200,
+                                message: '登录成功',
+                                data: {
+                                    username: username,
+                                    name: username === 'admin' ? '管理员' : '医生',
+                                    role: username === 'admin' ? 'admin' : 'doctor'
+                                }
+                            });
+                        } else {
+                            reject({
+                                code: 401,
+                                message: '用户名或密码错误'
+                            });
+                        }
+                    } else {
+                        // 其他请求
+                        resolve({
+                            code: 200,
+                            message: '操作成功',
+                            data: {}
+                        });
+                    }
+                }, 1000); // 模拟1秒延迟
+            });
+        }
+        
+        // 页面加载完毕后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 如果已经登录过，直接跳转到主页
+            const userData = localStorage.getItem('rehab_system_user');
+            if (userData) {
+                try {
+                    const user = JSON.parse(userData);
+                    if (user && user.token) {
+                        window.location.href = 'pages/dashboard.html';
+                    }
+                } catch (e) {
+                    console.error('解析用户数据失败', e);
+                }
+            }
+            
+            // 处理登录表单提交
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                if (!username || !password) {
+                    showMessage('用户名和密码不能为空', 'error');
+                    return;
+                }
+                
+                // 禁用登录按钮并显示加载状态
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.disabled = true;
+                loginBtn.textContent = '提交中...';
+                
+                // 模拟登录请求
+                request('/api/login', 'POST', { username, password })
+                    .then(response => {
+                        // 登录成功
+                        const userData = {
+                            username: username,
+                            name: username === 'admin' ? '管理员' : '医生',
+                            role: username === 'admin' ? 'admin' : 'doctor',
+                            token: 'mock-token-' + Date.now()
+                        };
+                        
+                        // 保存用户数据
+                        localStorage.setItem('rehab_system_user', JSON.stringify(userData));
+                        
+                        // 显示成功消息
+                        showMessage('登录成功');
+                        
+                        // 跳转到首页
+                        setTimeout(() => {
+                            window.location.href = 'pages/dashboard.html';
+                        }, 1000);
+                    })
+                    .catch(error => {
+                        // 显示错误消息
+                        showMessage(error.message || '登录失败，请检查用户名和密码', 'error');
+                        
+                        // 恢复按钮状态
+                        loginBtn.disabled = false;
+                        loginBtn.textContent = '登录';
+                    });
+            });
+            
+            // 显示消息提示
+            window.showMessage = function(message, type = 'success') {
+                const messageElement = document.createElement('div');
+                messageElement.className = `message message-${type}`;
+                messageElement.textContent = message;
+                document.body.appendChild(messageElement);
+                
+                // 2秒后自动消失
+                setTimeout(() => {
+                    messageElement.style.opacity = '0';
+                    setTimeout(() => {
+                        document.body.removeChild(messageElement);
+                    }, 300);
+                }, 2000);
+            };
+        });
+    </script>
+</body>
+</html> 

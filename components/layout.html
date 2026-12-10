@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css">
+    <style>
+        .logo {
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            border-bottom: 1px solid #1f2d3d;
+            margin-bottom: 20px;
+        }
+        
+        .logo i {
+            margin-right: 10px;
+            color: var(--primary-color);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #e1f3d8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            color: var(--success-color);
+            font-weight: bold;
+        }
+        
+        .user-name {
+            font-weight: bold;
+            margin-right: 15px;
+        }
+        
+        .logout-btn {
+            color: var(--danger-color);
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        .breadcrumb {
+            padding: 15px 0;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .breadcrumb i {
+            margin-right: 5px;
+            color: var(--primary-color);
+        }
+        
+        .breadcrumb span + span:before {
+            content: "/";
+            padding: 0 8px;
+            color: var(--text-secondary);
+        }
+        
+        .page-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+    </style>
+    <!-- 预留自定义样式的插槽 -->
+    <slot name="styles"></slot>
+</head>
+<body>
+    <div class="layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="logo">
+                <i class="fas fa-heartbeat"></i>康复管理系统
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item" data-page="../pages/dashboard.html">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>系统概览</span>
+                </li>
+                <li class="nav-item" data-page="../pages/patients.html">
+                    <i class="fas fa-user-injured"></i>
+                    <span>患者管理</span>
+                </li>
+                <li class="nav-item" data-page="../pages/schedule.html">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>排班管理</span>
+                </li>
+                <li class="nav-item" data-page="../pages/treatment.html">
+                    <i class="fas fa-procedures"></i>
+                    <span>治疗记录</span>
+                </li>
+                <li class="nav-item" data-page="../pages/report.html">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>统计报表</span>
+                </li>
+                <li class="nav-item" data-page="../pages/settings.html">
+                    <i class="fas fa-cog"></i>
+                    <span>系统设置</span>
+                </li>
+            </ul>
+        </div>
+        
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span id="currentPage">页面标题</span>
+                </div>
+                
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content">
+                <!-- 预留内容插槽 -->
+                <slot name="content"></slot>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查用户是否登录
+            const userData = getData('user');
+            if (!userData || !userData.token) {
+                // 未登录，跳转到登录页
+                window.location.href = '../index.html';
+                return;
+            }
+            
+            // 更新用户信息
+            const userNameElement = document.getElementById('userName');
+            const userAvatarElement = document.getElementById('userAvatar');
+            
+            if (userNameElement && userAvatarElement && userData.name) {
+                userNameElement.textContent = userData.name;
+                userAvatarElement.textContent = userData.name.charAt(0);
+            }
+            
+            // 处理退出登录
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    if (confirm('确定要退出登录吗？')) {
+                        // 清除用户数据
+                        localStorage.removeItem('user');
+                        
+                        // 跳转到登录页
+                        window.location.href = '../index.html';
+                    }
+                });
+            }
+            
+            // 高亮当前页面对应的导航菜单
+            const navItems = document.querySelectorAll('.nav-item');
+            const currentPath = window.location.pathname;
+            
+            navItems.forEach(item => {
+                const pagePath = item.getAttribute('data-page');
+                if (pagePath && currentPath.includes(pagePath.split('/').pop())) {
+                    item.classList.add('active');
+                    
+                    // 更新面包屑导航
+                    const currentPageElement = document.getElementById('currentPage');
+                    if (currentPageElement) {
+                        currentPageElement.textContent = item.querySelector('span').textContent;
+                    }
+                }
+            });
+        });
+    </script>
+    
+    <!-- 预留自定义脚本的插槽 -->
+    <slot name="scripts"></slot>
+</body>
+</html> 

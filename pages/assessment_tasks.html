@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 评估任务与延期</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .row-actions.is-compact-wrap {
+            flex-wrap: wrap;
+            gap: 6px;
+            max-width: 256px;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>康复评估</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">评估任务与延期</h1>
+
+                <div class="tab-bar" id="taskTabs">
+                    <div class="tab-item active" data-tab="all">全部任务（<span id="allTaskCount">0</span>）</div>
+                    <div class="tab-item" data-tab="pending">待评估（<span id="pendingTaskCount">0</span>）</div>
+                    <div class="tab-item" data-tab="in_progress">评估中（<span id="inProgressTaskCount">0</span>）</div>
+                    <div class="tab-item" data-tab="submitted">已评估（<span id="submittedTaskCount">0</span>）</div>
+                    <div class="tab-item" data-tab="locked">超时锁定/延期（<span id="lockedTaskCount">0</span>）</div>
+                </div>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="patientFilter">患者姓名</label>
+                                <input type="text" id="patientFilter" class="filter-input" placeholder="请输入姓名">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="wardFilter">病区</label>
+                                <input type="text" id="wardFilter" class="filter-input" placeholder="请输入病区">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="timepointFilter">评估时点</label>
+                                <select id="timepointFilter" class="filter-select">
+                                    <option value="">全部时点</option>
+                                    <option value="initial">初评</option>
+                                    <option value="middle">中评</option>
+                                    <option value="final">末评</option>
+                                </select>
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="statusFilter">任务状态</label>
+                                <select id="statusFilter" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="pending">待评估</option>
+                                    <option value="in_progress">评估中</option>
+                                    <option value="submitted">已评估</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表栏 -->
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-left">
+                            <button type="button" class="ui-btn ui-btn-primary" id="createTaskBtn">
+                                <i class="fas fa-plus"></i> 发起评估任务
+                            </button>
+                        </div>
+                        <div class="table-toolbar-right">
+                            <label class="filter-label" for="sortSelect">排序方式</label>
+                            <select id="sortSelect" class="filter-select">
+                                <option value="time_desc">按接收时间（最新优先）</option>
+                                <option value="time_asc">按接收时间（最早优先）</option>
+                                <option value="ward">按病区排序</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table has-sticky-cols">
+                            <thead>
+                                <tr>
+                                    <th class="sticky-col-left-1">序号</th>
+                                    <th class="sticky-col-left-2">患者姓名</th>
+                                    <th>住院/门诊号</th>
+                                    <th>病区/床号</th>
+                                    <th>评估时点</th>
+                                    <th>评估团队（医/康/护）</th>
+                                    <th>发起时间</th>
+                                    <th>72h 时限状态</th>
+                                    <th>填报进度</th>
+                                    <th>总得分</th>
+                                    <th>任务状态</th>
+                                    <th class="sticky-col-right" style="width: 280px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size" aria-label="每页条数">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发起评估任务弹窗 -->
+    <div class="proto-modal-overlay" id="createTaskModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3>发起 ICF-17 评估任务</h3>
+                <button type="button" class="proto-modal-close" data-close="createTaskModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="ctPatient"><span class="required-mark">*</span>在管患者</label>
+                        <select id="ctPatient" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="ctTimepoint"><span class="required-mark">*</span>评估时点</label>
+                        <select id="ctTimepoint" class="proto-select">
+                            <option value="initial">初评</option>
+                            <option value="middle">中评</option>
+                            <option value="final">末评</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="ctDoctor"><span class="required-mark">*</span>评估医生</label>
+                        <select id="ctDoctor" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="ctTherapist"><span class="required-mark">*</span>评估康复师</label>
+                        <select id="ctTherapist" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="ctNurse"><span class="required-mark">*</span>评估护士</label>
+                        <select id="ctNurse" class="proto-select"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="createTaskModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmCreateTaskBtn">确认发起</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员：入院评估延期弹窗 -->
+    <div class="proto-modal-overlay" id="delayModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>入院评估延期解锁</h3>
+                <button type="button" class="proto-modal-close" data-close="delayModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full" id="delayBrief" style="background:#f7f8fa;padding:10px 12px;border:1px solid #ebeef5;border-radius:4px;font-size:14px;"></div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="delayDaysInput"><span class="required-mark">*</span>延期天数（天）</label>
+                        <input type="number" id="delayDaysInput" class="proto-input" min="1" max="30" value="3">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="delayReasonInput"><span class="required-mark">*</span>延期原因</label>
+                        <textarea id="delayReasonInput" class="proto-textarea" placeholder="请输入延期说明"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="delayModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmDelayBtn">确定延期</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 更换评估人弹窗 -->
+    <div class="proto-modal-overlay" id="assignModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>更换评估人</h3>
+                <button type="button" class="proto-modal-close" data-close="assignModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="asDoctor">评估医生</label>
+                        <select id="asDoctor" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="asTherapist">评估康复师</label>
+                        <select id="asTherapist" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="asNurse">评估护士</label>
+                        <select id="asNurse" class="proto-select"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="assignModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmAssignBtn">确认更换</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('assessment_tasks');
+
+            const actor = RehabStore.getCurrentActor();
+            const settings = RehabStore.read(RehabStore.KEYS.ICF_SETTINGS, { warnHours: 48, lockHours: 72 });
+            const canCreate = true;
+
+            const state = {
+                activeTab: 'all',
+                currentPage: 1,
+                pageSize: 10,
+                patientName: '',
+                ward: '',
+                timepoint: '',
+                status: '',
+                sortBy: 'time_desc',
+                operatingTaskId: null
+            };
+
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function getStaffNameMap() {
+                const map = {};
+                RehabStore.getStaffList().forEach(function(s) { map[s.id] = s.name; });
+                return map;
+            }
+
+            function getPatientMap() {
+                const map = {};
+                RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []).forEach(function(p) { map[p.id] = p; });
+                return map;
+            }
+
+            function getAssessmentMap() {
+                const map = {};
+                RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []).forEach(function(a) { map[a.id] = a; });
+                return map;
+            }
+
+            function getDisplayTaskStatus(task, assess) {
+                if (task.status === 'submitted') return 'submitted';
+                if (task.status === 'in_progress') return 'in_progress';
+                if (task.status === 'locked') {
+                    const hasStarted = Boolean(
+                        assess && (assess.startedAt || (assess.scores && Object.keys(assess.scores).length > 0))
+                    );
+                    return hasStarted ? 'in_progress' : 'pending';
+                }
+                return 'pending';
+            }
+
+            function syncDeadlineLocks() {
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                let changed = false;
+                tasks.forEach(function(t) {
+                    if (t.timepoint === 'initial' && t.status !== 'submitted' && t.status !== 'locked') {
+                        const remain = RehabStore.getHoursUntilDeadline(t.deadlineAt);
+                        if (remain <= 0) {
+                            t.status = 'locked';
+                            changed = true;
+                        }
+                    }
+                });
+                if (changed) RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, tasks);
+                return tasks;
+            }
+
+            function getFilteredTasks() {
+                const tasks = syncDeadlineLocks();
+                const pMap = getPatientMap();
+                const aMap = getAssessmentMap();
+
+                document.getElementById('allTaskCount').textContent = tasks.length;
+                document.getElementById('pendingTaskCount').textContent = tasks.filter(function(t) {
+                    return getDisplayTaskStatus(t, aMap[t.assessmentId]) === 'pending';
+                }).length;
+                document.getElementById('inProgressTaskCount').textContent = tasks.filter(function(t) {
+                    return getDisplayTaskStatus(t, aMap[t.assessmentId]) === 'in_progress';
+                }).length;
+                document.getElementById('submittedTaskCount').textContent = tasks.filter(function(t) {
+                    return getDisplayTaskStatus(t, aMap[t.assessmentId]) === 'submitted';
+                }).length;
+                document.getElementById('lockedTaskCount').textContent = tasks.filter(function(t) { return t.status === 'locked'; }).length;
+
+                const pKw = state.patientName.trim().toLowerCase();
+                const wKw = state.ward.trim().toLowerCase();
+
+                const filtered = tasks.filter(function(t) {
+                    const dispSt = getDisplayTaskStatus(t, aMap[t.assessmentId]);
+                    if (state.activeTab === 'pending' && dispSt !== 'pending') return false;
+                    if (state.activeTab === 'in_progress' && dispSt !== 'in_progress') return false;
+                    if (state.activeTab === 'submitted' && dispSt !== 'submitted') return false;
+                    if (state.activeTab === 'locked' && t.status !== 'locked') return false;
+
+                    const pat = pMap[t.patientId] || {};
+                    const matchPat = !pKw || (pat.name || '').toLowerCase().includes(pKw);
+                    const matchWard = !wKw || (t.wardName || pat.wardName || '').toLowerCase().includes(wKw);
+                    const matchTp = !state.timepoint || t.timepoint === state.timepoint;
+                    const matchSt = !state.status || dispSt === state.status;
+                    return matchPat && matchWard && matchTp && matchSt;
+                });
+
+                filtered.sort(function(a, b) {
+                    if (state.sortBy === 'ward') {
+                        return (a.wardName || '').localeCompare(b.wardName || '', 'zh-CN');
+                    }
+                    if (state.sortBy === 'time_asc') {
+                        return (a.createdAt || '').localeCompare(b.createdAt || '');
+                    }
+                    return (b.createdAt || '').localeCompare(a.createdAt || '');
+                });
+
+                return filtered;
+            }
+
+            function renderDeadlineTag(task) {
+                if (task.status === 'submitted') return '<span class="plain-tag">已完成</span>';
+                if (task.status === 'locked') return '<span class="plain-tag is-danger"><i class="fas fa-lock"></i> 超时已锁定</span>';
+                const remain = RehabStore.getHoursUntilDeadline(task.deadlineAt);
+                const warnThreshold = (Number(settings.lockHours) || 72) - (Number(settings.warnHours) || 48);
+                if (remain <= warnThreshold) {
+                    return `<span class="plain-tag is-warn">临期（剩${Math.max(1, Math.ceil(remain))}h）</span>`;
+                }
+                const delayNote = task.delayDays > 0 ? `（已延${task.delayDays}天）` : '';
+                return `<span class="plain-tag">剩${Math.ceil(remain)}h${delayNote}</span>`;
+            }
+
+            function render() {
+                const list = getFilteredTasks();
+                const pMap = getPatientMap();
+                const sMap = getStaffNameMap();
+                const aMap = getAssessmentMap();
+                const planByPatient = {};
+                RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).forEach(function(pl) {
+                    planByPatient[pl.patientId] = pl;
+                });
+
+                const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+                const start = (state.currentPage - 1) * state.pageSize;
+                const pageItems = list.slice(start, start + state.pageSize);
+
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="12">暂无匹配评估任务</td></tr>';
+                } else {
+                    const stMap = { pending: '待评估', in_progress: '评估中', submitted: '已评估' };
+                    tableBody.innerHTML = pageItems.map(function(t, idx) {
+                        const pat = pMap[t.patientId] || {};
+                        const assess = aMap[t.assessmentId];
+                        const dispSt = getDisplayTaskStatus(t, assess);
+                        const wardBed = pat.bedNo && pat.bedNo !== '-' ? `${t.wardName} / ${pat.bedNo}` : (t.wardName || '-');
+                        const teamStr = `${sMap[t.assignees.doctor] || '-'} / ${sMap[t.assignees.therapist] || '-'} / ${sMap[t.assignees.nurse] || '-'}`;
+                        const prog = RehabStore.getAssessmentGroupProgress(assess);
+                        const fmtGrp = function(label, g) {
+                            return g.submitted ? `${label}✓` : `${label} ${g.filled}/${g.total}`;
+                        };
+                        const progressStr = `${fmtGrp('医', prog.doctor)} · ${fmtGrp('康', prog.therapist)} · ${fmtGrp('护', prog.nurse)}`;
+
+                        const btns = [];
+                        const patPlan = planByPatient[t.patientId] || null;
+                        const isInitialUnconfirmed = t.timepoint === 'initial' && (!patPlan || patPlan.status !== 'confirmed');
+                        if (t.status === 'locked') {
+                            btns.push('<button type="button" class="row-btn is-primary action-delay">延期解锁</button>');
+                            btns.push('<button type="button" class="row-btn action-open">查看</button>');
+                            btns.push('<button type="button" class="row-btn action-assign">更换评估人</button>');
+                        } else if (t.status === 'submitted') {
+                            if (isInitialUnconfirmed) {
+                                const flowLabel = patPlan && patPlan.status === 'draft' ? '生成计划' : '匹配项目';
+                                btns.push(`<button type="button" class="row-btn is-primary action-initial-flow">${flowLabel}</button>`);
+                            }
+                            btns.push('<button type="button" class="row-btn action-open">查看/修改</button>');
+                        } else {
+                            btns.push('<button type="button" class="row-btn is-primary action-fill-role" data-role="doctor">医生填报</button>');
+                            btns.push('<button type="button" class="row-btn is-primary action-fill-role" data-role="therapist">康复师填报</button>');
+                            btns.push('<button type="button" class="row-btn is-primary action-fill-role" data-role="nurse">护士填报</button>');
+                            btns.push('<button type="button" class="row-btn action-assign">更换评估人</button>');
+                        }
+
+                        return `
+                            <tr data-tid="${t.id}">
+                                <td class="sticky-col-left-1">${start + idx + 1}</td>
+                                <td class="sticky-col-left-2">${RehabStore.escapeHtml(pat.name || '-')}</td>
+                                <td>${RehabStore.escapeHtml(pat.visitNo || '-')}</td>
+                                <td>${RehabStore.escapeHtml(wardBed)}</td>
+                                <td>${RehabStore.TIMEPOINT_LABELS[t.timepoint] || t.timepoint}</td>
+                                <td>${RehabStore.escapeHtml(teamStr)}</td>
+                                <td>${RehabStore.escapeHtml(t.createdAt)}</td>
+                                <td>${renderDeadlineTag(t)}</td>
+                                <td>${RehabStore.escapeHtml(progressStr)}</td>
+                                <td>${assess && t.status === 'submitted' ? assess.totalScore : '-'}</td>
+                                <td><span class="plain-tag${dispSt === 'submitted' ? ' is-primary' : ''}">${stMap[dispSt] || dispSt}</span></td>
+                                <td class="sticky-col-right"><div class="row-actions is-compact-wrap">${btns.join('')}</div></td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                totalCountEl.textContent = list.length;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+                let pHtml = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    pHtml += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                pHtml += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = pHtml;
+            }
+
+            function populateRoleSelects(docId, thId, nuId) {
+                const staffList = RehabStore.getStaffList();
+                const fill = function(elId, predicate) {
+                    const list = staffList.filter(function(s) { return predicate(RehabStore.getStaffRoleProfile(s)); });
+                    document.getElementById(elId).innerHTML = list.map(function(s) {
+                        return `<option value="${s.id}">${RehabStore.escapeHtml(s.name)}</option>`;
+                    }).join('');
+                };
+                fill(docId, function(p) { return p.isDoctor; });
+                fill(thId, function(p) { return p.isTherapist; });
+                fill(nuId, function(p) { return p.isNurse; });
+            }
+
+            function openCreateModal(preselectPatientId, preselectTimepoint) {
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                document.getElementById('ctPatient').innerHTML = patients.map(function(p) {
+                    return `<option value="${p.id}">${RehabStore.escapeHtml(p.name)}（${RehabStore.escapeHtml(p.visitNo)} · ${RehabStore.escapeHtml(p.wardName)}）</option>`;
+                }).join('');
+                if (preselectPatientId) {
+                    document.getElementById('ctPatient').value = preselectPatientId;
+                }
+                if (preselectTimepoint) {
+                    document.getElementById('ctTimepoint').value = preselectTimepoint;
+                }
+                populateRoleSelects('ctDoctor', 'ctTherapist', 'ctNurse');
+                if (actor.profile.isDoctor) {
+                    document.getElementById('ctDoctor').value = String(actor.id);
+                }
+                document.getElementById('createTaskModal').classList.add('is-open');
+            }
+
+            function openDelayModal(tid) {
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const task = tasks.find(function(t) { return t.id === tid; });
+                if (!task) return;
+                state.operatingTaskId = tid;
+                const pat = getPatientMap()[task.patientId] || {};
+                document.getElementById('delayBrief').textContent = `患者：${pat.name || '-'}（${pat.visitNo || '-'} · ${task.wardName}）`;
+                document.getElementById('delayDaysInput').value = 3;
+                document.getElementById('delayReasonInput').value = '';
+                document.getElementById('delayModal').classList.add('is-open');
+            }
+
+            document.getElementById('createTaskBtn').addEventListener('click', function() {
+                openCreateModal(null);
+            });
+
+            document.getElementById('confirmCreateTaskBtn').addEventListener('click', function() {
+                const patientId = document.getElementById('ctPatient').value;
+                const timepoint = document.getElementById('ctTimepoint').value;
+                const doctorId = Number(document.getElementById('ctDoctor').value);
+                const therapistId = Number(document.getElementById('ctTherapist').value);
+                const nurseId = Number(document.getElementById('ctNurse').value);
+
+                const patient = getPatientMap()[patientId];
+                if (!patient) return;
+
+                RehabStore.createAssessmentTask({
+                    patient: patient,
+                    timepoint: timepoint,
+                    doctorId: doctorId,
+                    therapistId: therapistId,
+                    nurseId: nurseId,
+                    actor: actor,
+                    deadlineBase: RehabStore.formatNow()
+                });
+
+                document.getElementById('createTaskModal').classList.remove('is-open');
+                render();
+                showMessage('已发起评估任务并通知责任治疗师和护士', 'success');
+            });
+
+            document.getElementById('confirmDelayBtn').addEventListener('click', function() {
+                const days = Number(document.getElementById('delayDaysInput').value);
+                const reason = document.getElementById('delayReasonInput').value.trim();
+                if (!days || days < 1 || !reason) {
+                    showMessage('请填写延期天数与延期原因', 'error');
+                    return;
+                }
+                const updated = RehabStore.delayUnlockAssessmentTask({
+                    taskId: state.operatingTaskId,
+                    days: days,
+                    reason: reason
+                });
+                if (!updated) return;
+
+                document.getElementById('delayModal').classList.remove('is-open');
+                render();
+                showMessage(`已延期 ${days} 天并解除锁定`, 'success');
+            });
+
+            document.getElementById('confirmAssignBtn').addEventListener('click', function() {
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const t = tasks.find(function(x) { return x.id === state.operatingTaskId; });
+                if (!t) return;
+                t.assignees = {
+                    doctor: Number(document.getElementById('asDoctor').value),
+                    therapist: Number(document.getElementById('asTherapist').value),
+                    nurse: Number(document.getElementById('asNurse').value)
+                };
+                RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, tasks);
+                const pat = getPatientMap()[t.patientId] || {};
+                RehabStore.pushNotification(t.assignees.therapist, 'assessment_assign', '评估人已更换', `患者“${pat.name || ''}”的 ICF-17 评估任务已更换给您。`, 'assessment_tasks.html');
+                RehabStore.pushNotification(t.assignees.nurse, 'assessment_assign', '评估人已更换', `患者“${pat.name || ''}”的 ICF-17 评估任务已更换给您。`, 'assessment_tasks.html');
+                document.getElementById('assignModal').classList.remove('is-open');
+                render();
+                showMessage('评估人已更换', 'success');
+            });
+
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-tid]');
+                if (!row) return;
+                const tid = row.getAttribute('data-tid');
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const task = tasks.find(function(t) { return t.id === tid; });
+                if (!task) return;
+
+                if (e.target.closest('.action-fill-role')) {
+                    const roleGroup = e.target.closest('.action-fill-role').getAttribute('data-role');
+                    const patPlan = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).find(function(pl) {
+                        return pl.patientId === task.patientId;
+                    });
+                    if (task.timepoint === 'initial' && (!patPlan || patPlan.status !== 'confirmed')) {
+                        window.location.href = `initial_flow.html?taskId=${encodeURIComponent(tid)}&roleGroup=${encodeURIComponent(roleGroup)}&from=tasks`;
+                    } else {
+                        window.location.href = `icf_assessment.html?taskId=${encodeURIComponent(tid)}&roleGroup=${encodeURIComponent(roleGroup)}`;
+                    }
+                } else if (e.target.closest('.action-initial-flow')) {
+                    window.location.href = `initial_flow.html?patientId=${encodeURIComponent(task.patientId)}&from=tasks`;
+                } else if (e.target.closest('.action-open')) {
+                    window.location.href = `icf_assessment.html?taskId=${encodeURIComponent(tid)}`;
+                } else if (e.target.closest('.action-delay')) {
+                    openDelayModal(tid);
+                } else if (e.target.closest('.action-assign')) {
+                    state.operatingTaskId = tid;
+                    populateRoleSelects('asDoctor', 'asTherapist', 'asNurse');
+                    document.getElementById('asDoctor').value = String(task.assignees.doctor);
+                    document.getElementById('asTherapist').value = String(task.assignees.therapist);
+                    document.getElementById('asNurse').value = String(task.assignees.nurse);
+                    document.getElementById('assignModal').classList.add('is-open');
+                }
+            });
+
+            document.getElementById('taskTabs').addEventListener('click', function(e) {
+                const tab = e.target.closest('.tab-item');
+                if (!tab) return;
+                state.activeTab = tab.getAttribute('data-tab');
+                document.querySelectorAll('#taskTabs .tab-item').forEach(function(t) {
+                    t.classList.toggle('active', t === tab);
+                });
+                state.currentPage = 1;
+                render();
+            });
+
+            document.getElementById('sortSelect').addEventListener('change', function() {
+                state.sortBy = this.value;
+                render();
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                state.patientName = document.getElementById('patientFilter').value;
+                state.ward = document.getElementById('wardFilter').value;
+                state.timepoint = document.getElementById('timepointFilter').value;
+                state.status = document.getElementById('statusFilter').value;
+                state.currentPage = 1;
+                render();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('patientFilter').value = '';
+                document.getElementById('wardFilter').value = '';
+                document.getElementById('timepointFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                state.patientName = state.ward = state.timepoint = state.status = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+                const totalPages = Math.max(1, Math.ceil(getFilteredTasks().length / state.pageSize));
+                if (action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (pageAttr) state.currentPage = parseInt(pageAttr, 10);
+                render();
+            });
+
+            jumpPageInput.addEventListener('change', function() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredTasks().length / state.pageSize));
+                let p = parseInt(this.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const createFor = urlParams.get('createFor');
+            const preTimepoint = urlParams.get('timepoint');
+            const delayTask = urlParams.get('delayTask');
+            if (createFor && canCreate) {
+                openCreateModal(createFor, preTimepoint || 'initial');
+            } else if (delayTask) {
+                state.activeTab = 'locked';
+                document.querySelectorAll('#taskTabs .tab-item').forEach(function(t) {
+                    t.classList.toggle('active', t.getAttribute('data-tab') === 'locked');
+                });
+                render();
+                openDelayModal(delayTask);
+            }
+        });
+    </script>
+</body>
+</html>

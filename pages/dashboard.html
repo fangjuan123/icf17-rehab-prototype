@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 系统概览</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .dash-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .dash-kpi-card {
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 18px 20px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .dash-kpi-card:hover {
+            border-color: #c6e2ff;
+        }
+
+        .dash-kpi-title {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .dash-kpi-val {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .dash-kpi-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .dash-main-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .card-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .card-header-row h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        @media screen and (max-width: 960px) {
+            .dash-kpi-grid,
+            .dash-main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>系统概览</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="page-header-row">
+                    <h1 class="page-title">系统概览</h1>
+                    <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="resetDemoBtn">重置演示数据</button>
+                </div>
+
+                <div class="dash-kpi-grid" id="kpiCards"></div>
+
+                <div class="dash-main-grid">
+                    <div class="panel-card">
+                        <div class="card-header-row">
+                            <h2>待处理 ICF-17 评估任务</h2>
+                            <button type="button" class="row-btn is-primary" onclick="window.location.href='assessment_tasks.html'">查看全部</button>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="data-table" style="min-width: 460px;">
+                                <thead>
+                                    <tr>
+                                        <th>患者</th>
+                                        <th>病区</th>
+                                        <th>时点</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pendingAssessBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div class="card-header-row">
+                            <h2>待执行治疗任务</h2>
+                            <button type="button" class="row-btn is-primary" onclick="window.location.href='treatment.html'">前往执行</button>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="data-table" style="min-width: 460px;">
+                                <thead>
+                                    <tr>
+                                        <th>患者</th>
+                                        <th>治疗项目</th>
+                                        <th>计划日期</th>
+                                        <th>治疗师</th>
+                                        <th>状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pendingExecBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('dashboard');
+
+            const managed = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+            const hisPending = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []).filter(function(p) { return !p.included; });
+            const assessTasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+            const rehabTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+            const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).filter(function(b) { return b.status !== 'voided'; });
+
+            const pMap = {};
+            managed.forEach(function(p) { pMap[p.id] = p; });
+
+            const openAssess = assessTasks.filter(function(t) { return t.status !== 'submitted'; });
+            const lockedAssess = assessTasks.filter(function(t) { return t.status === 'locked'; });
+            const openExec = rehabTasks.filter(function(t) { return t.status === 'pending' || t.status === 'accepted'; });
+            const netBilling = bills.reduce(function(sum, b) { return sum + (Number(b.amount) || 0); }, 0);
+
+            document.getElementById('kpiCards').innerHTML = `
+                <div class="dash-kpi-card" onclick="window.location.href='patients.html'">
+                    <div class="dash-kpi-title">在管康复患者</div>
+                    <div class="dash-kpi-val">${managed.length} 人</div>
+                    <div class="dash-kpi-sub">HIS 待纳入：${hisPending.length} 人</div>
+                </div>
+                <div class="dash-kpi-card" onclick="window.location.href='assessment_tasks.html'">
+                    <div class="dash-kpi-title">待完成 ICF-17 评估</div>
+                    <div class="dash-kpi-val">${openAssess.length} 项</div>
+                    <div class="dash-kpi-sub">超72小时已锁定：${lockedAssess.length} 项</div>
+                </div>
+                <div class="dash-kpi-card" onclick="window.location.href='treatment.html'">
+                    <div class="dash-kpi-title">待执行治疗任务</div>
+                    <div class="dash-kpi-val">${openExec.length} 次</div>
+                    <div class="dash-kpi-sub">已完成执行：${rehabTasks.filter(function(t) { return t.status === 'completed'; }).length} 次</div>
+                </div>
+                <div class="dash-kpi-card" onclick="window.location.href='report.html'">
+                    <div class="dash-kpi-title">内部有效计费总额</div>
+                    <div class="dash-kpi-val">¥${netBilling.toFixed(2)}</div>
+                    <div class="dash-kpi-sub">一期本地台账（二期对接HIS记账）</div>
+                </div>
+            `;
+
+            const stMap = { pending: '待接单', in_progress: '填报中', locked: '已超时锁定' };
+            document.getElementById('pendingAssessBody').innerHTML = openAssess.length === 0
+                ? '<tr class="empty-row"><td colspan="5">暂无待处理评估任务</td></tr>'
+                : openAssess.slice(0, 6).map(function(t) {
+                    const pat = pMap[t.patientId] || {};
+                    return `<tr>
+                        <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
+                        <td>${RehabStore.escapeHtml(t.wardName || '-')}</td>
+                        <td>${RehabStore.TIMEPOINT_LABELS[t.timepoint] || ''}</td>
+                        <td><span class="plain-tag${t.status === 'locked' ? ' is-danger' : ''}">${stMap[t.status] || t.status}</span></td>
+                        <td><button type="button" class="row-btn is-primary" onclick="window.location.href='${t.status === 'locked' ? 'assessment_tasks.html' : 'icf_assessment.html?taskId=' + t.id}'">${t.status === 'locked' ? '去延期' : '去填报'}</button></td>
+                    </tr>`;
+                }).join('');
+
+            document.getElementById('pendingExecBody').innerHTML = openExec.length === 0
+                ? '<tr class="empty-row"><td colspan="5">暂无待执行治疗任务</td></tr>'
+                : openExec.slice(0, 6).map(function(t) {
+                    const pat = pMap[t.patientId] || {};
+                    return `<tr>
+                        <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
+                        <td>${RehabStore.escapeHtml(t.treatmentItemName)}</td>
+                        <td>${RehabStore.escapeHtml(t.scheduledDate)}</td>
+                        <td>${RehabStore.escapeHtml(t.therapistName)}</td>
+                        <td><span class="plain-tag${t.status === 'pending' ? ' is-warn' : ' is-primary'}">${t.status === 'pending' ? '待接单' : '待执行'}</span></td>
+                    </tr>`;
+                }).join('');
+
+            document.getElementById('resetDemoBtn').addEventListener('click', function() {
+                if (confirm('确定将所有演示数据恢复为初始样例状态吗？')) {
+                    RehabStore.resetAllDemoData();
+                    window.location.reload();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

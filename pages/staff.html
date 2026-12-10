@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 员工管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .panel-card {
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            padding: 18px 20px;
+        }
+
+        .filter-card {
+            margin-bottom: 16px;
+        }
+
+        .filter-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+        }
+
+        .filter-fields {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 14px;
+            flex: 1;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-label {
+            font-size: 14px;
+            color: var(--text-regular);
+            white-space: nowrap;
+        }
+
+        .filter-input,
+        .filter-select {
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-input {
+            width: 132px;
+        }
+
+        .filter-input.is-phone {
+            width: 140px;
+        }
+
+        .filter-select {
+            width: 120px;
+        }
+
+        .filter-input:focus,
+        .filter-select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .filter-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .ui-btn {
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .ui-btn-primary {
+            background-color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            color: #fff;
+        }
+
+        .ui-btn-primary:hover {
+            background-color: #337ecc;
+            border-color: #337ecc;
+        }
+
+        .ui-btn-default {
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            color: var(--text-regular);
+        }
+
+        .ui-btn-default:hover {
+            border-color: #c0c4cc;
+            color: var(--text-primary);
+            background-color: #fafafa;
+        }
+
+        .table-toolbar {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .staff-table {
+            width: 100%;
+            min-width: 760px;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .staff-table th {
+            text-align: center;
+            padding: 12px 14px;
+            background-color: #f7f8fa;
+            color: var(--text-primary);
+            font-weight: 500;
+            border-bottom: 1px solid #ebeef5;
+            white-space: nowrap;
+        }
+
+        .staff-table td {
+            text-align: center;
+            padding: 12px 14px;
+            color: var(--text-regular);
+            border-bottom: 1px solid #f0f2f5;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .staff-table tbody tr:hover {
+            background-color: #fafbfc;
+        }
+
+        .role-list {
+            display: inline-flex;
+            flex-wrap: nowrap;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .role-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            color: var(--text-regular);
+            background-color: #f5f7fa;
+            border: 1px solid #e4e7ed;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+
+        .status-text.is-muted {
+            color: var(--text-secondary);
+        }
+
+        .staff-action {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row-btn {
+            padding: 3px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1.5;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            color: var(--text-regular);
+            transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+        }
+
+        .row-btn.action-edit {
+            border-color: #c6e2ff;
+            background-color: #f4f9ff;
+            color: var(--primary-color);
+        }
+
+        .row-btn.action-edit:hover {
+            border-color: var(--primary-color);
+            background-color: #ecf5ff;
+        }
+
+        .row-btn.action-delete {
+            border-color: #e4e7ed;
+            background-color: #fff;
+            color: var(--text-regular);
+        }
+
+        .row-btn.action-delete:hover {
+            border-color: #fbc4c4;
+            background-color: #fef0f0;
+            color: #d9534f;
+        }
+
+        .empty-row td {
+            padding: 36px 14px;
+            color: var(--text-secondary);
+        }
+
+        .pagination-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+
+        .pagination-total {
+            color: var(--text-secondary);
+        }
+
+        .pagination-size {
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-regular);
+            background-color: #fff;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .pagination-size:focus {
+            border-color: var(--primary-color);
+        }
+
+        .pagination-pages {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .page-btn {
+            min-width: 30px;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #fff;
+            color: var(--text-regular);
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled):not(.active) {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .page-btn.active {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background-color: #fff;
+            font-weight: 500;
+        }
+
+        .page-btn:disabled {
+            color: #c0c4cc;
+            background-color: #f7f8fa;
+            border-color: #ebeef5;
+            cursor: not-allowed;
+        }
+
+        .pagination-jumper {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .pagination-jumper input {
+            width: 46px;
+            height: 30px;
+            padding: 0 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .pagination-jumper input:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* 新增/编辑员工弹窗 */
+        .staff-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .staff-modal-overlay.is-open {
+            display: flex;
+        }
+
+        .staff-modal-dialog {
+            width: 640px;
+            max-width: 100%;
+            max-height: calc(100vh - 40px);
+            background-color: #fff;
+            border-radius: 4px;
+            border: 1px solid #ebeef5;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .staff-modal-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid #ebeef5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .staff-modal-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .staff-modal-close {
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .staff-modal-close:hover {
+            color: var(--text-primary);
+            background-color: #f5f7fa;
+        }
+
+        .staff-modal-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+        }
+
+        .staff-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px 20px;
+        }
+
+        .staff-form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .staff-form-field.is-full {
+            grid-column: 1 / -1;
+        }
+
+        .staff-field-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .staff-field-label {
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+
+        .required-mark {
+            color: #d9534f;
+            margin-right: 3px;
+        }
+
+        .staff-field-input,
+        .staff-field-select {
+            width: 100%;
+            height: 34px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .staff-field-input:focus,
+        .staff-field-select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .searchable-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .searchable-select-trigger {
+            min-height: 34px;
+            padding: 4px 28px 4px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: #fff;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 6px;
+            cursor: pointer;
+            position: relative;
+            transition: border-color 0.2s;
+        }
+
+        .searchable-select.is-open .searchable-select-trigger,
+        .searchable-select-trigger:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .searchable-select-placeholder {
+            font-size: 14px;
+            color: var(--text-placeholder);
+            line-height: 24px;
+            user-select: none;
+        }
+
+        .searchable-select-single-text {
+            font-size: 14px;
+            color: var(--text-primary);
+            line-height: 24px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .searchable-select-arrow {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: var(--text-secondary);
+            pointer-events: none;
+            transition: transform 0.2s;
+        }
+
+        .searchable-select.is-open .searchable-select-arrow {
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+        .select-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-regular);
+            background-color: #f5f7fa;
+            border: 1px solid #e4e7ed;
+            max-width: 100%;
+        }
+
+        .select-tag-remove {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 1;
+            padding: 0 1px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .select-tag-remove:hover {
+            color: var(--text-primary);
+        }
+
+        .searchable-select-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background-color: #fff;
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            z-index: 30;
+            overflow: hidden;
+        }
+
+        .searchable-select.is-open .searchable-select-dropdown {
+            display: block;
+        }
+
+        .searchable-select-search-wrap {
+            padding: 8px;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .searchable-select-search {
+            width: 100%;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .searchable-select-search:focus {
+            border-color: var(--primary-color);
+        }
+
+        .searchable-select-options {
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+
+        .searchable-select-option {
+            padding: 7px 12px;
+            font-size: 14px;
+            color: var(--text-regular);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background-color 0.15s;
+        }
+
+        .searchable-select-option:hover {
+            background-color: #f5f7fa;
+        }
+
+        .searchable-select-option.is-selected {
+            color: var(--primary-color);
+            font-weight: 500;
+            background-color: #f4f9ff;
+        }
+
+        .searchable-select-option .option-check {
+            font-size: 12px;
+            opacity: 0;
+        }
+
+        .searchable-select-option.is-selected .option-check {
+            opacity: 1;
+        }
+
+        .searchable-select-empty {
+            padding: 12px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .signature-clear-btn {
+            padding: 2px 8px;
+            font-size: 12px;
+            color: var(--text-regular);
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            cursor: pointer;
+            line-height: 1.5;
+        }
+
+        .signature-clear-btn:hover {
+            border-color: #c0c4cc;
+            color: var(--text-primary);
+            background-color: #fafafa;
+        }
+
+        .signature-pad-wrap {
+            width: 100%;
+            height: 130px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: #fff;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .signature-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .staff-modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #ebeef5;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        @media screen and (max-width: 640px) {
+            .staff-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- 侧边栏 -->
+        <div class="sidebar"></div>
+
+        <!-- 主内容区域 -->
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>系统设置</span>
+                    <span>员工管理</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">员工管理</h1>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="nameInput">姓名</label>
+                                <input type="text" id="nameInput" class="filter-input" placeholder="请输入姓名">
+                            </div>
+
+                            <div class="filter-item">
+                                <label class="filter-label" for="codeInput">工号</label>
+                                <input type="text" id="codeInput" class="filter-input" placeholder="请输入工号">
+                            </div>
+
+                            <div class="filter-item">
+                                <label class="filter-label" for="phoneInput">联系方式</label>
+                                <input type="text" id="phoneInput" class="filter-input is-phone" placeholder="请输入联系方式">
+                            </div>
+
+                            <div class="filter-item">
+                                <label class="filter-label" for="roleFilter">角色</label>
+                                <select id="roleFilter" class="filter-select">
+                                    <option value="">全部角色</option>
+                                    <option value="admin">系统管理员</option>
+                                    <option value="therapist">康复师</option>
+                                    <option value="caregiver">护理员</option>
+                                    <option value="nurse">护士</option>
+                                </select>
+                            </div>
+
+                            <div class="filter-item">
+                                <label class="filter-label" for="statusFilter">状态</label>
+                                <select id="statusFilter" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="active">在职</option>
+                                    <option value="leave">休假</option>
+                                    <option value="terminated">离职</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表栏 -->
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <button type="button" class="ui-btn ui-btn-primary" id="addStaffBtn">
+                            <i class="fas fa-plus"></i> 新增员工
+                        </button>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="staff-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 64px;">序号</th>
+                                    <th>姓名</th>
+                                    <th>工号</th>
+                                    <th>角色</th>
+                                    <th>部门</th>
+                                    <th>联系方式</th>
+                                    <th>状态</th>
+                                    <th style="width: 140px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size" aria-label="每页条数">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1" aria-label="跳转页码">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/编辑员工弹窗 -->
+    <div class="staff-modal-overlay" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle">
+        <div class="staff-modal-dialog">
+            <div class="staff-modal-header">
+                <h3 id="staffModalTitle">新增员工</h3>
+                <button type="button" class="staff-modal-close" id="closeModalBtn" aria-label="关闭">&times;</button>
+            </div>
+
+            <div class="staff-modal-body">
+                <div class="staff-form-grid">
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffName"><span class="required-mark">*</span>姓名</label>
+                        <input type="text" id="staffName" class="staff-field-input" placeholder="请输入姓名">
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffCode"><span class="required-mark">*</span>工号</label>
+                        <input type="text" id="staffCode" class="staff-field-input" placeholder="请输入工号">
+                    </div>
+
+                    <div class="staff-form-field">
+                        <span class="staff-field-label"><span class="required-mark">*</span>角色</span>
+                        <div id="staffRoleSelect" class="searchable-select"></div>
+                    </div>
+
+                    <div class="staff-form-field">
+                        <span class="staff-field-label"><span class="required-mark">*</span>部门</span>
+                        <div id="staffDepartmentSelect" class="searchable-select"></div>
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffPhone"><span class="required-mark">*</span>联系方式</label>
+                        <input type="text" id="staffPhone" class="staff-field-input" placeholder="请输入手机号" maxlength="11">
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffStatus"><span class="required-mark">*</span>状态</label>
+                        <select id="staffStatus" class="staff-field-select">
+                            <option value="active">在职</option>
+                            <option value="leave">休假</option>
+                            <option value="terminated">离职</option>
+                        </select>
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffHireDate">入职日期</label>
+                        <input type="date" id="staffHireDate" class="staff-field-input">
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffIdCard">身份证号</label>
+                        <input type="text" id="staffIdCard" class="staff-field-input" placeholder="请输入身份证号" maxlength="18">
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffMedicalCode">医保码</label>
+                        <input type="text" id="staffMedicalCode" class="staff-field-input" placeholder="请输入医保码">
+                    </div>
+
+                    <div class="staff-form-field">
+                        <label class="staff-field-label" for="staffPracticeCode">执业证编码</label>
+                        <input type="text" id="staffPracticeCode" class="staff-field-input" placeholder="请输入执业证编码">
+                    </div>
+
+                    <div class="staff-form-field is-full">
+                        <div class="staff-field-label-row">
+                            <span class="staff-field-label">签名</span>
+                            <button type="button" class="signature-clear-btn" id="clearSignatureBtn">清空签名</button>
+                        </div>
+                        <div class="signature-pad-wrap" id="signaturePadWrap">
+                            <canvas id="signatureCanvas" class="signature-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="staff-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" id="cancelModalBtn">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveStaffBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/rolesData.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化侧边栏，并设置当前页面为员工管理
+            initSidebar('staff');
+
+            const STAFF_STORAGE_KEY = 'rehab_system_staff';
+
+            const dynamicRoles = window.RolesStore ? RolesStore.loadRoles() : [];
+            const ROLE_LABELS = {};
+            const ROLE_OPTIONS = dynamicRoles.map(function(r) {
+                ROLE_LABELS[r.code] = r.name;
+                return { value: r.code, label: r.name };
+            });
+
+            // 动态填充顶部角色筛选下拉
+            const roleFilterSelectEl = document.getElementById('roleFilter');
+            if (roleFilterSelectEl) {
+                roleFilterSelectEl.innerHTML = '<option value="">全部角色</option>' + ROLE_OPTIONS.map(function(opt) {
+                    return `<option value="${opt.value}">${opt.label}</option>`;
+                }).join('');
+            }
+
+            const STATUS_LABELS = {
+                active: '在职',
+                leave: '休假',
+                terminated: '离职'
+            };
+
+            const DEPARTMENT_OPTIONS = [
+                { value: '康复部', label: '康复部' },
+                { value: '护理部', label: '护理部' },
+                { value: '医务部', label: '医务部' },
+                { value: '行政部', label: '行政部' }
+            ];
+
+            const DEFAULT_STAFF_LIST = [
+                { id: 1, name: '张医生', code: 'KF001', roles: ['admin'], department: '康复部', phone: '13800138001', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 2, name: '李医生', code: 'KF002', roles: ['therapist', 'admin'], department: '康复部', phone: '13800138002', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 3, name: '王医生', code: 'KF003', roles: ['therapist'], department: '康复部', phone: '13800138003', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 4, name: '赵护士', code: 'KF004', roles: ['nurse'], department: '护理部', phone: '13800138004', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 5, name: '孙护士', code: 'KF005', roles: ['caregiver'], department: '护理部', phone: '13800138005', status: 'leave', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 6, name: '周医生', code: 'KF006', roles: ['therapist'], department: '康复部', phone: '13800138006', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 7, name: '吴护士', code: 'KF007', roles: ['nurse'], department: '护理部', phone: '13800138007', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' },
+                { id: 8, name: '郑医生', code: 'KF008', roles: ['therapist'], department: '康复部', phone: '13800138008', status: 'active', hireDate: '', idCard: '', medicalInsuranceCode: '', practiceCertCode: '', signature: '' }
+            ];
+
+            function normalizeStaff(item, fallbackId) {
+                return {
+                    id: Number(item.id) || fallbackId,
+                    name: item.name || '',
+                    code: item.code || '',
+                    roles: Array.isArray(item.roles) ? item.roles : [],
+                    department: item.department || '',
+                    phone: item.phone || '',
+                    status: item.status || 'active',
+                    hireDate: item.hireDate || '',
+                    idCard: item.idCard || '',
+                    medicalInsuranceCode: item.medicalInsuranceCode || '',
+                    practiceCertCode: item.practiceCertCode || '',
+                    signature: item.signature || ''
+                };
+            }
+
+            function loadStaffList() {
+                try {
+                    const cached = localStorage.getItem(STAFF_STORAGE_KEY);
+                    if (cached) {
+                        const parsed = JSON.parse(cached);
+                        if (Array.isArray(parsed)) {
+                            return parsed.map(function(item, idx) {
+                                return normalizeStaff(item, idx + 1);
+                            });
+                        }
+                    }
+                } catch (err) {
+                    console.error('读取员工数据失败', err);
+                }
+                const initial = DEFAULT_STAFF_LIST.map(function(item, idx) {
+                    return normalizeStaff(item, idx + 1);
+                });
+                localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(initial));
+                return initial;
+            }
+
+            function saveStaffList() {
+                localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staffList));
+            }
+
+            let staffList = loadStaffList();
+            let editingStaffId = null;
+
+            const state = {
+                currentPage: 1,
+                pageSize: 10,
+                name: '',
+                code: '',
+                phone: '',
+                role: '',
+                status: ''
+            };
+
+            // 筛选与列表 DOM
+            const nameInput = document.getElementById('nameInput');
+            const codeInput = document.getElementById('codeInput');
+            const phoneInput = document.getElementById('phoneInput');
+            const roleFilter = document.getElementById('roleFilter');
+            const statusFilter = document.getElementById('statusFilter');
+            const searchBtn = document.getElementById('searchBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const addStaffBtn = document.getElementById('addStaffBtn');
+            const tableBody = document.getElementById('staffTableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            // 弹窗 DOM
+            const staffModal = document.getElementById('staffModal');
+            const staffModalTitle = document.getElementById('staffModalTitle');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const cancelModalBtn = document.getElementById('cancelModalBtn');
+            const saveStaffBtn = document.getElementById('saveStaffBtn');
+            const staffNameInput = document.getElementById('staffName');
+            const staffCodeInput = document.getElementById('staffCode');
+            const staffRoleSelectEl = document.getElementById('staffRoleSelect');
+            const staffDepartmentSelectEl = document.getElementById('staffDepartmentSelect');
+            const staffPhoneInput = document.getElementById('staffPhone');
+            const staffStatusSelect = document.getElementById('staffStatus');
+            const staffHireDateInput = document.getElementById('staffHireDate');
+            const staffIdCardInput = document.getElementById('staffIdCard');
+            const staffMedicalCodeInput = document.getElementById('staffMedicalCode');
+            const staffPracticeCodeInput = document.getElementById('staffPracticeCode');
+
+            // 自定义可搜索下拉组件（支持单选 / 多选）
+            const searchableSelectInstances = [];
+
+            function closeAllSearchableSelects(exceptInstance) {
+                searchableSelectInstances.forEach(function(inst) {
+                    if (inst !== exceptInstance) {
+                        inst.close();
+                    }
+                });
+            }
+
+            function createSearchableSelect(config) {
+                const container = config.container;
+                const options = config.options || [];
+                const multiple = Boolean(config.multiple);
+                const placeholder = config.placeholder || '请选择';
+                const searchPlaceholder = config.searchPlaceholder || '搜索';
+
+                let selectedValues = [];
+                let searchQuery = '';
+
+                container.innerHTML = `
+                    <div class="searchable-select-trigger" tabindex="0">
+                        <span class="searchable-select-placeholder">${escapeHtml(placeholder)}</span>
+                        <i class="fas fa-chevron-down searchable-select-arrow"></i>
+                    </div>
+                    <div class="searchable-select-dropdown">
+                        <div class="searchable-select-search-wrap">
+                            <input type="text" class="searchable-select-search" placeholder="${escapeHtml(searchPlaceholder)}">
+                        </div>
+                        <div class="searchable-select-options"></div>
+                    </div>
+                `;
+
+                const triggerEl = container.querySelector('.searchable-select-trigger');
+                const searchInputEl = container.querySelector('.searchable-select-search');
+                const optionsEl = container.querySelector('.searchable-select-options');
+
+                function getOptionLabel(val) {
+                    const matched = options.find(function(opt) { return opt.value === val; });
+                    return matched ? matched.label : val;
+                }
+
+                function renderTrigger() {
+                    let contentHtml = '';
+                    if (selectedValues.length === 0) {
+                        contentHtml = `<span class="searchable-select-placeholder">${escapeHtml(placeholder)}</span>`;
+                    } else if (multiple) {
+                        contentHtml = selectedValues.map(function(val) {
+                            return `
+                                <span class="select-tag">
+                                    <span>${escapeHtml(getOptionLabel(val))}</span>
+                                    <button type="button" class="select-tag-remove" data-remove="${escapeHtml(val)}" aria-label="移除">&times;</button>
+                                </span>
+                            `;
+                        }).join('');
+                    } else {
+                        contentHtml = `<span class="searchable-select-single-text">${escapeHtml(getOptionLabel(selectedValues[0]))}</span>`;
+                    }
+                    triggerEl.innerHTML = contentHtml + '<i class="fas fa-chevron-down searchable-select-arrow"></i>';
+                }
+
+                function renderOptions() {
+                    const kw = searchQuery.trim().toLowerCase();
+                    const filtered = options.filter(function(opt) {
+                        return !kw || opt.label.toLowerCase().includes(kw);
+                    });
+
+                    if (filtered.length === 0) {
+                        optionsEl.innerHTML = '<div class="searchable-select-empty">无匹配选项</div>';
+                        return;
+                    }
+
+                    optionsEl.innerHTML = filtered.map(function(opt) {
+                        const isSelected = selectedValues.includes(opt.value);
+                        return `
+                            <div class="searchable-select-option${isSelected ? ' is-selected' : ''}" data-value="${escapeHtml(opt.value)}">
+                                <span>${escapeHtml(opt.label)}</span>
+                                <i class="fas fa-check option-check"></i>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                const instance = {
+                    isOpen: function() {
+                        return container.classList.contains('is-open');
+                    },
+                    open: function() {
+                        closeAllSearchableSelects(instance);
+                        searchQuery = '';
+                        searchInputEl.value = '';
+                        renderOptions();
+                        container.classList.add('is-open');
+                        setTimeout(function() {
+                            searchInputEl.focus();
+                        }, 0);
+                    },
+                    close: function() {
+                        container.classList.remove('is-open');
+                        searchQuery = '';
+                        searchInputEl.value = '';
+                    },
+                    focus: function() {
+                        triggerEl.focus();
+                    },
+                    getValue: function() {
+                        return multiple ? selectedValues.slice() : (selectedValues[0] || '');
+                    },
+                    setValue: function(val) {
+                        if (multiple) {
+                            selectedValues = Array.isArray(val) ? val.filter(Boolean) : [];
+                        } else {
+                            selectedValues = val ? [val] : [];
+                        }
+                        renderTrigger();
+                        renderOptions();
+                    }
+                };
+
+                triggerEl.addEventListener('click', function(e) {
+                    const removeBtn = e.target.closest('.select-tag-remove');
+                    if (removeBtn) {
+                        e.stopPropagation();
+                        const valToRemove = removeBtn.getAttribute('data-remove');
+                        selectedValues = selectedValues.filter(function(v) { return v !== valToRemove; });
+                        renderTrigger();
+                        renderOptions();
+                        return;
+                    }
+
+                    if (instance.isOpen()) {
+                        instance.close();
+                    } else {
+                        instance.open();
+                    }
+                });
+
+                searchInputEl.addEventListener('input', function() {
+                    searchQuery = this.value;
+                    renderOptions();
+                });
+
+                searchInputEl.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+
+                optionsEl.addEventListener('click', function(e) {
+                    const optionEl = e.target.closest('.searchable-select-option');
+                    if (!optionEl) return;
+                    const value = optionEl.getAttribute('data-value');
+
+                    if (multiple) {
+                        if (selectedValues.includes(value)) {
+                            selectedValues = selectedValues.filter(function(v) { return v !== value; });
+                        } else {
+                            selectedValues.push(value);
+                        }
+                        renderTrigger();
+                        renderOptions();
+                    } else {
+                        selectedValues = [value];
+                        renderTrigger();
+                        renderOptions();
+                        instance.close();
+                    }
+                });
+
+                renderTrigger();
+                renderOptions();
+                searchableSelectInstances.push(instance);
+                return instance;
+            }
+
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.searchable-select')) {
+                    closeAllSearchableSelects();
+                }
+            });
+
+            const staffRoleSelect = createSearchableSelect({
+                container: staffRoleSelectEl,
+                options: ROLE_OPTIONS,
+                multiple: true,
+                placeholder: '请选择角色',
+                searchPlaceholder: '搜索角色'
+            });
+
+            const staffDepartmentSelect = createSearchableSelect({
+                container: staffDepartmentSelectEl,
+                options: DEPARTMENT_OPTIONS,
+                multiple: false,
+                placeholder: '请选择部门',
+                searchPlaceholder: '搜索部门'
+            });
+
+            // 手写签名画板
+            const signaturePadWrap = document.getElementById('signaturePadWrap');
+            const signatureCanvas = document.getElementById('signatureCanvas');
+            const clearSignatureBtn = document.getElementById('clearSignatureBtn');
+            const signatureCtx = signatureCanvas.getContext('2d');
+            let isDrawing = false;
+            let hasSignature = false;
+
+            function configureSignatureContext() {
+                signatureCtx.strokeStyle = '#303133';
+                signatureCtx.lineWidth = 2;
+                signatureCtx.lineCap = 'round';
+                signatureCtx.lineJoin = 'round';
+            }
+
+            function initSignatureCanvas(existingDataUrl) {
+                const rect = signaturePadWrap.getBoundingClientRect();
+                const width = Math.max(200, Math.floor(rect.width));
+                const height = Math.max(100, Math.floor(rect.height));
+                const dpr = window.devicePixelRatio || 1;
+
+                signatureCanvas.width = Math.floor(width * dpr);
+                signatureCanvas.height = Math.floor(height * dpr);
+                signatureCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                signatureCtx.clearRect(0, 0, width, height);
+                configureSignatureContext();
+
+                isDrawing = false;
+                hasSignature = false;
+
+                if (existingDataUrl) {
+                    const img = new Image();
+                    img.onload = function() {
+                        signatureCtx.drawImage(img, 0, 0, width, height);
+                        hasSignature = true;
+                    };
+                    img.src = existingDataUrl;
+                }
+            }
+
+            function clearSignatureCanvas() {
+                const rect = signaturePadWrap.getBoundingClientRect();
+                signatureCtx.clearRect(0, 0, rect.width, rect.height);
+                hasSignature = false;
+            }
+
+            function getCanvasPoint(e) {
+                const rect = signatureCanvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            signatureCanvas.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                signatureCanvas.setPointerCapture(e.pointerId);
+                const pt = getCanvasPoint(e);
+                isDrawing = true;
+                hasSignature = true;
+                configureSignatureContext();
+                signatureCtx.beginPath();
+                signatureCtx.moveTo(pt.x, pt.y);
+                signatureCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+                signatureCtx.stroke();
+            });
+
+            signatureCanvas.addEventListener('pointermove', function(e) {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pt = getCanvasPoint(e);
+                signatureCtx.lineTo(pt.x, pt.y);
+                signatureCtx.stroke();
+            });
+
+            function stopDrawing(e) {
+                if (!isDrawing) return;
+                isDrawing = false;
+                signatureCtx.closePath();
+                if (e && e.pointerId !== undefined && signatureCanvas.hasPointerCapture(e.pointerId)) {
+                    signatureCanvas.releasePointerCapture(e.pointerId);
+                }
+            }
+
+            signatureCanvas.addEventListener('pointerup', stopDrawing);
+            signatureCanvas.addEventListener('pointercancel', stopDrawing);
+            clearSignatureBtn.addEventListener('click', clearSignatureCanvas);
+
+            function escapeHtml(text) {
+                return String(text || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function getFilteredStaff() {
+                const nameKw = state.name.trim().toLowerCase();
+                const codeKw = state.code.trim().toLowerCase();
+                const phoneKw = state.phone.trim().toLowerCase();
+                return staffList.filter(function(item) {
+                    const matchName = !nameKw || item.name.toLowerCase().includes(nameKw);
+                    const matchCode = !codeKw || item.code.toLowerCase().includes(codeKw);
+                    const matchPhone = !phoneKw || item.phone.toLowerCase().includes(phoneKw);
+                    const matchRole = !state.role || item.roles.includes(state.role);
+                    const matchStatus = !state.status || item.status === state.status;
+                    return matchName && matchCode && matchPhone && matchRole && matchStatus;
+                });
+            }
+
+            function renderTable(filteredList) {
+                const total = filteredList.length;
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.currentPage > totalPages) {
+                    state.currentPage = totalPages;
+                }
+
+                const startIndex = (state.currentPage - 1) * state.pageSize;
+                const pageItems = filteredList.slice(startIndex, startIndex + state.pageSize);
+
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="8">暂无匹配数据</td></tr>';
+                    return totalPages;
+                }
+
+                tableBody.innerHTML = pageItems.map(function(item, idx) {
+                    const roleHtml = item.roles.map(function(roleKey) {
+                        return `<span class="role-tag">${escapeHtml(ROLE_LABELS[roleKey] || roleKey)}</span>`;
+                    }).join('');
+                    const statusClass = item.status === 'active' ? 'status-text' : 'status-text is-muted';
+                    const statusLabel = STATUS_LABELS[item.status] || item.status;
+
+                    return `
+                        <tr data-id="${item.id}">
+                            <td>${startIndex + idx + 1}</td>
+                            <td>${escapeHtml(item.name)}</td>
+                            <td>${escapeHtml(item.code)}</td>
+                            <td><div class="role-list">${roleHtml}</div></td>
+                            <td>${escapeHtml(item.department)}</td>
+                            <td>${escapeHtml(item.phone)}</td>
+                            <td><span class="${statusClass}">${escapeHtml(statusLabel)}</span></td>
+                            <td>
+                                <div class="staff-action">
+                                    <button type="button" class="row-btn action-edit">编辑</button>
+                                    <button type="button" class="row-btn action-delete">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                return totalPages;
+            }
+
+            function renderPagination(total, totalPages) {
+                totalCountEl.textContent = total;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+
+                let html = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''} aria-label="上一页"><i class="fas fa-angle-left"></i></button>`;
+
+                for (let page = 1; page <= totalPages; page++) {
+                    const activeClass = page === state.currentPage ? ' active' : '';
+                    html += `<button type="button" class="page-btn${activeClass}" data-page="${page}">${page}</button>`;
+                }
+
+                html += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''} aria-label="下一页"><i class="fas fa-angle-right"></i></button>`;
+
+                paginationPages.innerHTML = html;
+            }
+
+            function render() {
+                const filteredList = getFilteredStaff();
+                const totalPages = renderTable(filteredList);
+                renderPagination(filteredList.length, totalPages);
+            }
+
+            function openStaffModal(staff) {
+                closeAllSearchableSelects();
+                if (staff) {
+                    editingStaffId = staff.id;
+                    staffModalTitle.textContent = '编辑员工';
+                    staffNameInput.value = staff.name;
+                    staffCodeInput.value = staff.code;
+                    staffRoleSelect.setValue(staff.roles);
+                    staffDepartmentSelect.setValue(staff.department);
+                    staffPhoneInput.value = staff.phone;
+                    staffStatusSelect.value = staff.status;
+                    staffHireDateInput.value = staff.hireDate || '';
+                    staffIdCardInput.value = staff.idCard || '';
+                    staffMedicalCodeInput.value = staff.medicalInsuranceCode || '';
+                    staffPracticeCodeInput.value = staff.practiceCertCode || '';
+                } else {
+                    editingStaffId = null;
+                    staffModalTitle.textContent = '新增员工';
+                    staffNameInput.value = '';
+                    staffCodeInput.value = '';
+                    staffRoleSelect.setValue([]);
+                    staffDepartmentSelect.setValue('');
+                    staffPhoneInput.value = '';
+                    staffStatusSelect.value = 'active';
+                    staffHireDateInput.value = '';
+                    staffIdCardInput.value = '';
+                    staffMedicalCodeInput.value = '';
+                    staffPracticeCodeInput.value = '';
+                }
+
+                staffModal.classList.add('is-open');
+                requestAnimationFrame(function() {
+                    initSignatureCanvas(staff ? staff.signature : '');
+                    staffNameInput.focus();
+                });
+            }
+
+            function closeStaffModal() {
+                closeAllSearchableSelects();
+                staffModal.classList.remove('is-open');
+                editingStaffId = null;
+            }
+
+            function handleSaveStaff() {
+                const name = staffNameInput.value.trim();
+                const code = staffCodeInput.value.trim();
+                const roles = staffRoleSelect.getValue();
+                const department = staffDepartmentSelect.getValue();
+                const phone = staffPhoneInput.value.trim();
+                const status = staffStatusSelect.value;
+                const hireDate = staffHireDateInput.value;
+                const idCard = staffIdCardInput.value.trim();
+                const medicalInsuranceCode = staffMedicalCodeInput.value.trim();
+                const practiceCertCode = staffPracticeCodeInput.value.trim();
+
+                if (!name) {
+                    showMessage('请输入姓名', 'error');
+                    staffNameInput.focus();
+                    return;
+                }
+                if (!code) {
+                    showMessage('请输入工号', 'error');
+                    staffCodeInput.focus();
+                    return;
+                }
+                const duplicateCode = staffList.some(function(item) {
+                    return item.code.toLowerCase() === code.toLowerCase() && item.id !== editingStaffId;
+                });
+                if (duplicateCode) {
+                    showMessage('工号已存在，请更换', 'error');
+                    staffCodeInput.focus();
+                    return;
+                }
+                if (roles.length === 0) {
+                    showMessage('请至少选择一个角色', 'error');
+                    staffRoleSelect.focus();
+                    return;
+                }
+                if (!department) {
+                    showMessage('请选择部门', 'error');
+                    staffDepartmentSelect.focus();
+                    return;
+                }
+                if (!phone) {
+                    showMessage('请输入联系方式', 'error');
+                    staffPhoneInput.focus();
+                    return;
+                }
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    showMessage('请输入正确的 11 位手机号', 'error');
+                    staffPhoneInput.focus();
+                    return;
+                }
+                if (!status) {
+                    showMessage('请选择状态', 'error');
+                    staffStatusSelect.focus();
+                    return;
+                }
+                if (idCard && !/^(?:\d{15}|\d{17}[\dXx])$/.test(idCard)) {
+                    showMessage('请输入正确的身份证号', 'error');
+                    staffIdCardInput.focus();
+                    return;
+                }
+
+                const signature = hasSignature ? signatureCanvas.toDataURL('image/png') : '';
+
+                if (editingStaffId !== null) {
+                    const targetIndex = staffList.findIndex(function(item) {
+                        return item.id === editingStaffId;
+                    });
+                    if (targetIndex !== -1) {
+                        staffList[targetIndex] = {
+                            id: editingStaffId,
+                            name: name,
+                            code: code,
+                            roles: roles,
+                            department: department,
+                            phone: phone,
+                            status: status,
+                            hireDate: hireDate,
+                            idCard: idCard,
+                            medicalInsuranceCode: medicalInsuranceCode,
+                            practiceCertCode: practiceCertCode,
+                            signature: signature
+                        };
+                        saveStaffList();
+                        closeStaffModal();
+                        render();
+                        showMessage('编辑员工成功', 'success');
+                    }
+                } else {
+                    const maxId = staffList.reduce(function(max, item) {
+                        return Math.max(max, Number(item.id) || 0);
+                    }, 0);
+                    staffList.unshift({
+                        id: maxId + 1,
+                        name: name,
+                        code: code,
+                        roles: roles,
+                        department: department,
+                        phone: phone,
+                        status: status,
+                        hireDate: hireDate,
+                        idCard: idCard,
+                        medicalInsuranceCode: medicalInsuranceCode,
+                        practiceCertCode: practiceCertCode,
+                        signature: signature
+                    });
+                    saveStaffList();
+                    state.currentPage = 1;
+                    closeStaffModal();
+                    render();
+                    showMessage('新增员工成功', 'success');
+                }
+            }
+
+            function applyFilter() {
+                state.name = nameInput.value;
+                state.code = codeInput.value;
+                state.phone = phoneInput.value;
+                state.role = roleFilter.value;
+                state.status = statusFilter.value;
+                state.currentPage = 1;
+                render();
+            }
+
+            searchBtn.addEventListener('click', applyFilter);
+
+            [nameInput, codeInput, phoneInput].forEach(function(inputEl) {
+                inputEl.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        applyFilter();
+                    }
+                });
+            });
+
+            resetBtn.addEventListener('click', function() {
+                nameInput.value = '';
+                codeInput.value = '';
+                phoneInput.value = '';
+                roleFilter.value = '';
+                statusFilter.value = '';
+                state.name = '';
+                state.code = '';
+                state.phone = '';
+                state.role = '';
+                state.status = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+
+                if (action === 'prev') {
+                    state.currentPage = Math.max(1, state.currentPage - 1);
+                } else if (action === 'next') {
+                    const totalPages = Math.max(1, Math.ceil(getFilteredStaff().length / state.pageSize));
+                    state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                } else if (pageAttr) {
+                    state.currentPage = parseInt(pageAttr, 10);
+                }
+                render();
+            });
+
+            function handleJumpPage() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredStaff().length / state.pageSize));
+                let targetPage = parseInt(jumpPageInput.value, 10);
+                if (isNaN(targetPage) || targetPage < 1) {
+                    targetPage = 1;
+                } else if (targetPage > totalPages) {
+                    targetPage = totalPages;
+                }
+                state.currentPage = targetPage;
+                render();
+            }
+
+            jumpPageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    handleJumpPage();
+                }
+            });
+
+            jumpPageInput.addEventListener('change', handleJumpPage);
+
+            // 弹窗打开/关闭/保存事件
+            addStaffBtn.addEventListener('click', function() {
+                openStaffModal(null);
+            });
+
+            closeModalBtn.addEventListener('click', closeStaffModal);
+            cancelModalBtn.addEventListener('click', closeStaffModal);
+            saveStaffBtn.addEventListener('click', handleSaveStaff);
+
+            staffModal.addEventListener('click', function(e) {
+                if (e.target === staffModal) {
+                    closeStaffModal();
+                }
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && staffModal.classList.contains('is-open')) {
+                    const hasOpenSelect = searchableSelectInstances.some(function(inst) {
+                        return inst.isOpen();
+                    });
+                    if (hasOpenSelect) {
+                        closeAllSearchableSelects();
+                    } else {
+                        closeStaffModal();
+                    }
+                }
+            });
+
+            // 表格编辑/删除事件委托
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-id]');
+                if (!row) return;
+                const staffId = Number(row.getAttribute('data-id'));
+                const staff = staffList.find(function(item) {
+                    return item.id === staffId;
+                });
+                if (!staff) return;
+
+                if (e.target.closest('.action-edit')) {
+                    openStaffModal(staff);
+                    return;
+                }
+
+                if (e.target.closest('.action-delete')) {
+                    if (confirm(`确定要删除员工“${staff.name}”吗？`)) {
+                        staffList = staffList.filter(function(item) {
+                            return item.id !== staffId;
+                        });
+                        saveStaffList();
+                        render();
+                        showMessage('删除员工成功', 'success');
+                    }
+                }
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - PRSP 康复计划</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>康复计划与派单</span>
+                    <span>PRSP 康复计划</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">PRSP 康复计划</h1>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="patientFilter">患者姓名</label>
+                                <input type="text" id="patientFilter" class="filter-input" placeholder="请输入姓名">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="visitNoFilter">住院/门诊号</label>
+                                <input type="text" id="visitNoFilter" class="filter-input" placeholder="请输入单号">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="timepointFilter">评估时点</label>
+                                <select id="timepointFilter" class="filter-select">
+                                    <option value="">全部时点</option>
+                                    <option value="initial">初评</option>
+                                    <option value="middle">中评</option>
+                                    <option value="final">末评</option>
+                                </select>
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="statusFilter">计划状态</label>
+                                <select id="statusFilter" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="matching">待匹配项目</option>
+                                    <option value="draft">待指定频率</option>
+                                    <option value="confirmed">已生成</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表栏 -->
+                <div class="panel-card list-card">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 56px;">序号</th>
+                                    <th>患者姓名</th>
+                                    <th>住院/门诊号</th>
+                                    <th>病区/床号</th>
+                                    <th>最新评估时点</th>
+                                    <th>有效治疗项目数</th>
+                                    <th>计划状态</th>
+                                    <th>最近更新人</th>
+                                    <th>最近更新时间</th>
+                                    <th style="width: 180px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('prsp_plans');
+
+            const state = {
+                currentPage: 1,
+                pageSize: 10,
+                patientName: '',
+                visitNo: '',
+                timepoint: '',
+                status: ''
+            };
+
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function getPatientMap() {
+                const map = {};
+                RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []).forEach(function(p) { map[p.id] = p; });
+                return map;
+            }
+
+            function getFilteredPlans() {
+                const plans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []);
+                const pMap = getPatientMap();
+                const nKw = state.patientName.trim().toLowerCase();
+                const vKw = state.visitNo.trim().toLowerCase();
+
+                return plans.filter(function(plan) {
+                    const pat = pMap[plan.patientId] || {};
+                    const matchName = !nKw || (pat.name || '').toLowerCase().includes(nKw);
+                    const matchNo = !vKw || (pat.visitNo || '').toLowerCase().includes(vKw);
+                    const matchTp = !state.timepoint || plan.timepoint === state.timepoint;
+                    const planSt = plan.status === 'confirmed' ? 'confirmed' : (plan.status === 'matching' ? 'matching' : 'draft');
+                    const matchSt = !state.status || planSt === state.status;
+                    return matchName && matchNo && matchTp && matchSt;
+                });
+            }
+
+            function render() {
+                const list = getFilteredPlans();
+                const pMap = getPatientMap();
+                const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+                const start = (state.currentPage - 1) * state.pageSize;
+                const pageItems = list.slice(start, start + state.pageSize);
+
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="10">暂无 PRSP 康复计划</td></tr>';
+                } else {
+                    tableBody.innerHTML = pageItems.map(function(plan, idx) {
+                        const pat = pMap[plan.patientId] || {};
+                        const wardBed = pat.bedNo && pat.bedNo !== '-' ? `${pat.wardName} / ${pat.bedNo}` : (pat.wardName || '-');
+                        const activeCount = (plan.items || []).filter(function(i) { return i.status !== 'disabled'; }).length;
+                        const isConfirmed = plan.status === 'confirmed';
+                        const isMatching = plan.status === 'matching';
+                        const statusText = isConfirmed ? '已生成' : (isMatching ? '待匹配项目' : '待指定频率');
+                        const actionLabel = isConfirmed ? '详情' : (isMatching ? '匹配项目' : '生成计划');
+
+                        return `
+                            <tr data-plan-id="${plan.id}">
+                                <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
+                                <td>${RehabStore.escapeHtml(pat.visitNo || '-')}</td>
+                                <td>${RehabStore.escapeHtml(wardBed)}</td>
+                                <td><span class="plain-tag">${RehabStore.TIMEPOINT_LABELS[plan.timepoint] || plan.timepoint || '-'}</span></td>
+                                <td>${activeCount} 项</td>
+                                <td><span class="plain-tag${isConfirmed ? ' is-primary' : ''}">${statusText}</span></td>
+                                <td>${RehabStore.escapeHtml(plan.updatedBy || '-')}</td>
+                                <td>${RehabStore.escapeHtml(plan.updatedAt || '-')}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-detail">${actionLabel}</button>
+                                        ${isConfirmed ? '<button type="button" class="row-btn action-dispatch">派单</button>' : ''}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                totalCountEl.textContent = list.length;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+                let pHtml = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    pHtml += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                pHtml += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = pHtml;
+            }
+
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-plan-id]');
+                if (!row) return;
+                const planId = row.getAttribute('data-plan-id');
+
+                if (e.target.closest('.action-detail')) {
+                    const plan = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).find(function(p) { return p.id === planId; });
+                    if (plan && plan.status !== 'confirmed') {
+                        window.location.href = `initial_flow.html?planId=${encodeURIComponent(planId)}&from=plans`;
+                    } else {
+                        window.location.href = `prsp_detail.html?planId=${encodeURIComponent(planId)}`;
+                    }
+                } else if (e.target.closest('.action-dispatch')) {
+                    window.location.href = `schedule.html?planId=${encodeURIComponent(planId)}`;
+                }
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                state.patientName = document.getElementById('patientFilter').value;
+                state.visitNo = document.getElementById('visitNoFilter').value;
+                state.timepoint = document.getElementById('timepointFilter').value;
+                state.status = document.getElementById('statusFilter').value;
+                state.currentPage = 1;
+                render();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('patientFilter').value = '';
+                document.getElementById('visitNoFilter').value = '';
+                document.getElementById('timepointFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                state.patientName = state.visitNo = state.timepoint = state.status = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const totalPages = Math.max(1, Math.ceil(getFilteredPlans().length / state.pageSize));
+                if (btn.dataset.action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (btn.dataset.action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (btn.dataset.page) state.currentPage = parseInt(btn.dataset.page, 10);
+                render();
+            });
+
+            jumpPageInput.addEventListener('change', function() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredPlans().length / state.pageSize));
+                let p = parseInt(this.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

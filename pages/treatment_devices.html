@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 治疗设备管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>基础数据管理</span>
+                    <span>治疗设备管理</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">治疗设备管理</h1>
+
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields">
+                            <div class="filter-item">
+                                <label class="filter-label" for="nameFilter">设备名称</label>
+                                <input type="text" id="nameFilter" class="filter-input" placeholder="请输入名称">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="codeFilter">设备编号</label>
+                                <input type="text" id="codeFilter" class="filter-input" placeholder="请输入编号">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="statusFilter">设备状态</label>
+                                <select id="statusFilter" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="available">可用</option>
+                                    <option value="maintenance">维护中</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-left">
+                            <button type="button" class="ui-btn ui-btn-primary" id="addDeviceBtn">
+                                <i class="fas fa-plus"></i> 新增设备
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 56px;">序号</th>
+                                    <th>设备编号</th>
+                                    <th>设备名称</th>
+                                    <th>设备类型</th>
+                                    <th>所在治疗室</th>
+                                    <th>状态</th>
+                                    <th style="width: 140px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="proto-modal-overlay" id="deviceModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3 id="deviceModalTitle">新增设备</h3>
+                <button type="button" class="proto-modal-close" data-close="deviceModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="dvCode"><span class="required-mark">*</span>设备编号</label>
+                        <input type="text" id="dvCode" class="proto-input" placeholder="如 YD-003">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="dvName"><span class="required-mark">*</span>设备名称</label>
+                        <input type="text" id="dvName" class="proto-input" placeholder="请输入设备名称">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="dvCategory"><span class="required-mark">*</span>设备类型</label>
+                        <input type="text" id="dvCategory" class="proto-input" placeholder="如 运动训练设备">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="dvRoom">所在治疗室</label>
+                        <input type="text" id="dvRoom" class="proto-input" placeholder="如 PT治疗室A">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="dvStatus">状态</label>
+                        <select id="dvStatus" class="proto-select">
+                            <option value="available">可用</option>
+                            <option value="maintenance">维护中</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="deviceModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveDeviceBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('treatment_devices');
+
+            const state = { currentPage: 1, pageSize: 10, name: '', code: '', status: '', editingId: null };
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function getList() {
+                return RehabStore.read(RehabStore.KEYS.DEVICES, []);
+            }
+
+            function getFiltered() {
+                const nKw = state.name.trim().toLowerCase();
+                const cKw = state.code.trim().toLowerCase();
+                return getList().filter(function(d) {
+                    const mName = !nKw || (d.name || '').toLowerCase().includes(nKw);
+                    const mCode = !cKw || (d.code || '').toLowerCase().includes(cKw);
+                    const mSt = !state.status || d.status === state.status;
+                    return mName && mCode && mSt;
+                });
+            }
+
+            function render() {
+                const list = getFiltered();
+                const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+                const start = (state.currentPage - 1) * state.pageSize;
+                const items = list.slice(start, start + state.pageSize);
+
+                if (items.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="7">暂无匹配设备</td></tr>';
+                } else {
+                    tableBody.innerHTML = items.map(function(d, idx) {
+                        return `
+                            <tr data-id="${d.id}">
+                                <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(d.code)}</td>
+                                <td>${RehabStore.escapeHtml(d.name)}</td>
+                                <td><span class="plain-tag">${RehabStore.escapeHtml(d.category)}</span></td>
+                                <td>${RehabStore.escapeHtml(d.room || '-')}</td>
+                                <td>${d.status === 'available' ? '可用' : '<span class="plain-tag is-warn">维护中</span>'}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-edit">编辑</button>
+                                        <button type="button" class="row-btn is-danger action-del">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                totalCountEl.textContent = list.length;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+                let pHtml = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    pHtml += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                pHtml += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = pHtml;
+            }
+
+            function openModal(dev) {
+                state.editingId = dev ? dev.id : null;
+                document.getElementById('deviceModalTitle').textContent = dev ? '编辑设备' : '新增设备';
+                document.getElementById('dvCode').value = dev ? dev.code : '';
+                document.getElementById('dvName').value = dev ? dev.name : '';
+                document.getElementById('dvCategory').value = dev ? dev.category : '';
+                document.getElementById('dvRoom').value = dev ? (dev.room || '') : '';
+                document.getElementById('dvStatus').value = dev ? (dev.status || 'available') : 'available';
+                document.getElementById('deviceModal').classList.add('is-open');
+            }
+
+            document.getElementById('addDeviceBtn').addEventListener('click', function() { openModal(null); });
+
+            document.getElementById('saveDeviceBtn').addEventListener('click', function() {
+                const code = document.getElementById('dvCode').value.trim();
+                const name = document.getElementById('dvName').value.trim();
+                const category = document.getElementById('dvCategory').value.trim();
+                if (!code || !name || !category) {
+                    showMessage('请填写设备编号、名称与类型', 'error');
+                    return;
+                }
+                const list = getList();
+                const payload = { code, name, category, room: document.getElementById('dvRoom').value.trim(), status: document.getElementById('dvStatus').value };
+                if (state.editingId) {
+                    const idx = list.findIndex(function(x) { return x.id === state.editingId; });
+                    if (idx !== -1) list[idx] = Object.assign({}, list[idx], payload);
+                } else {
+                    list.unshift(Object.assign({ id: RehabStore.nextId('DEV', list) }, payload));
+                }
+                RehabStore.write(RehabStore.KEYS.DEVICES, list);
+                document.getElementById('deviceModal').classList.remove('is-open');
+                render();
+                showMessage('设备保存成功', 'success');
+            });
+
+            tableBody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-id]');
+                if (!row) return;
+                const id = row.getAttribute('data-id');
+                const list = getList();
+                const dev = list.find(function(x) { return x.id === id; });
+                if (!dev) return;
+
+                if (e.target.closest('.action-edit')) {
+                    openModal(dev);
+                } else if (e.target.closest('.action-del')) {
+                    if (confirm(`确定删除设备“${dev.name}”吗？`)) {
+                        RehabStore.write(RehabStore.KEYS.DEVICES, list.filter(function(x) { return x.id !== id; }));
+                        render();
+                        showMessage('删除成功', 'success');
+                    }
+                }
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                state.name = document.getElementById('nameFilter').value;
+                state.code = document.getElementById('codeFilter').value;
+                state.status = document.getElementById('statusFilter').value;
+                state.currentPage = 1;
+                render();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('nameFilter').value = '';
+                document.getElementById('codeFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                state.name = state.code = state.status = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+                const totalPages = Math.max(1, Math.ceil(getFiltered().length / state.pageSize));
+                if (action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (pageAttr) state.currentPage = parseInt(pageAttr, 10);
+                render();
+            });
+
+            jumpPageInput.addEventListener('change', function() {
+                const totalPages = Math.max(1, Math.ceil(getFiltered().length / state.pageSize));
+                let p = parseInt(this.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

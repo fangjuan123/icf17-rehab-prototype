@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 患者管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .detail-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px 16px;
+            padding: 12px 14px;
+            background-color: #f7f8fa;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .detail-summary-item {
+            display: flex;
+            gap: 6px;
+            overflow: hidden;
+        }
+
+        .detail-summary-label {
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .detail-summary-val {
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .inline-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .inline-check input {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--primary-color);
+        }
+
+        .patient-filter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px 16px;
+            align-items: center;
+        }
+
+        .patient-filter-grid .filter-item {
+            min-width: 0;
+        }
+
+        .patient-filter-grid .filter-label {
+            width: 60px;
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .patient-filter-grid .filter-input,
+        .patient-filter-grid .filter-select,
+        .patient-filter-grid .searchable-select {
+            flex: 1;
+            width: auto;
+            min-width: 0;
+        }
+
+        .patient-filter-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .proto-modal-dialog.is-landscape {
+            width: 960px;
+            max-width: calc(100vw - 40px);
+        }
+
+        .manual-query-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #ebeef5;
+        }
+
+        .manual-query-input {
+            width: 280px;
+            max-width: 100%;
+        }
+
+        .landscape-readonly-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px 16px;
+        }
+
+        .proto-input.is-readonly {
+            background-color: #f5f7fa;
+            border-color: #e4e7ed;
+            color: var(--text-regular);
+            cursor: default;
+        }
+
+        .proto-input.is-readonly:focus {
+            border-color: #e4e7ed;
+        }
+
+        .manual-include-task-bar {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #ebeef5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px 20px;
+        }
+
+        .manual-assignee-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+        }
+
+        .manual-assignee-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .manual-assignee-item .proto-select {
+            width: 118px;
+        }
+
+        .include-assignee-grid {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        @media screen and (max-width: 1200px) {
+            .patient-filter-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .landscape-readonly-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media screen and (max-width: 768px) {
+            .patient-filter-grid {
+                grid-template-columns: 1fr;
+            }
+            .landscape-readonly-grid {
+                grid-template-columns: 1fr;
+            }
+            .patient-filter-grid .filter-label {
+                text-align: left;
+            }
+            .detail-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>患者管理</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">患者管理</h1>
+
+                <div class="tab-bar" id="mainTabs">
+                    <div class="tab-item active" data-tab="managed">在管康复患者（<span id="managedCountTab">0</span>）</div>
+                    <div class="tab-item" data-tab="his">待纳入患者（HIS同步：<span id="hisCountTab">0</span>）</div>
+                </div>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="patient-filter-grid">
+                        <div class="filter-item">
+                            <label class="filter-label" for="nameFilter">患者姓名</label>
+                            <input type="text" id="nameFilter" class="filter-input" placeholder="请输入患者姓名">
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="inpatientNoFilter">住院号</label>
+                            <input type="text" id="inpatientNoFilter" class="filter-input" placeholder="请输入住院号">
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="outpatientNoFilter">门诊号</label>
+                            <input type="text" id="outpatientNoFilter" class="filter-input" placeholder="请输入门诊号">
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="visitTypeFilter">就诊类型</label>
+                            <select id="visitTypeFilter" class="filter-select">
+                                <option value="">全部类型</option>
+                                <option value="住院">住院</option>
+                                <option value="门诊">门诊</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="wardFilterInput">入院病区</label>
+                            <div class="searchable-select" id="wardFilterBox">
+                                <input type="text" id="wardFilterInput" class="searchable-select-input" placeholder="搜索或选择病区" autocomplete="off">
+                                <button type="button" class="searchable-select-clear" aria-label="清空病区">&times;</button>
+                                <i class="fas fa-angle-down searchable-select-arrow"></i>
+                                <div class="searchable-select-menu"></div>
+                            </div>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="deptFilterInput">入院科室</label>
+                            <div class="searchable-select" id="deptFilterBox">
+                                <input type="text" id="deptFilterInput" class="searchable-select-input" placeholder="搜索或选择科室" autocomplete="off">
+                                <button type="button" class="searchable-select-clear" aria-label="清空科室">&times;</button>
+                                <i class="fas fa-angle-down searchable-select-arrow"></i>
+                                <div class="searchable-select-menu"></div>
+                            </div>
+                        </div>
+                        <div class="filter-item" id="overdueFilterWrap">
+                            <label class="filter-label" for="overdueFilter">是否超时</label>
+                            <select id="overdueFilter" class="filter-select">
+                                <option value="">全部</option>
+                                <option value="yes">是</option>
+                                <option value="no">否</option>
+                            </select>
+                        </div>
+                        <div class="patient-filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表栏 -->
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-left" id="toolbarLeft"></div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table has-sticky-cols">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size" aria-label="每页条数">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1" aria-label="跳转页码">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手动纳入患者（横屏只读查询弹窗） -->
+    <div class="proto-modal-overlay" id="manualIncludeModal">
+        <div class="proto-modal-dialog is-landscape">
+            <div class="proto-modal-header">
+                <h3>手动纳入患者</h3>
+                <button type="button" class="proto-modal-close" data-close="manualIncludeModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="manual-query-bar">
+                    <label class="filter-label" for="manualQueryNo">门诊号/住院号</label>
+                    <input type="text" id="manualQueryNo" class="proto-input manual-query-input" placeholder="请输入门诊号或住院号">
+                    <button type="button" class="ui-btn ui-btn-primary" id="manualQueryBtn">查询</button>
+                </div>
+
+                <div class="landscape-readonly-grid">
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miName">姓名</label>
+                        <input type="text" id="miName" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miVisitType">就诊类型</label>
+                        <input type="text" id="miVisitType" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miVisitNo">住院/门诊号</label>
+                        <input type="text" id="miVisitNo" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miAdmissionCount">住院次数</label>
+                        <input type="text" id="miAdmissionCount" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miGender">性别</label>
+                        <input type="text" id="miGender" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miAge">年龄</label>
+                        <input type="text" id="miAge" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miDeptName">入院科室</label>
+                        <input type="text" id="miDeptName" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miWardName">入院病区</label>
+                        <input type="text" id="miWardName" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miBedNo">床号</label>
+                        <input type="text" id="miBedNo" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miAdmissionTime">入院时间</label>
+                        <input type="text" id="miAdmissionTime" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miStatus">在院状态</label>
+                        <input type="text" id="miStatus" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miPhone">联系电话</label>
+                        <input type="text" id="miPhone" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miAdmissionDoctor">入院医生</label>
+                        <input type="text" id="miAdmissionDoctor" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miBedDoctor">管床医生</label>
+                        <input type="text" id="miBedDoctor" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miInsurance">费别</label>
+                        <input type="text" id="miInsurance" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="miTotalFee">总费用(元)</label>
+                        <input type="text" id="miTotalFee" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="miDiagnosis">入院主诊断</label>
+                        <input type="text" id="miDiagnosis" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                </div>
+
+                <div class="manual-include-task-bar">
+                    <span class="filter-label" style="font-weight: 500; color: var(--text-primary);">初评评估人</span>
+                    <div class="manual-assignee-group" id="manualAssigneeGroup">
+                        <div class="manual-assignee-item">
+                            <label class="filter-label" for="manualIncludeDoctor">评估医生</label>
+                            <select id="manualIncludeDoctor" class="proto-select"></select>
+                        </div>
+                        <div class="manual-assignee-item">
+                            <label class="filter-label" for="manualIncludeTherapist">评估康复师</label>
+                            <select id="manualIncludeTherapist" class="proto-select"></select>
+                        </div>
+                        <div class="manual-assignee-item">
+                            <label class="filter-label" for="manualIncludeNurse">评估护士</label>
+                            <select id="manualIncludeNurse" class="proto-select"></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="manualIncludeModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmManualIncludeBtn" disabled>确认纳入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发起复评（本页）弹窗 -->
+    <div class="proto-modal-overlay" id="patientAssessModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3 id="patientAssessModalTitle">发起复评</h3>
+                <button type="button" class="proto-modal-close" data-close="patientAssessModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="paPatientText">在管患者</label>
+                        <input type="text" id="paPatientText" class="proto-input is-readonly" readonly tabindex="-1">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="paTimepointSelect">评估时点</label>
+                        <select id="paTimepointSelect" class="proto-select">
+                            <option value="middle">中评</option>
+                            <option value="final">末评</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="paDoctor">评估医生</label>
+                        <select id="paDoctor" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="paTherapist">评估康复师</label>
+                        <select id="paTherapist" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="paNurse">评估护士</label>
+                        <select id="paNurse" class="proto-select"></select>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="patientAssessModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmPatientAssessBtn">确认发起</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 入院评估延期解锁（本页）弹窗 -->
+    <div class="proto-modal-overlay" id="patientDelayModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>入院评估延期解锁</h3>
+                <button type="button" class="proto-modal-close" data-close="patientDelayModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full" id="patientDelayBrief" style="font-size: 14px; color: var(--text-primary); background: #f7f8fa; padding: 10px 12px; border-radius: 4px; border: 1px solid #ebeef5;"></div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="patientDelayDays"><span class="required-mark">*</span>延期天数</label>
+                        <input type="number" id="patientDelayDays" class="proto-input" min="1" max="30" value="3">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="patientDelayReason"><span class="required-mark">*</span>延期原因</label>
+                        <textarea id="patientDelayReason" class="proto-textarea" placeholder="请输入延期原因"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="patientDelayModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmPatientDelayBtn">确认延期解锁</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 纳入康复管理弹窗 -->
+    <div class="proto-modal-overlay" id="includeModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>纳入康复管理</h3>
+                <button type="button" class="proto-modal-close" data-close="includeModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full" id="includePatientBrief" style="font-size: 14px; color: var(--text-primary); background: #f7f8fa; padding: 10px 12px; border-radius: 4px; border: 1px solid #ebeef5;"></div>
+                    <div class="include-assignee-grid" id="includeAssigneeGroup">
+                        <div class="proto-form-field">
+                            <label class="proto-field-label" for="includeDoctor">评估医生</label>
+                            <select id="includeDoctor" class="proto-select"></select>
+                        </div>
+                        <div class="proto-form-field">
+                            <label class="proto-field-label" for="includeTherapist">评估康复师</label>
+                            <select id="includeTherapist" class="proto-select"></select>
+                        </div>
+                        <div class="proto-form-field">
+                            <label class="proto-field-label" for="includeNurse">评估护士</label>
+                            <select id="includeNurse" class="proto-select"></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="includeModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmIncludeBtn">确认纳入</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('patients');
+
+            const actor = RehabStore.getCurrentActor();
+            const state = {
+                activeTab: 'managed',
+                currentPage: 1,
+                pageSize: 10,
+                name: '',
+                inpatientNo: '',
+                outpatientNo: '',
+                visitType: '',
+                ward: '',
+                wardExact: false,
+                dept: '',
+                deptExact: false,
+                overdue: '',
+                includingHisId: null,
+                manualQueriedHisId: null,
+                assessPatientId: null,
+                assessMode: 'initial',
+                delayTaskId: null,
+                hisSyncSeq: 1
+            };
+
+            const nameFilter = document.getElementById('nameFilter');
+            const inpatientNoFilter = document.getElementById('inpatientNoFilter');
+            const outpatientNoFilter = document.getElementById('outpatientNoFilter');
+            const visitTypeFilter = document.getElementById('visitTypeFilter');
+            const overdueFilter = document.getElementById('overdueFilter');
+            const overdueFilterWrap = document.getElementById('overdueFilterWrap');
+            const toolbarLeft = document.getElementById('toolbarLeft');
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            const searchableSelectInstances = [];
+
+            function createSearchableSelect(container, config) {
+                const input = container.querySelector('.searchable-select-input');
+                const clearBtn = container.querySelector('.searchable-select-clear');
+                const menu = container.querySelector('.searchable-select-menu');
+                const opts = Object.assign({ options: [], onSelect: null, onEnter: null }, config || {});
+
+                let allOptions = (opts.options || []).slice();
+                let selectedValue = '';
+                let filteredOptions = allOptions.slice();
+                let activeIndex = -1;
+                let isOpen = false;
+                let showingAll = false;
+
+                function syncHasValue() {
+                    container.classList.toggle('has-value', input.value.trim().length > 0);
+                }
+
+                function renderMenu(showAll) {
+                    showingAll = Boolean(showAll);
+                    const kw = showingAll ? '' : input.value.trim().toLowerCase();
+                    filteredOptions = allOptions.filter(function(opt) {
+                        return !kw || opt.toLowerCase().includes(kw);
+                    });
+                    if (filteredOptions.length === 0) {
+                        activeIndex = -1;
+                        menu.innerHTML = '<div class="searchable-select-empty">无匹配选项</div>';
+                        return;
+                    }
+                    if (activeIndex >= filteredOptions.length) activeIndex = 0;
+                    menu.innerHTML = filteredOptions.map(function(opt, idx) {
+                        const cls = ['searchable-select-option'];
+                        if (opt === selectedValue) cls.push('is-selected');
+                        if (idx === activeIndex) cls.push('is-active');
+                        return `<div class="${cls.join(' ')}" data-idx="${idx}" data-val="${RehabStore.escapeHtml(opt)}">${RehabStore.escapeHtml(opt)}</div>`;
+                    }).join('');
+                }
+
+                function open(showAll) {
+                    searchableSelectInstances.forEach(function(inst) {
+                        if (inst !== api) inst.close();
+                    });
+                    isOpen = true;
+                    container.classList.add('is-open');
+                    activeIndex = -1;
+                    renderMenu(showAll);
+                }
+
+                function close() {
+                    if (!isOpen) return;
+                    isOpen = false;
+                    activeIndex = -1;
+                    container.classList.remove('is-open');
+                }
+
+                function selectOption(val) {
+                    selectedValue = val || '';
+                    input.value = selectedValue;
+                    syncHasValue();
+                    close();
+                    if (typeof opts.onSelect === 'function') opts.onSelect(selectedValue);
+                }
+
+                input.addEventListener('focus', function() {
+                    open(input.value.trim() === selectedValue);
+                });
+
+                input.addEventListener('click', function() {
+                    if (!isOpen) open(input.value.trim() === selectedValue);
+                });
+
+                input.addEventListener('input', function() {
+                    if (input.value.trim() !== selectedValue) {
+                        selectedValue = '';
+                    }
+                    syncHasValue();
+                    open(false);
+                });
+
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (!isOpen) {
+                            open(input.value.trim() === selectedValue);
+                            return;
+                        }
+                        if (filteredOptions.length > 0) {
+                            activeIndex = (activeIndex + 1) % filteredOptions.length;
+                            renderMenu(showingAll);
+                            const activeEl = menu.querySelector('.is-active');
+                            if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+                        }
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (isOpen && filteredOptions.length > 0) {
+                            activeIndex = (activeIndex - 1 + filteredOptions.length) % filteredOptions.length;
+                            renderMenu(showingAll);
+                            const activeEl = menu.querySelector('.is-active');
+                            if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+                        }
+                    } else if (e.key === 'Enter') {
+                        if (isOpen && activeIndex >= 0 && filteredOptions[activeIndex]) {
+                            e.preventDefault();
+                            selectOption(filteredOptions[activeIndex]);
+                        } else {
+                            close();
+                            if (typeof opts.onEnter === 'function') opts.onEnter();
+                        }
+                    } else if (e.key === 'Escape') {
+                        close();
+                    }
+                });
+
+                menu.addEventListener('mousedown', function(e) {
+                    const item = e.target.closest('.searchable-select-option');
+                    if (!item) return;
+                    e.preventDefault();
+                    selectOption(item.getAttribute('data-val'));
+                });
+
+                clearBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    selectedValue = '';
+                    input.value = '';
+                    syncHasValue();
+                    close();
+                    if (typeof opts.onSelect === 'function') opts.onSelect('');
+                });
+
+                const api = {
+                    getValue: function() { return input.value.trim(); },
+                    isExact: function() { return Boolean(selectedValue && input.value.trim() === selectedValue); },
+                    setValue: function(val) {
+                        const v = (val || '').trim();
+                        selectedValue = allOptions.includes(v) ? v : '';
+                        input.value = v;
+                        syncHasValue();
+                    },
+                    setOptions: function(list) {
+                        allOptions = (list || []).slice();
+                        if (selectedValue && !allOptions.includes(selectedValue)) {
+                            selectedValue = '';
+                        }
+                        if (isOpen) renderMenu(false);
+                    },
+                    close: close
+                };
+
+                searchableSelectInstances.push(api);
+                return api;
+            }
+
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.searchable-select')) {
+                    searchableSelectInstances.forEach(function(inst) { inst.close(); });
+                }
+            });
+
+            const wardFilterSelect = createSearchableSelect(document.getElementById('wardFilterBox'), {
+                options: RehabStore.getAdmissionWardOptions(),
+                onEnter: function() { applyFilter(); }
+            });
+            const deptFilterSelect = createSearchableSelect(document.getElementById('deptFilterBox'), {
+                options: RehabStore.getAdmissionDeptOptions(),
+                onEnter: function() { applyFilter(); }
+            });
+
+            function refreshDropdownOptions() {
+                const wards = RehabStore.getAdmissionWardOptions();
+                const depts = RehabStore.getAdmissionDeptOptions();
+                wardFilterSelect.setOptions(wards);
+                deptFilterSelect.setOptions(depts);
+            }
+
+            function getManagedList() {
+                return RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+            }
+
+            function getHisPendingList() {
+                return RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []).filter(function(p) {
+                    return !p.included;
+                });
+            }
+
+            function syncInitialTaskLocks() {
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                let changed = false;
+                tasks.forEach(function(t) {
+                    if (t.timepoint === 'initial' && t.status !== 'submitted' && t.status !== 'locked') {
+                        if (RehabStore.getHoursUntilDeadline(t.deadlineAt) <= 0) {
+                            t.status = 'locked';
+                            changed = true;
+                        }
+                    }
+                });
+                if (changed) RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, tasks);
+                return tasks;
+            }
+
+            function getInitialAssessmentInfo(patient, tasks, assessments) {
+                const settings = RehabStore.read(RehabStore.KEYS.ICF_SETTINGS, { lockHours: 72 });
+                const lockHours = Number(settings.lockHours) || 72;
+                const initialTask = tasks.find(function(t) {
+                    return t.patientId === patient.id && t.timepoint === 'initial';
+                });
+                if (!initialTask) {
+                    const isOverdue = Boolean(
+                        patient.admissionTime &&
+                        RehabStore.getHoursUntilDeadline(RehabStore.addHoursStr(patient.admissionTime, lockHours)) <= 0
+                    );
+                    return {
+                        status: 'pending',
+                        displayStatus: '待评估',
+                        task: null,
+                        isOverdue: isOverdue,
+                        badgeHtml: '<span class="plain-tag">待评估</span>'
+                    };
+                }
+                const assess = assessments.find(function(a) { return a.id === initialTask.assessmentId; });
+                if (initialTask.status === 'submitted') {
+                    return {
+                        status: 'submitted',
+                        displayStatus: '已完成',
+                        task: initialTask,
+                        isOverdue: false,
+                        badgeHtml: '<span class="plain-tag is-primary">已完成</span>'
+                    };
+                }
+                if (initialTask.status === 'locked') {
+                    const hasStarted = Boolean(
+                        assess && (assess.startedAt || (assess.scores && Object.keys(assess.scores).length > 0))
+                    );
+                    const label = hasStarted ? '评估中' : '待评估';
+                    return {
+                        status: 'locked',
+                        displayStatus: label,
+                        task: initialTask,
+                        isOverdue: true,
+                        badgeHtml: `<span class="plain-tag">${label}</span>`
+                    };
+                }
+                if (initialTask.status === 'in_progress') {
+                    return {
+                        status: 'in_progress',
+                        displayStatus: '评估中',
+                        task: initialTask,
+                        isOverdue: false,
+                        badgeHtml: '<span class="plain-tag">评估中</span>'
+                    };
+                }
+                return {
+                    status: 'pending',
+                    displayStatus: '待评估',
+                    task: initialTask,
+                    isOverdue: false,
+                    badgeHtml: '<span class="plain-tag">待评估</span>'
+                };
+            }
+
+            function renderManagedRowActions(info, hasConfirmedPlan) {
+                const btns = ['<button type="button" class="row-btn is-primary action-detail">详情</button>'];
+                if (!hasConfirmedPlan) {
+                    btns.push('<button type="button" class="row-btn is-primary action-initial-flow">初评建档</button>');
+                }
+                if (info.status === 'locked' && info.task) {
+                    btns.push(`<button type="button" class="row-btn action-delay-unlock" data-tid="${RehabStore.escapeHtml(info.task.id)}">延期解锁</button>`);
+                } else if (info.status === 'submitted' && hasConfirmedPlan) {
+                    btns.push('<button type="button" class="row-btn action-create-reassess">发起复评</button>');
+                }
+                btns.push('<button type="button" class="row-btn is-danger action-remove">剔除</button>');
+                return btns.join('');
+            }
+
+            function updateTabCounts() {
+                document.getElementById('managedCountTab').textContent = getManagedList().length;
+                document.getElementById('hisCountTab').textContent = getHisPendingList().length;
+            }
+
+            function getInpatientNo(p) {
+                return p.inpatientNo !== undefined ? p.inpatientNo : (p.visitType === '住院' ? (p.visitNo || '') : '');
+            }
+
+            function getOutpatientNo(p) {
+                return p.outpatientNo !== undefined ? p.outpatientNo : (p.visitType === '门诊' ? (p.visitNo || '') : '');
+            }
+
+            function getFilteredList() {
+                const source = state.activeTab === 'managed' ? getManagedList() : getHisPendingList();
+                const tasks = state.activeTab === 'managed' ? syncInitialTaskLocks() : [];
+                const assessments = state.activeTab === 'managed' ? RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []) : [];
+                const nKw = state.name.trim().toLowerCase();
+                const ipKw = state.inpatientNo.trim().toLowerCase();
+                const opKw = state.outpatientNo.trim().toLowerCase();
+                const wKw = state.ward.trim().toLowerCase();
+                const dKw = state.dept.trim().toLowerCase();
+
+                const filtered = source.filter(function(p) {
+                    const matchName = !nKw || (p.name || '').toLowerCase().includes(nKw);
+                    const matchIp = !ipKw || getInpatientNo(p).toLowerCase().includes(ipKw);
+                    const matchOp = !opKw || getOutpatientNo(p).toLowerCase().includes(opKw);
+                    const matchType = !state.visitType || p.visitType === state.visitType;
+                    const matchWard = !wKw || (state.wardExact ? (p.wardName || '') === state.ward.trim() : (p.wardName || '').toLowerCase().includes(wKw));
+                    const matchDept = !dKw || (state.deptExact ? (p.deptName || '') === state.dept.trim() : (p.deptName || '').toLowerCase().includes(dKw));
+                    let matchOverdue = true;
+                    if (state.activeTab === 'managed' && state.overdue) {
+                        const info = getInitialAssessmentInfo(p, tasks, assessments);
+                        matchOverdue = state.overdue === 'yes' ? info.isOverdue : !info.isOverdue;
+                    }
+                    return matchName && matchIp && matchOp && matchType && matchWard && matchDept && matchOverdue;
+                });
+
+                if (state.activeTab === 'managed') {
+                    const statusRank = { '待评估': 1, '评估中': 2, '已完成': 3 };
+                    const rankMap = {};
+                    filtered.forEach(function(p) {
+                        const info = getInitialAssessmentInfo(p, tasks, assessments);
+                        rankMap[p.id] = statusRank[info.displayStatus] || 99;
+                    });
+                    filtered.sort(function(a, b) {
+                        const diff = (rankMap[a.id] || 99) - (rankMap[b.id] || 99);
+                        if (diff !== 0) return diff;
+                        const ta = a.admissionTime || a.includedAt || '';
+                        const tb = b.admissionTime || b.includedAt || '';
+                        return ta.localeCompare(tb);
+                    });
+                }
+
+                return filtered;
+            }
+
+            function renderToolbarAndHeader() {
+                if (state.activeTab === 'managed') {
+                    overdueFilterWrap.style.display = 'flex';
+                    toolbarLeft.innerHTML = `<button type="button" class="ui-btn ui-btn-primary" id="manualIncludeBtn"><i class="fas fa-plus"></i> 手动纳入患者</button>`;
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th class="sticky-col-left-1">序号</th>
+                            <th class="sticky-col-left-2">姓名</th>
+                            <th>性别</th>
+                            <th>年龄</th>
+                            <th>就诊类型</th>
+                            <th>住院/门诊号</th>
+                            <th>住院次数</th>
+                            <th>入院科室</th>
+                            <th>入院病区</th>
+                            <th>床号</th>
+                            <th>入院时间</th>
+                            <th>入院主诊断</th>
+                            <th>入院医生</th>
+                            <th>管床医生</th>
+                            <th>费别</th>
+                            <th class="text-right">总费用(元)</th>
+                            <th>初评状态</th>
+                            <th>是否超时</th>
+                            <th class="sticky-col-right" style="width: 240px;">操作</th>
+                        </tr>
+                    `;
+                    document.getElementById('manualIncludeBtn').addEventListener('click', openManualIncludeModal);
+                } else {
+                    overdueFilterWrap.style.display = 'none';
+                    toolbarLeft.innerHTML = `<button type="button" class="ui-btn ui-btn-primary" id="syncHisBtn"><i class="fas fa-sync-alt"></i> 同步 HIS 最新患者</button>`;
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th class="sticky-col-left-1">序号</th>
+                            <th class="sticky-col-left-2">姓名</th>
+                            <th>性别</th>
+                            <th>年龄</th>
+                            <th>就诊类型</th>
+                            <th>住院/门诊号</th>
+                            <th>住院次数</th>
+                            <th>入院科室</th>
+                            <th>入院病区</th>
+                            <th>床号</th>
+                            <th>入院时间</th>
+                            <th>入院主诊断</th>
+                            <th>入院医生</th>
+                            <th>管床医生</th>
+                            <th>费别</th>
+                            <th class="text-right">总费用(元)</th>
+                            <th class="sticky-col-right" style="width: 130px;">操作</th>
+                        </tr>
+                    `;
+                    document.getElementById('syncHisBtn').addEventListener('click', handleSyncHis);
+                }
+            }
+
+            function renderTable(list) {
+                const total = list.length;
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+                const start = (state.currentPage - 1) * state.pageSize;
+                const items = list.slice(start, start + state.pageSize);
+                const colSpan = state.activeTab === 'managed' ? 19 : 17;
+
+                if (items.length === 0) {
+                    tableBody.innerHTML = `<tr class="empty-row"><td colspan="${colSpan}">暂无匹配数据</td></tr>`;
+                    return totalPages;
+                }
+
+                if (state.activeTab === 'managed') {
+                    const tasks = syncInitialTaskLocks();
+                    const assessments = RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []);
+                    const confirmedPlanPids = new Set(
+                        RehabStore.read(RehabStore.KEYS.PRSP_PLANS, [])
+                            .filter(function(pl) { return pl.status === 'confirmed'; })
+                            .map(function(pl) { return pl.patientId; })
+                    );
+                    tableBody.innerHTML = items.map(function(p, idx) {
+                        const admCountText = (p.visitType === '住院' && p.admissionCount) ? String(p.admissionCount) : '-';
+                        const admDoctor = p.admissionDoctor || p.attendingDoctor || '-';
+                        const bedDoctor = p.bedDoctor || (p.visitType === '住院' ? (p.attendingDoctor || '-') : '-');
+                        const initInfo = getInitialAssessmentInfo(p, tasks, assessments);
+                        const hasConfirmedPlan = confirmedPlanPids.has(p.id);
+                        const overdueCell = initInfo.isOverdue ? '<span class="plain-tag is-danger">是</span>' : '否';
+                        return `
+                            <tr data-pid="${p.id}">
+                                <td class="sticky-col-left-1">${start + idx + 1}</td>
+                                <td class="sticky-col-left-2">${RehabStore.escapeHtml(p.name)}</td>
+                                <td>${RehabStore.escapeHtml(p.gender || '-')}</td>
+                                <td>${p.age !== undefined && p.age !== null && p.age !== '' ? RehabStore.escapeHtml(p.age + '岁') : '-'}</td>
+                                <td><span class="plain-tag">${RehabStore.escapeHtml(p.visitType)}</span></td>
+                                <td>${RehabStore.escapeHtml(p.visitNo || '-')}</td>
+                                <td>${RehabStore.escapeHtml(admCountText)}</td>
+                                <td>${RehabStore.escapeHtml(p.deptName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(p.wardName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(p.bedNo || '-')}</td>
+                                <td>${RehabStore.escapeHtml(p.admissionTime || '-')}</td>
+                                <td class="cell-ellipsis" title="${RehabStore.escapeHtml(p.mainDiagnosis)}">${RehabStore.escapeHtml(p.mainDiagnosis || '-')}</td>
+                                <td>${RehabStore.escapeHtml(admDoctor)}</td>
+                                <td>${RehabStore.escapeHtml(bedDoctor)}</td>
+                                <td>${RehabStore.escapeHtml(p.insuranceType || '-')}</td>
+                                <td class="text-right">${RehabStore.escapeHtml(RehabStore.formatCurrency(p.totalFee))}</td>
+                                <td>${initInfo.badgeHtml}</td>
+                                <td>${overdueCell}</td>
+                                <td class="sticky-col-right">
+                                    <div class="row-actions">
+                                        ${renderManagedRowActions(initInfo, hasConfirmedPlan)}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                } else {
+                    tableBody.innerHTML = items.map(function(p, idx) {
+                        const admCountText = (p.visitType === '住院' && p.admissionCount) ? String(p.admissionCount) : '-';
+                        const admDoctor = p.admissionDoctor || p.attendingDoctor || '-';
+                        const bedDoctor = p.bedDoctor || (p.visitType === '住院' ? (p.attendingDoctor || '-') : '-');
+                        return `
+                            <tr data-his-id="${p.hisPatientId}">
+                                <td class="sticky-col-left-1">${start + idx + 1}</td>
+                                <td class="sticky-col-left-2">${RehabStore.escapeHtml(p.name)}</td>
+                                <td>${RehabStore.escapeHtml(p.gender || '-')}</td>
+                                <td>${p.age !== undefined && p.age !== null && p.age !== '' ? RehabStore.escapeHtml(p.age + '岁') : '-'}</td>
+                                <td><span class="plain-tag">${RehabStore.escapeHtml(p.visitType)}</span></td>
+                                <td>${RehabStore.escapeHtml(p.visitNo || '-')}</td>
+                                <td>${RehabStore.escapeHtml(admCountText)}</td>
+                                <td>${RehabStore.escapeHtml(p.deptName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(p.wardName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(p.bedNo || '-')}</td>
+                                <td>${RehabStore.escapeHtml(p.admissionTime || '-')}</td>
+                                <td class="cell-ellipsis" title="${RehabStore.escapeHtml(p.mainDiagnosis)}">${RehabStore.escapeHtml(p.mainDiagnosis || '-')}</td>
+                                <td>${RehabStore.escapeHtml(admDoctor)}</td>
+                                <td>${RehabStore.escapeHtml(bedDoctor)}</td>
+                                <td>${RehabStore.escapeHtml(p.insuranceType || '-')}</td>
+                                <td class="text-right">${RehabStore.escapeHtml(RehabStore.formatCurrency(p.totalFee))}</td>
+                                <td class="sticky-col-right">
+                                    <div class="row-actions">
+                                        <button type="button" class="row-btn is-primary action-include">纳入康复管理</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                return totalPages;
+            }
+
+            function renderPagination(total, totalPages) {
+                totalCountEl.textContent = total;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+
+                let html = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    html += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                html += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = html;
+            }
+
+            function render() {
+                updateTabCounts();
+                renderToolbarAndHeader();
+                const list = getFilteredList();
+                const totalPages = renderTable(list);
+                renderPagination(list.length, totalPages);
+            }
+
+            function handleSyncHis() {
+                const hisList = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []);
+                const seq = state.hisSyncSeq++;
+                const isInpatient = seq % 2 === 1;
+                const visitNo = (isInpatient ? 'ZY' : 'MZ') + '20261208' + String(10 + seq);
+                const newHisPatient = {
+                    hisPatientId: 'HIS-SYNC-' + Date.now(),
+                    visitType: isInpatient ? '住院' : '门诊',
+                    visitNo: visitNo,
+                    inpatientNo: isInpatient ? visitNo : '',
+                    outpatientNo: isInpatient ? '' : visitNo,
+                    admissionCount: isInpatient ? 1 : null,
+                    name: isInpatient ? ('高志强' + seq) : ('何敏' + seq),
+                    gender: isInpatient ? '男' : '女',
+                    age: isInpatient ? 61 : 47,
+                    phone: '139220033' + String(10 + seq).slice(-2),
+                    idCard: '',
+                    deptName: isInpatient ? '神经内科' : '康复医学科门诊',
+                    wardName: isInpatient ? '神经二病区' : '门诊康复区',
+                    bedNo: isInpatient ? (210 + seq) + '床' : '-',
+                    admissionTime: RehabStore.formatNow(),
+                    mainDiagnosis: isInpatient ? '脑卒中恢复期伴肌力减退' : '膝骨关节炎伴步行受限',
+                    admissionDoctor: isInpatient ? '张主任' : '李医生',
+                    bedDoctor: isInpatient ? '李医生' : '-',
+                    attendingDoctor: '李医生',
+                    insuranceType: '职工医保',
+                    totalFee: isInpatient ? 11320.00 : 380.00,
+                    inHospitalStatus: isInpatient ? '在院' : '门诊就诊',
+                    included: false
+                };
+                hisList.unshift(newHisPatient);
+                RehabStore.write(RehabStore.KEYS.HIS_PATIENTS, hisList);
+                refreshDropdownOptions();
+                state.currentPage = 1;
+                render();
+                showMessage('已从 HIS 增量同步 1 条新患者档案', 'success');
+            }
+
+            const manualReadonlyFieldIds = [
+                'miName', 'miVisitType', 'miVisitNo', 'miAdmissionCount',
+                'miGender', 'miAge', 'miDeptName', 'miWardName',
+                'miBedNo', 'miAdmissionTime', 'miStatus', 'miPhone',
+                'miAdmissionDoctor', 'miBedDoctor', 'miInsurance', 'miTotalFee', 'miDiagnosis'
+            ];
+
+            function resetManualIncludeFields() {
+                state.manualQueriedHisId = null;
+                manualReadonlyFieldIds.forEach(function(id) {
+                    document.getElementById(id).value = '';
+                });
+                document.getElementById('confirmManualIncludeBtn').disabled = true;
+            }
+
+            function openManualIncludeModal() {
+                const pendingList = getHisPendingList();
+                const defaultTarget = pendingList.find(function(p) { return p.visitType === '住院'; }) || pendingList[0];
+                document.getElementById('manualQueryNo').value = defaultTarget ? (defaultTarget.visitNo || '') : '';
+                resetManualIncludeFields();
+                const preferDoc = defaultTarget
+                    ? ((defaultTarget.bedDoctor && defaultTarget.bedDoctor !== '-') ? defaultTarget.bedDoctor : (defaultTarget.admissionDoctor || defaultTarget.attendingDoctor || ''))
+                    : '';
+                populateRoleAssigneeSelects('manualIncludeDoctor', 'manualIncludeTherapist', 'manualIncludeNurse', preferDoc);
+                document.getElementById('manualIncludeModal').classList.add('is-open');
+                setTimeout(function() {
+                    const inputEl = document.getElementById('manualQueryNo');
+                    inputEl.focus();
+                    inputEl.select();
+                }, 0);
+            }
+
+            function queryManualIncludePatient() {
+                const rawNo = document.getElementById('manualQueryNo').value.trim();
+                if (!rawNo) {
+                    resetManualIncludeFields();
+                    showMessage('请输入门诊号或住院号', 'error');
+                    return;
+                }
+                const kw = rawNo.toUpperCase();
+                const matchByNo = function(p) {
+                    return [p.visitNo, p.inpatientNo, p.outpatientNo].some(function(v) {
+                        return v && String(v).trim().toUpperCase() === kw;
+                    });
+                };
+
+                const alreadyManaged = getManagedList().find(matchByNo);
+                if (alreadyManaged) {
+                    resetManualIncludeFields();
+                    showMessage('该患者已在康复管理列表中，无需重复纳入', 'warning');
+                    return;
+                }
+
+                const target = getHisPendingList().find(matchByNo);
+                if (!target) {
+                    resetManualIncludeFields();
+                    showMessage('未查询到对应门诊号/住院号的患者信息', 'error');
+                    return;
+                }
+
+                state.manualQueriedHisId = target.hisPatientId;
+                const admCountText = (target.visitType === '住院' && target.admissionCount) ? String(target.admissionCount) : '-';
+                const admDoctor = target.admissionDoctor || target.attendingDoctor || '-';
+                const bedDoctor = target.bedDoctor || (target.visitType === '住院' ? (target.attendingDoctor || '-') : '-');
+
+                document.getElementById('miName').value = target.name || '-';
+                document.getElementById('miVisitType').value = target.visitType || '-';
+                document.getElementById('miVisitNo').value = target.visitNo || '-';
+                document.getElementById('miAdmissionCount').value = admCountText;
+                document.getElementById('miGender').value = target.gender || '-';
+                document.getElementById('miAge').value = (target.age !== undefined && target.age !== null && target.age !== '') ? (target.age + '岁') : '-';
+                document.getElementById('miDeptName').value = target.deptName || '-';
+                document.getElementById('miWardName').value = target.wardName || '-';
+                document.getElementById('miBedNo').value = target.bedNo || '-';
+                document.getElementById('miAdmissionTime').value = target.admissionTime || '-';
+                document.getElementById('miStatus').value = target.inHospitalStatus || '-';
+                document.getElementById('miPhone').value = target.phone || '-';
+                document.getElementById('miAdmissionDoctor').value = admDoctor;
+                document.getElementById('miBedDoctor').value = bedDoctor;
+                document.getElementById('miInsurance').value = target.insuranceType || '-';
+                document.getElementById('miTotalFee').value = RehabStore.formatCurrency(target.totalFee);
+                document.getElementById('miDiagnosis').value = target.mainDiagnosis || '-';
+                const preferDoc = (target.bedDoctor && target.bedDoctor !== '-')
+                    ? target.bedDoctor
+                    : (target.admissionDoctor || target.attendingDoctor || '');
+                populateRoleAssigneeSelects('manualIncludeDoctor', 'manualIncludeTherapist', 'manualIncludeNurse', preferDoc);
+                document.getElementById('confirmManualIncludeBtn').disabled = false;
+            }
+
+            document.getElementById('manualQueryBtn').addEventListener('click', queryManualIncludePatient);
+            document.getElementById('manualQueryNo').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    queryManualIncludePatient();
+                }
+            });
+            document.getElementById('manualQueryNo').addEventListener('input', function() {
+                if (state.manualQueriedHisId) {
+                    resetManualIncludeFields();
+                }
+            });
+
+            function includeHisPatient(hisPatientId, options) {
+                const opts = options || {};
+                const hisList = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []);
+                const target = hisList.find(function(p) { return p.hisPatientId === hisPatientId; });
+                if (!target) return null;
+
+                target.included = true;
+                RehabStore.write(RehabStore.KEYS.HIS_PATIENTS, hisList);
+
+                const managed = getManagedList();
+                const newPatient = {
+                    id: RehabStore.nextId('RP', managed),
+                    source: 'HIS',
+                    hisPatientId: target.hisPatientId,
+                    visitType: target.visitType,
+                    visitNo: target.visitNo,
+                    inpatientNo: getInpatientNo(target),
+                    outpatientNo: getOutpatientNo(target),
+                    admissionCount: target.admissionCount !== undefined ? target.admissionCount : (target.visitType === '住院' ? 1 : null),
+                    name: target.name,
+                    gender: target.gender,
+                    age: target.age,
+                    phone: target.phone,
+                    idCard: target.idCard || '',
+                    deptName: target.deptName,
+                    wardName: target.wardName,
+                    bedNo: target.bedNo || '-',
+                    admissionTime: target.admissionTime,
+                    includedAt: RehabStore.formatNow(),
+                    mainDiagnosis: target.mainDiagnosis,
+                    admissionDoctor: target.admissionDoctor || target.attendingDoctor || '',
+                    bedDoctor: target.bedDoctor || (target.visitType === '住院' ? (target.attendingDoctor || '') : '-'),
+                    attendingDoctor: target.attendingDoctor || target.bedDoctor || target.admissionDoctor || '',
+                    insuranceType: target.insuranceType,
+                    totalFee: target.totalFee !== undefined ? target.totalFee : 0,
+                    inHospitalStatus: target.inHospitalStatus,
+                    gcsScore: '',
+                    acuteDischargeTime: ''
+                };
+                managed.unshift(newPatient);
+                RehabStore.write(RehabStore.KEYS.REHAB_PATIENTS, managed);
+
+                createAssessmentTaskForPatient(newPatient, opts.doctorId, opts.therapistId, opts.nurseId, 'initial');
+
+                refreshDropdownOptions();
+                state.activeTab = 'managed';
+                document.querySelectorAll('#mainTabs .tab-item').forEach(function(t) {
+                    t.classList.toggle('active', t.getAttribute('data-tab') === 'managed');
+                });
+                state.currentPage = 1;
+                render();
+                showMessage(`患者“${newPatient.name}”已纳入康复管理并自动发起初评`, 'success');
+                return newPatient;
+            }
+
+            document.getElementById('confirmManualIncludeBtn').addEventListener('click', function() {
+                if (!state.manualQueriedHisId) return;
+                const included = includeHisPatient(state.manualQueriedHisId, {
+                    doctorId: document.getElementById('manualIncludeDoctor').value,
+                    therapistId: document.getElementById('manualIncludeTherapist').value,
+                    nurseId: document.getElementById('manualIncludeNurse').value
+                });
+                if (included) {
+                    resetManualIncludeFields();
+                    document.getElementById('manualIncludeModal').classList.remove('is-open');
+                }
+            });
+
+            function openIncludeModal(hisPatientId) {
+                const hisList = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []);
+                const target = hisList.find(function(p) { return p.hisPatientId === hisPatientId; });
+                if (!target) return;
+                state.includingHisId = hisPatientId;
+                const preferDoc = (target.bedDoctor && target.bedDoctor !== '-')
+                    ? target.bedDoctor
+                    : (target.admissionDoctor || target.attendingDoctor || '');
+                populateRoleAssigneeSelects('includeDoctor', 'includeTherapist', 'includeNurse', preferDoc);
+                document.getElementById('includePatientBrief').textContent =
+                    `${target.name}（${target.visitType} · ${target.visitNo} · ${target.wardName}${target.bedNo && target.bedNo !== '-' ? ' ' + target.bedNo : ''} · ${target.mainDiagnosis}）`;
+                document.getElementById('includeModal').classList.add('is-open');
+            }
+
+            function createAssessmentTaskForPatient(patient, doctorId, therapistId, nurseId, timepoint) {
+                return RehabStore.createAssessmentTask({
+                    patient: patient,
+                    timepoint: timepoint || 'initial',
+                    doctorId: Number(doctorId) || (actor.profile.isDoctor ? actor.id : 2),
+                    therapistId: therapistId,
+                    nurseId: nurseId,
+                    actor: actor
+                });
+            }
+
+            function populateRoleAssigneeSelects(docId, thId, nuId, preferredDoctorName) {
+                const staffList = RehabStore.getStaffList();
+                const doctors = staffList.filter(function(s) { return RehabStore.getStaffRoleProfile(s).isDoctor; });
+                const therapists = staffList.filter(function(s) { return RehabStore.getStaffRoleProfile(s).isTherapist; });
+                const nurses = staffList.filter(function(s) { return RehabStore.getStaffRoleProfile(s).isNurse; });
+
+                const docEl = document.getElementById(docId);
+                docEl.innerHTML = doctors.map(function(s) {
+                    return `<option value="${s.id}">${RehabStore.escapeHtml(s.name)}</option>`;
+                }).join('');
+                if (preferredDoctorName) {
+                    const matchedDoc = doctors.find(function(s) { return s.name === preferredDoctorName; });
+                    if (matchedDoc) docEl.value = String(matchedDoc.id);
+                }
+
+                document.getElementById(thId).innerHTML = therapists.map(function(s) {
+                    return `<option value="${s.id}">${RehabStore.escapeHtml(s.name)}</option>`;
+                }).join('');
+                document.getElementById(nuId).innerHTML = nurses.map(function(s) {
+                    return `<option value="${s.id}">${RehabStore.escapeHtml(s.name)}</option>`;
+                }).join('');
+            }
+
+            function openPatientAssessModal(patient) {
+                state.assessPatientId = patient.id;
+                state.assessMode = 'reassess';
+                document.getElementById('patientAssessModalTitle').textContent = '发起复评';
+                document.getElementById('paPatientText').value = `${patient.name}（${patient.visitNo} · ${patient.wardName || '-'}）`;
+
+                const selectEl = document.getElementById('paTimepointSelect');
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const hasMiddle = tasks.some(function(t) {
+                    return t.patientId === patient.id && t.timepoint === 'middle';
+                });
+                selectEl.value = hasMiddle ? 'final' : 'middle';
+
+                const preferDoc = (patient.bedDoctor && patient.bedDoctor !== '-')
+                    ? patient.bedDoctor
+                    : (patient.admissionDoctor || patient.attendingDoctor || '');
+                populateRoleAssigneeSelects('paDoctor', 'paTherapist', 'paNurse', preferDoc);
+                document.getElementById('patientAssessModal').classList.add('is-open');
+            }
+
+            document.getElementById('confirmPatientAssessBtn').addEventListener('click', function() {
+                const patient = getManagedList().find(function(p) { return p.id === state.assessPatientId; });
+                if (!patient) return;
+
+                const timepoint = document.getElementById('paTimepointSelect').value;
+
+                RehabStore.createAssessmentTask({
+                    patient: patient,
+                    timepoint: timepoint,
+                    doctorId: Number(document.getElementById('paDoctor').value),
+                    therapistId: Number(document.getElementById('paTherapist').value),
+                    nurseId: Number(document.getElementById('paNurse').value),
+                    actor: actor
+                });
+
+                document.getElementById('patientAssessModal').classList.remove('is-open');
+                render();
+                const tpLabel = RehabStore.TIMEPOINT_LABELS[timepoint] || timepoint;
+                showMessage(`已为患者“${patient.name}”发起${tpLabel}任务`, 'success');
+            });
+
+            function openPatientDelayModal(patient, taskId) {
+                state.delayTaskId = taskId;
+                document.getElementById('patientDelayBrief').textContent =
+                    `患者：${patient.name}（${patient.visitNo} · ${patient.wardName || '-'}）`;
+                document.getElementById('patientDelayDays').value = 3;
+                document.getElementById('patientDelayReason').value = '';
+                document.getElementById('patientDelayModal').classList.add('is-open');
+            }
+
+            document.getElementById('confirmPatientDelayBtn').addEventListener('click', function() {
+                const days = Number(document.getElementById('patientDelayDays').value);
+                const reason = document.getElementById('patientDelayReason').value.trim();
+                if (!days || days < 1 || !reason) {
+                    showMessage('请填写延期天数与延期原因', 'error');
+                    return;
+                }
+                const updated = RehabStore.delayUnlockAssessmentTask({
+                    taskId: state.delayTaskId,
+                    days: days,
+                    reason: reason
+                });
+                if (!updated) return;
+
+                document.getElementById('patientDelayModal').classList.remove('is-open');
+                render();
+                showMessage(`已延期 ${days} 天并解除锁定`, 'success');
+            });
+
+            document.getElementById('confirmIncludeBtn').addEventListener('click', function() {
+                if (!state.includingHisId) return;
+                const included = includeHisPatient(state.includingHisId, {
+                    doctorId: document.getElementById('includeDoctor').value,
+                    therapistId: document.getElementById('includeTherapist').value,
+                    nurseId: document.getElementById('includeNurse').value
+                });
+                if (included) {
+                    state.includingHisId = null;
+                    document.getElementById('includeModal').classList.remove('is-open');
+                }
+            });
+
+            function removeManagedPatient(patient) {
+                if (!confirm(`确定将患者“${patient.name}”从在管康复患者中剔除吗？`)) return;
+
+                const managed = getManagedList().filter(function(p) { return p.id !== patient.id; });
+                RehabStore.write(RehabStore.KEYS.REHAB_PATIENTS, managed);
+
+                const hisList = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []);
+                const hisMatch = hisList.find(function(h) {
+                    return (patient.hisPatientId && h.hisPatientId === patient.hisPatientId) || (patient.visitNo && h.visitNo === patient.visitNo);
+                });
+                if (hisMatch) {
+                    hisMatch.included = false;
+                } else {
+                    hisList.unshift({
+                        hisPatientId: patient.hisPatientId || ('HIS-RET-' + Date.now()),
+                        visitType: patient.visitType,
+                        visitNo: patient.visitNo,
+                        inpatientNo: getInpatientNo(patient),
+                        outpatientNo: getOutpatientNo(patient),
+                        admissionCount: patient.admissionCount !== undefined ? patient.admissionCount : (patient.visitType === '住院' ? 1 : null),
+                        name: patient.name,
+                        gender: patient.gender,
+                        age: patient.age,
+                        phone: patient.phone || '',
+                        idCard: patient.idCard || '',
+                        deptName: patient.deptName || '',
+                        wardName: patient.wardName || '',
+                        bedNo: patient.bedNo || '-',
+                        admissionTime: patient.admissionTime || '',
+                        mainDiagnosis: patient.mainDiagnosis || '',
+                        admissionDoctor: patient.admissionDoctor || patient.attendingDoctor || '',
+                        bedDoctor: patient.bedDoctor || (patient.visitType === '住院' ? (patient.attendingDoctor || '') : '-'),
+                        attendingDoctor: patient.attendingDoctor || '',
+                        insuranceType: patient.insuranceType || '',
+                        totalFee: patient.totalFee !== undefined ? patient.totalFee : 0,
+                        inHospitalStatus: patient.inHospitalStatus || (patient.visitType === '住院' ? '在院' : '门诊就诊'),
+                        included: false
+                    });
+                }
+                RehabStore.write(RehabStore.KEYS.HIS_PATIENTS, hisList);
+
+                const remainingTasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []).filter(function(t) {
+                    return t.patientId !== patient.id;
+                });
+                RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, remainingTasks);
+
+                refreshDropdownOptions();
+                render();
+                showMessage(`已将患者“${patient.name}”剔除`, 'success');
+            }
+
+            // 事件绑定
+            document.getElementById('mainTabs').addEventListener('click', function(e) {
+                const tab = e.target.closest('.tab-item');
+                if (!tab) return;
+                state.activeTab = tab.getAttribute('data-tab');
+                document.querySelectorAll('#mainTabs .tab-item').forEach(function(t) {
+                    t.classList.toggle('active', t === tab);
+                });
+                state.currentPage = 1;
+                render();
+            });
+
+            function applyFilter() {
+                state.name = nameFilter.value;
+                state.inpatientNo = inpatientNoFilter.value;
+                state.outpatientNo = outpatientNoFilter.value;
+                state.visitType = visitTypeFilter.value;
+                state.ward = wardFilterSelect.getValue();
+                state.wardExact = wardFilterSelect.isExact();
+                state.dept = deptFilterSelect.getValue();
+                state.deptExact = deptFilterSelect.isExact();
+                state.overdue = overdueFilter.value;
+                state.currentPage = 1;
+                render();
+            }
+
+            document.getElementById('searchBtn').addEventListener('click', applyFilter);
+            [nameFilter, inpatientNoFilter, outpatientNoFilter].forEach(function(el) {
+                el.addEventListener('keydown', function(e) { if (e.key === 'Enter') applyFilter(); });
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                nameFilter.value = '';
+                inpatientNoFilter.value = '';
+                outpatientNoFilter.value = '';
+                visitTypeFilter.value = '';
+                wardFilterSelect.setValue('');
+                deptFilterSelect.setValue('');
+                overdueFilter.value = '';
+                state.name = state.inpatientNo = state.outpatientNo = state.visitType = '';
+                state.ward = state.dept = state.overdue = '';
+                state.wardExact = state.deptExact = false;
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+                const totalPages = Math.max(1, Math.ceil(getFilteredList().length / state.pageSize));
+                if (action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (pageAttr) state.currentPage = parseInt(pageAttr, 10);
+                render();
+            });
+
+            function handleJump() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredList().length / state.pageSize));
+                let p = parseInt(jumpPageInput.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            }
+            jumpPageInput.addEventListener('change', handleJump);
+            jumpPageInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') handleJump(); });
+
+            tableBody.addEventListener('click', function(e) {
+                if (state.activeTab === 'managed') {
+                    const row = e.target.closest('tr[data-pid]');
+                    if (!row) return;
+                    const pid = row.getAttribute('data-pid');
+                    const patient = getManagedList().find(function(p) { return p.id === pid; });
+                    if (!patient) return;
+
+                    if (e.target.closest('.action-detail')) {
+                        window.location.href = `patient_detail.html?patientId=${encodeURIComponent(pid)}`;
+                    } else if (e.target.closest('.action-initial-flow')) {
+                        window.location.href = `initial_flow.html?patientId=${encodeURIComponent(pid)}&from=patients`;
+                    } else if (e.target.closest('.action-create-reassess')) {
+                        openPatientAssessModal(patient);
+                    } else if (e.target.closest('.action-delay-unlock')) {
+                        const tid = e.target.closest('.action-delay-unlock').getAttribute('data-tid');
+                        openPatientDelayModal(patient, tid);
+                    } else if (e.target.closest('.action-remove')) {
+                        removeManagedPatient(patient);
+                    }
+                } else {
+                    const row = e.target.closest('tr[data-his-id]');
+                    if (!row) return;
+                    if (e.target.closest('.action-include')) {
+                        openIncludeModal(row.getAttribute('data-his-id'));
+                    }
+                }
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

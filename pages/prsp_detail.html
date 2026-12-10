@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 康复计划详情</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .prsp-detail-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .prsp-detail-head .page-title {
+            margin-bottom: 0;
+        }
+
+        .prsp-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .prsp-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px 20px;
+            font-size: 14px;
+        }
+
+        .prsp-summary-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .prsp-summary-label {
+            color: var(--text-secondary);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .prsp-summary-value {
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .prsp-summary-link {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .prsp-summary-link:hover {
+            text-decoration: underline;
+        }
+
+        .prsp-section-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .prsp-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .prsp-section-count {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        .prsp-add-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .prsp-freq-select {
+            width: 100%;
+            height: 32px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background-color: #fff;
+            outline: none;
+        }
+
+        .prsp-freq-select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .prsp-freq-select.is-missing {
+            border-color: #d9534f;
+            background-color: #fffafa;
+        }
+
+        .prsp-freq-select:disabled {
+            background-color: #f7f8fa;
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+
+        .prsp-impl-textarea {
+            width: 100%;
+            min-height: 54px;
+            padding: 6px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text-primary);
+            resize: vertical;
+            outline: none;
+        }
+
+        .prsp-impl-textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        .prsp-impl-textarea:disabled {
+            background-color: #f7f8fa;
+            color: var(--text-secondary);
+        }
+
+        .prsp-disabled-row {
+            opacity: 0.55;
+        }
+
+        .prsp-src-meta {
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .prsp-footer-bar {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #ebeef5;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        #planTable {
+            min-width: 0;
+            width: 100%;
+        }
+
+        #planTable th,
+        #planTable td {
+            padding: 10px 8px;
+        }
+
+        @media (max-width: 1100px) {
+            .prsp-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>康复计划与派单</span>
+                    <a href="prsp_plans.html">PRSP 康复计划</a>
+                    <span>康复计划详情</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="prsp-detail-head">
+                    <h1 class="page-title">康复计划详情</h1>
+                    <div class="prsp-head-actions">
+                        <button type="button" class="ui-btn ui-btn-default" id="viewHistoryBtn">修改记录（<span id="historyCount">0</span>）</button>
+                        <button type="button" class="ui-btn ui-btn-default" id="dispatchBtn">发起派单</button>
+                        <button type="button" class="ui-btn ui-btn-default" id="backListBtn">返回列表</button>
+                    </div>
+                </div>
+
+                <!-- 患者与最新计划摘要 -->
+                <div class="panel-card" style="margin-bottom: 16px;">
+                    <div class="prsp-summary-grid" id="summaryGrid"></div>
+                </div>
+
+                <!-- 最新康复计划明细 -->
+                <div class="panel-card">
+                    <div class="prsp-section-bar">
+                        <div class="prsp-section-title">
+                            <span>最新康复计划</span>
+                            <span class="prsp-section-count" id="activeCountText">有效项目 0 项</span>
+                        </div>
+                        <div class="prsp-add-bar">
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="addManualItemBtn">新增项目</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table" id="planTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 48px;">序号</th>
+                                    <th style="width: 145px;">治疗项目</th>
+                                    <th style="width: 190px;" class="text-left">来源与映射依据</th>
+                                    <th style="width: 126px;"><span class="required-mark">*</span>执行频率</th>
+                                    <th class="text-left">具体实施内容</th>
+                                    <th style="width: 64px;">状态</th>
+                                    <th style="width: 108px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="planItemsBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="prsp-footer-bar">
+                        <button type="button" class="ui-btn ui-btn-default" id="resetDraftBtn">还原未保存内容</button>
+                        <button type="button" class="ui-btn ui-btn-primary" id="savePlanBtn">保存修改</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量选择治疗项目弹窗 -->
+    <div class="proto-modal-overlay" id="itemPickerModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3>选择治疗项目</h3>
+                <button type="button" class="proto-modal-close" data-close="itemPickerModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="picker-filter-bar">
+                    <input type="text" id="pickerKeyword" class="filter-input" style="width: 210px;" placeholder="搜索项目名称或编码">
+                    <select id="pickerCategory" class="filter-select" style="min-width: 140px;"></select>
+                </div>
+                <div class="picker-table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 44px;"><input type="checkbox" id="pickerSelectAll" class="picker-check"></th>
+                                <th style="width: 100px;">项目编码</th>
+                                <th class="text-left">治疗项目</th>
+                                <th style="width: 96px;">类别</th>
+                                <th style="width: 84px;">单次时长</th>
+                                <th style="width: 88px;">默认频率</th>
+                                <th style="width: 88px;" class="text-right">单价(元)</th>
+                                <th style="width: 76px;">状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pickerTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <div class="picker-footer-row">
+                    <span class="picker-footer-info">已勾选 <strong id="pickerSelectedCount">0</strong> 项</span>
+                    <div class="picker-footer-actions">
+                        <button type="button" class="ui-btn ui-btn-default" data-close="itemPickerModal">取消</button>
+                        <button type="button" class="ui-btn ui-btn-primary" id="confirmPickerBtn" disabled>确认添加</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐藏式修改记录弹窗 -->
+    <div class="proto-modal-overlay" id="historyModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3>康复计划修改记录</h3>
+                <button type="button" class="proto-modal-close" data-close="historyModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="historyModalBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="historyModal">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('prsp_plans');
+
+            const actor = RehabStore.getCurrentActor();
+            const params = new URLSearchParams(window.location.search);
+            let targetPlanId = params.get('planId') || '';
+            const targetPatientId = params.get('patientId') || '';
+
+            const state = {
+                planId: '',
+                draftItems: [],
+                missingFreqIdxSet: new Set()
+            };
+
+            function getPlans() {
+                return RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []);
+            }
+
+            function loadPlan() {
+                const plans = getPlans();
+                let plan = null;
+                if (targetPlanId) {
+                    plan = plans.find(function(p) { return p.id === targetPlanId; }) || null;
+                }
+                if (!plan && targetPatientId) {
+                    plan = plans.find(function(p) { return p.patientId === targetPatientId; }) || null;
+                }
+                if (!plan && plans.length > 0) {
+                    plan = plans.find(function(p) { return p.status === 'confirmed'; }) || plans[0];
+                }
+                if (plan) {
+                    state.planId = plan.id;
+                    targetPlanId = plan.id;
+                }
+                return plan;
+            }
+
+            function getPatientById(pid) {
+                return RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []).find(function(p) {
+                    return p.id === pid;
+                }) || null;
+            }
+
+            function getDispatchedItemIdSet(planId) {
+                const set = new Set();
+                RehabStore.read(RehabStore.KEYS.DISPATCH_ORDERS, []).forEach(function(o) {
+                    if (o.prspId === planId && o.prspItemId) {
+                        set.add(o.prspItemId);
+                    }
+                });
+                return set;
+            }
+
+            function buildFrequencyOptionsHtml(selectedVal) {
+                const opts = ['<option value="">请选择频率</option>'].concat(
+                    (RehabStore.FREQUENCY_OPTIONS || []).map(function(f) {
+                        const sel = f === selectedVal ? ' selected' : '';
+                        return `<option value="${RehabStore.escapeHtml(f)}"${sel}>${RehabStore.escapeHtml(f)}</option>`;
+                    })
+                );
+                if (selectedVal && (RehabStore.FREQUENCY_OPTIONS || []).indexOf(selectedVal) === -1) {
+                    opts.push(`<option value="${RehabStore.escapeHtml(selectedVal)}" selected>${RehabStore.escapeHtml(selectedVal)}</option>`);
+                }
+                return opts.join('');
+            }
+
+            function renderSummary(plan, patient) {
+                const wardBed = patient
+                    ? ((patient.bedNo && patient.bedNo !== '-') ? `${patient.wardName || '-'} / ${patient.bedNo}` : (patient.wardName || '-'))
+                    : '-';
+                const patientCell = patient
+                    ? `<a class="prsp-summary-link" href="patient_detail.html?patientId=${encodeURIComponent(patient.id)}">${RehabStore.escapeHtml(patient.name)}</a>`
+                    : '-';
+
+                document.getElementById('summaryGrid').innerHTML = `
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">患者姓名：</span>
+                        <span class="prsp-summary-value">${patientCell}</span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">住院/门诊号：</span>
+                        <span class="prsp-summary-value">${RehabStore.escapeHtml(patient ? (patient.visitNo || '-') : '-')}</span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">入院病区/床号：</span>
+                        <span class="prsp-summary-value">${RehabStore.escapeHtml(wardBed)}</span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">入院主诊断：</span>
+                        <span class="prsp-summary-value" title="${RehabStore.escapeHtml(patient ? (patient.mainDiagnosis || patient.diagnosis || '') : '')}">${RehabStore.escapeHtml(patient ? (patient.mainDiagnosis || patient.diagnosis || '-') : '-')}</span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">最新评估时点：</span>
+                        <span class="prsp-summary-value">${RehabStore.escapeHtml(RehabStore.TIMEPOINT_LABELS[plan.timepoint] || plan.timepoint || '-')}</span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">计划状态：</span>
+                        <span class="prsp-summary-value"><span class="plain-tag is-primary">已生成</span></span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">最近更新人：</span>
+                        <span class="prsp-summary-value">${RehabStore.escapeHtml(plan.updatedBy || '-')}</span>
+                    </div>
+                    <div class="prsp-summary-item">
+                        <span class="prsp-summary-label">最近更新时间：</span>
+                        <span class="prsp-summary-value">${RehabStore.escapeHtml(plan.updatedAt || '-')}</span>
+                    </div>
+                `;
+            }
+
+            function renderItemsTable() {
+                const tbody = document.getElementById('planItemsBody');
+                const activeCount = state.draftItems.filter(function(i) { return i.status !== 'disabled'; }).length;
+                document.getElementById('activeCountText').textContent = `有效项目 ${activeCount} 项`;
+
+                if (state.draftItems.length === 0) {
+                    tbody.innerHTML = '<tr class="empty-row"><td colspan="7">当前康复计划暂无治疗项目，可点击右上角新增项目</td></tr>';
+                    return;
+                }
+
+                const dispatchedSet = getDispatchedItemIdSet(state.planId);
+                tbody.innerHTML = state.draftItems.map(function(item, idx) {
+                    const isDisabled = item.status === 'disabled';
+                    const isMissing = !isDisabled && state.missingFreqIdxSet.has(idx);
+                    const hasDispatch = dispatchedSet.has(item.id);
+                    const sourceTitle = item.sourceType === 'manual' ? '人工新增' : '自动匹配';
+                    const sourceMeta = item.sourceType === 'manual'
+                        ? '手动新增康复项目'
+                        : (item.sources || []).map(function(s) {
+                            return `${s.code} ${s.name || ''}(${s.score}分)`;
+                        }).join('、');
+
+                    return `
+                        <tr class="${isDisabled ? 'prsp-disabled-row' : ''}" data-idx="${idx}">
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(item.treatmentItemName)}</td>
+                            <td class="text-left wrap-cell">
+                                <span class="plain-tag">${sourceTitle}</span>
+                                <div class="prsp-src-meta">${RehabStore.escapeHtml(sourceMeta || '-')}</div>
+                            </td>
+                            <td>
+                                <select class="prsp-freq-select${isMissing ? ' is-missing' : ''}" data-freq-idx="${idx}" ${isDisabled ? 'disabled' : ''}>
+                                    ${buildFrequencyOptionsHtml(item.frequency || '')}
+                                </select>
+                            </td>
+                            <td class="text-left wrap-cell">
+                                <textarea class="prsp-impl-textarea" data-impl-idx="${idx}" placeholder="请填写具体实施内容" ${isDisabled ? 'disabled' : ''}>${RehabStore.escapeHtml(item.implementation || '')}</textarea>
+                            </td>
+                            <td>${isDisabled ? '已停用' : '启用'}</td>
+                            <td>
+                                <div class="row-actions">
+                                    <button type="button" class="row-btn action-toggle-item">${isDisabled ? '恢复' : '停用'}</button>
+                                    ${hasDispatch ? '' : '<button type="button" class="row-btn is-danger action-delete-item">删除</button>'}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            function renderPage(reloadDraft) {
+                const plan = loadPlan();
+                if (!plan) {
+                    document.getElementById('summaryGrid').innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary);">未找到对应的康复计划记录</div>';
+                    document.getElementById('planItemsBody').innerHTML = '<tr class="empty-row"><td colspan="7">暂无数据</td></tr>';
+                    document.getElementById('viewHistoryBtn').disabled = true;
+                    document.getElementById('dispatchBtn').disabled = true;
+                    document.getElementById('savePlanBtn').disabled = true;
+                    return;
+                }
+
+                // 未确认生成的计划统一收口到初评建档向导页
+                if (plan.status !== 'confirmed') {
+                    window.location.replace(`initial_flow.html?planId=${encodeURIComponent(plan.id)}&from=plans`);
+                    return;
+                }
+
+                if (reloadDraft !== false) {
+                    state.draftItems = JSON.parse(JSON.stringify(plan.items || []));
+                    state.missingFreqIdxSet.clear();
+                }
+
+                document.getElementById('historyCount').textContent = (plan.history || []).length;
+                renderSummary(plan, getPatientById(plan.patientId));
+                renderItemsTable();
+            }
+
+            function buildPlanDiffSummary(oldItems, newItems) {
+                const oldMap = {};
+                const newMap = {};
+                (oldItems || []).forEach(function(i) { oldMap[i.treatmentItemId] = i; });
+                (newItems || []).forEach(function(i) { newMap[i.treatmentItemId] = i; });
+                const changes = [];
+
+                (oldItems || []).forEach(function(prev) {
+                    if (!newMap[prev.treatmentItemId]) {
+                        changes.push(`删除【${prev.treatmentItemName}】`);
+                    }
+                });
+
+                (newItems || []).forEach(function(item) {
+                    const prev = oldMap[item.treatmentItemId];
+                    if (!prev) {
+                        changes.push(`新增【${item.treatmentItemName}】（${item.frequency || '未设频率'}）`);
+                        return;
+                    }
+                    if ((prev.status || 'active') !== (item.status || 'active')) {
+                        changes.push(`${item.status === 'disabled' ? '停用' : '恢复'}【${item.treatmentItemName}】`);
+                    }
+                    if ((prev.frequency || '') !== (item.frequency || '')) {
+                        changes.push(`调整【${item.treatmentItemName}】执行频率：${prev.frequency || '未设置'} → ${item.frequency || '未设置'}`);
+                    }
+                    if ((prev.implementation || '').trim() !== (item.implementation || '').trim()) {
+                        changes.push(`修改【${item.treatmentItemName}】实施内容`);
+                    }
+                });
+
+                return changes.length > 0 ? changes.join('；') + '。' : '保存确认当前康复计划。';
+            }
+
+            document.getElementById('planItemsBody').addEventListener('change', function(e) {
+                const sel = e.target.closest('[data-freq-idx]');
+                if (!sel) return;
+                const idx = Number(sel.getAttribute('data-freq-idx'));
+                if (state.draftItems[idx]) {
+                    state.draftItems[idx].frequency = sel.value;
+                    if (sel.value) {
+                        state.missingFreqIdxSet.delete(idx);
+                        sel.classList.remove('is-missing');
+                    }
+                }
+            });
+
+            document.getElementById('planItemsBody').addEventListener('input', function(e) {
+                const ta = e.target.closest('[data-impl-idx]');
+                if (!ta) return;
+                const idx = Number(ta.getAttribute('data-impl-idx'));
+                if (state.draftItems[idx]) {
+                    state.draftItems[idx].implementation = ta.value;
+                }
+            });
+
+            document.getElementById('planItemsBody').addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-idx]');
+                if (!row) return;
+                const idx = Number(row.getAttribute('data-idx'));
+                if (!state.draftItems[idx]) return;
+
+                if (e.target.closest('.action-delete-item')) {
+                    const name = state.draftItems[idx].treatmentItemName;
+                    state.draftItems.splice(idx, 1);
+                    state.missingFreqIdxSet.clear();
+                    renderItemsTable();
+                    showMessage(`已删除【${name}】`, 'info');
+                    return;
+                }
+
+                if (e.target.closest('.action-toggle-item')) {
+                    state.draftItems[idx].status = state.draftItems[idx].status === 'disabled' ? 'active' : 'disabled';
+                    state.missingFreqIdxSet.delete(idx);
+                    renderItemsTable();
+                }
+            });
+
+            const pickerSelectedIds = new Set();
+
+            function getActiveTreatments() {
+                return RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []).filter(function(t) {
+                    return t.status !== 'disabled';
+                });
+            }
+
+            function getExistingTreatmentIdSet() {
+                return new Set(state.draftItems.map(function(i) { return i.treatmentItemId; }));
+            }
+
+            function updatePickerFooter() {
+                const count = pickerSelectedIds.size;
+                document.getElementById('pickerSelectedCount').textContent = count;
+                const btn = document.getElementById('confirmPickerBtn');
+                btn.disabled = count === 0;
+                btn.textContent = count > 0 ? `确认添加（${count}）` : '确认添加';
+            }
+
+            function renderPickerTable() {
+                const kw = document.getElementById('pickerKeyword').value.trim().toLowerCase();
+                const cat = document.getElementById('pickerCategory').value;
+                const existingSet = getExistingTreatmentIdSet();
+                const list = getActiveTreatments().filter(function(t) {
+                    const matchKw = !kw || (t.name || '').toLowerCase().includes(kw) || (t.code || '').toLowerCase().includes(kw);
+                    const matchCat = !cat || t.category === cat;
+                    return matchKw && matchCat;
+                });
+
+                const tbody = document.getElementById('pickerTableBody');
+                if (list.length === 0) {
+                    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">暂无匹配的治疗项目</td></tr>';
+                } else {
+                    tbody.innerHTML = list.map(function(t) {
+                        const alreadyAdded = existingSet.has(t.id);
+                        const checked = !alreadyAdded && pickerSelectedIds.has(t.id);
+                        return `
+                            <tr class="${alreadyAdded ? 'picker-row-disabled' : 'picker-row-selectable'}" data-picker-tid="${t.id}">
+                                <td><input type="checkbox" class="picker-check picker-item-check" data-tid="${t.id}" ${alreadyAdded ? 'disabled' : (checked ? 'checked' : '')}></td>
+                                <td>${RehabStore.escapeHtml(t.code || '-')}</td>
+                                <td class="text-left">${RehabStore.escapeHtml(t.name)}</td>
+                                <td>${RehabStore.escapeHtml(t.category || '-')}</td>
+                                <td>${t.duration ? (t.duration + '分钟') : '-'}</td>
+                                <td>${RehabStore.escapeHtml(t.defaultFrequency || '每日1次')}</td>
+                                <td class="text-right">${RehabStore.escapeHtml(RehabStore.formatCurrency(t.price))}</td>
+                                <td><span class="plain-tag${alreadyAdded ? '' : ' is-primary'}">${alreadyAdded ? '已添加' : '可添加'}</span></td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                const selectable = list.filter(function(t) { return !existingSet.has(t.id); });
+                const allSelEl = document.getElementById('pickerSelectAll');
+                allSelEl.disabled = selectable.length === 0;
+                allSelEl.checked = selectable.length > 0 && selectable.every(function(t) { return pickerSelectedIds.has(t.id); });
+                updatePickerFooter();
+            }
+
+            document.getElementById('addManualItemBtn').addEventListener('click', function() {
+                pickerSelectedIds.clear();
+                document.getElementById('pickerKeyword').value = '';
+                const cats = Array.from(new Set(getActiveTreatments().map(function(t) { return t.category; }).filter(Boolean)));
+                document.getElementById('pickerCategory').innerHTML = '<option value="">全部类别</option>' + cats.map(function(c) {
+                    return `<option value="${RehabStore.escapeHtml(c)}">${RehabStore.escapeHtml(c)}</option>`;
+                }).join('');
+                renderPickerTable();
+                document.getElementById('itemPickerModal').classList.add('is-open');
+            });
+
+            document.getElementById('pickerKeyword').addEventListener('input', renderPickerTable);
+            document.getElementById('pickerCategory').addEventListener('change', renderPickerTable);
+
+            document.getElementById('pickerSelectAll').addEventListener('change', function() {
+                const checked = this.checked;
+                document.querySelectorAll('#pickerTableBody .picker-item-check:not(:disabled)').forEach(function(cb) {
+                    const tid = cb.getAttribute('data-tid');
+                    cb.checked = checked;
+                    if (checked) pickerSelectedIds.add(tid);
+                    else pickerSelectedIds.delete(tid);
+                });
+                updatePickerFooter();
+            });
+
+            document.getElementById('pickerTableBody').addEventListener('click', function(e) {
+                const row = e.target.closest('tr[data-picker-tid]');
+                if (!row || row.classList.contains('picker-row-disabled')) return;
+                const cb = row.querySelector('.picker-item-check');
+                if (!cb || cb.disabled) return;
+                if (e.target !== cb) {
+                    cb.checked = !cb.checked;
+                }
+                const tid = cb.getAttribute('data-tid');
+                if (cb.checked) pickerSelectedIds.add(tid);
+                else pickerSelectedIds.delete(tid);
+
+                const allCbs = Array.from(document.querySelectorAll('#pickerTableBody .picker-item-check:not(:disabled)'));
+                document.getElementById('pickerSelectAll').checked = allCbs.length > 0 && allCbs.every(function(x) { return x.checked; });
+                updatePickerFooter();
+            });
+
+            document.getElementById('confirmPickerBtn').addEventListener('click', function() {
+                if (pickerSelectedIds.size === 0) return;
+                const treatments = getActiveTreatments();
+                const existingSet = getExistingTreatmentIdSet();
+                let addedCount = 0;
+                const now = Date.now();
+                treatments.forEach(function(t, idx) {
+                    if (pickerSelectedIds.has(t.id) && !existingSet.has(t.id)) {
+                        state.draftItems.push({
+                            id: 'PI' + now + '_' + idx,
+                            treatmentItemId: t.id,
+                            treatmentItemName: t.name,
+                            sourceType: 'manual',
+                            status: 'active',
+                            frequency: t.defaultFrequency || '每日1次',
+                            sources: [],
+                            implementation: ''
+                        });
+                        addedCount += 1;
+                    }
+                });
+                document.getElementById('itemPickerModal').classList.remove('is-open');
+                renderItemsTable();
+                if (addedCount > 0) {
+                    showMessage(`已批量新增 ${addedCount} 项治疗项目（已自动带出默认频率）`, 'success');
+                }
+            });
+
+            document.getElementById('resetDraftBtn').addEventListener('click', function() {
+                renderPage(true);
+                showMessage('已还原为上次保存的内容', 'info');
+            });
+
+            document.getElementById('savePlanBtn').addEventListener('click', function() {
+                const plans = getPlans();
+                const idx = plans.findIndex(function(p) { return p.id === state.planId; });
+                if (idx === -1) return;
+
+                const activeItems = state.draftItems.filter(function(i) { return i.status !== 'disabled'; });
+                if (activeItems.length === 0) {
+                    showMessage('请至少保留 1 项启用状态的治疗项目', 'error');
+                    return;
+                }
+
+                state.missingFreqIdxSet.clear();
+                let firstMissingName = '';
+                state.draftItems.forEach(function(item, i) {
+                    if (item.status !== 'disabled' && !item.frequency) {
+                        state.missingFreqIdxSet.add(i);
+                        if (!firstMissingName) firstMissingName = item.treatmentItemName;
+                    }
+                });
+                if (state.missingFreqIdxSet.size > 0) {
+                    renderItemsTable();
+                    showMessage(`请为【${firstMissingName}】指定执行频率`, 'error');
+                    return;
+                }
+
+                const plan = plans[idx];
+                const nowStr = RehabStore.formatNow();
+                const summary = buildPlanDiffSummary(plan.items || [], state.draftItems);
+
+                plan.items = JSON.parse(JSON.stringify(state.draftItems));
+                plan.updatedBy = actor.name;
+                plan.updatedAt = nowStr;
+                plan.history = plan.history || [];
+                plan.history.unshift({
+                    id: 'HIS_' + Date.now(),
+                    action: '修改计划',
+                    updatedBy: actor.name,
+                    updatedAt: nowStr,
+                    summary: summary
+                });
+                delete plan.version;
+
+                RehabStore.write(RehabStore.KEYS.PRSP_PLANS, plans);
+                renderPage(true);
+                showMessage('康复计划修改已保存', 'success');
+            });
+
+            document.getElementById('viewHistoryBtn').addEventListener('click', function() {
+                const plan = loadPlan();
+                const hist = (plan && plan.history) || [];
+                const body = document.getElementById('historyModalBody');
+                if (hist.length === 0) {
+                    body.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:24px;">暂无修改记录</div>';
+                } else {
+                    body.innerHTML = `
+                        <table class="data-table" style="min-width: 620px;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 156px;">修改时间</th>
+                                    <th style="width: 96px;">操作类型</th>
+                                    <th style="width: 96px;">操作人</th>
+                                    <th class="text-left">变更内容</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${hist.map(function(h) {
+                                    return `
+                                        <tr>
+                                            <td>${RehabStore.escapeHtml(h.updatedAt || '-')}</td>
+                                            <td><span class="plain-tag">${RehabStore.escapeHtml(h.action || '修改计划')}</span></td>
+                                            <td>${RehabStore.escapeHtml(h.updatedBy || '-')}</td>
+                                            <td class="text-left wrap-cell">${RehabStore.escapeHtml(h.summary || '-')}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+                document.getElementById('historyModal').classList.add('is-open');
+            });
+
+            document.getElementById('dispatchBtn').addEventListener('click', function() {
+                if (!state.planId) return;
+                window.location.href = `schedule.html?planId=${encodeURIComponent(state.planId)}`;
+            });
+
+            document.getElementById('backListBtn').addEventListener('click', function() {
+                window.location.href = 'prsp_plans.html';
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-close');
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('is-open');
+                });
+            });
+
+            renderPage(true);
+
+            if (params.get('generated') === '1') {
+                showMessage('康复计划已确认生成', 'success');
+            }
+        });
+    </script>
+</body>
+</html>

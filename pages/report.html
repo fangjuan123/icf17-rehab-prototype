@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 统计报表</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .kpi-box {
+            background-color: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 14px 18px;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sub-mode-bar {
+            display: inline-flex;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .sub-mode-btn {
+            height: 32px;
+            padding: 0 14px;
+            border: none;
+            background-color: #fff;
+            color: var(--text-regular);
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .sub-mode-btn.active {
+            background-color: var(--primary-color);
+            color: #fff;
+        }
+
+        @media screen and (max-width: 900px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>统计报表</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="page-header-row">
+                    <h1 class="page-title">统计报表</h1>
+                    <button type="button" class="ui-btn ui-btn-default" id="exportPreviewBtn">导出 / 打印预览</button>
+                </div>
+
+                <div class="tab-bar" id="reportTabs">
+                    <div class="tab-item active" data-tab="workload">工作量统计</div>
+                    <div class="tab-item" data-tab="billing">计费统计</div>
+                    <div class="tab-item" data-tab="patient_tasks">患者任务统计</div>
+                    <div class="tab-item" data-tab="icf_analysis">ICF-17 疗效与改善率</div>
+                </div>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="filter-fields" id="filterFields"></div>
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 汇总指标卡 -->
+                <div class="kpi-grid" id="kpiGrid"></div>
+
+                <!-- 报表数据区 -->
+                <div class="panel-card list-card">
+                    <div class="table-toolbar" id="icfModeToolbar" style="display:none;">
+                        <div class="table-toolbar-left">
+                            <div class="sub-mode-bar" id="icfSubModeBar">
+                                <button type="button" class="sub-mode-btn active" data-mode="longitudinal">纵向对比（同患者多次评估）</button>
+                                <button type="button" class="sub-mode-btn" data-mode="horizontal">横向汇总（多患者同期对比）</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 报表导出/打印预览弹窗 -->
+    <div class="proto-modal-overlay" id="exportModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3 id="exportModalTitle">报表导出 / 打印预览</h3>
+                <button type="button" class="proto-modal-close" data-close="exportModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="exportModalBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="exportModal">关闭</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="mockExportBtn">导出 Excel / PDF（原型示意）</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('report');
+
+            const state = {
+                activeTab: 'workload',
+                icfMode: 'longitudinal',
+                dept: '',
+                kw: '',
+                billingGroupBy: 'item',
+                selectedPatientId: '',
+                selectedTimepoint: 'initial'
+            };
+
+            const filterFields = document.getElementById('filterFields');
+            const kpiGrid = document.getElementById('kpiGrid');
+            const icfModeToolbar = document.getElementById('icfModeToolbar');
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+
+            function renderFilters() {
+                if (state.activeTab === 'workload') {
+                    filterFields.innerHTML = `
+                        <div class="filter-item">
+                            <label class="filter-label" for="fKw">人员姓名</label>
+                            <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="请输入姓名">
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="fDept">部门</label>
+                            <select id="fDept" class="filter-select">
+                                <option value="">全部部门</option>
+                                <option value="康复部"${state.dept === '康复部' ? ' selected' : ''}>康复部</option>
+                                <option value="护理部"${state.dept === '护理部' ? ' selected' : ''}>护理部</option>
+                            </select>
+                        </div>
+                    `;
+                } else if (state.activeTab === 'billing') {
+                    filterFields.innerHTML = `
+                        <div class="filter-item">
+                            <label class="filter-label" for="fGroupBy">汇总维度</label>
+                            <select id="fGroupBy" class="filter-select">
+                                <option value="item"${state.billingGroupBy === 'item' ? ' selected' : ''}>按治疗项目汇总</option>
+                                <option value="patient"${state.billingGroupBy === 'patient' ? ' selected' : ''}>按患者汇总</option>
+                                <option value="therapist"${state.billingGroupBy === 'therapist' ? ' selected' : ''}>按执行治疗师汇总</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label class="filter-label" for="fKw">关键词</label>
+                            <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="名称过滤">
+                        </div>
+                    `;
+                } else if (state.activeTab === 'patient_tasks') {
+                    filterFields.innerHTML = `
+                        <div class="filter-item">
+                            <label class="filter-label" for="fKw">患者姓名/单号</label>
+                            <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="请输入姓名或单号">
+                        </div>
+                    `;
+                } else {
+                    const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                    if (!state.selectedPatientId && patients.length > 0) {
+                        state.selectedPatientId = patients[0].id;
+                    }
+                    if (state.icfMode === 'longitudinal') {
+                        filterFields.innerHTML = `
+                            <div class="filter-item">
+                                <label class="filter-label" for="fPatient">选择患者</label>
+                                <select id="fPatient" class="filter-select" style="min-width: 220px;">
+                                    ${patients.map(function(p) {
+                                        const sel = p.id === state.selectedPatientId ? ' selected' : '';
+                                        return `<option value="${p.id}"${sel}>${RehabStore.escapeHtml(p.name)}（${RehabStore.escapeHtml(p.visitNo)}）</option>`;
+                                    }).join('')}
+                                </select>
+                            </div>
+                        `;
+                    } else {
+                        filterFields.innerHTML = `
+                            <div class="filter-item">
+                                <label class="filter-label" for="fTp">评估时点</label>
+                                <select id="fTp" class="filter-select">
+                                    <option value="initial"${state.selectedTimepoint === 'initial' ? ' selected' : ''}>初评</option>
+                                    <option value="middle"${state.selectedTimepoint === 'middle' ? ' selected' : ''}>中评</option>
+                                    <option value="final"${state.selectedTimepoint === 'final' ? ' selected' : ''}>末评</option>
+                                </select>
+                            </div>
+                        `;
+                    }
+                }
+            }
+
+            function renderWorkload() {
+                icfModeToolbar.style.display = 'none';
+                const staffList = RehabStore.getStaffList().filter(function(s) {
+                    const prof = RehabStore.getStaffRoleProfile(s);
+                    return !prof.isAdmin;
+                });
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const records = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []);
+                const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).filter(function(b) { return b.status !== 'voided'; });
+
+                const kw = state.kw.trim().toLowerCase();
+                const rows = staffList.filter(function(s) {
+                    const mKw = !kw || s.name.toLowerCase().includes(kw);
+                    const mDept = !state.dept || s.department === state.dept;
+                    return mKw && mDept;
+                }).map(function(s) {
+                    const prof = RehabStore.getStaffRoleProfile(s);
+                    const assessCount = tasks.filter(function(t) {
+                        return t.status === 'submitted' && (
+                            Number(t.assignees.doctor) === Number(s.id) ||
+                            Number(t.assignees.therapist) === Number(s.id) ||
+                            Number(t.assignees.nurse) === Number(s.id)
+                        );
+                    }).length;
+                    const myRecs = records.filter(function(r) { return Number(r.therapistId) === Number(s.id); });
+                    const totalMin = myRecs.reduce(function(sum, r) { return sum + (Number(r.durationMin) || 0); }, 0);
+                    const myAmount = bills.filter(function(b) { return Number(b.therapistId) === Number(s.id); })
+                        .reduce(function(sum, b) { return sum + (Number(b.amount) || 0); }, 0);
+
+                    return {
+                        name: s.name,
+                        roleName: prof.primaryRole.name,
+                        department: s.department,
+                        assessCount: assessCount,
+                        execCount: myRecs.length,
+                        totalMin: totalMin,
+                        amount: myAmount
+                    };
+                });
+
+                const sumExec = rows.reduce(function(a, b) { return a + b.execCount; }, 0);
+                const sumMin = rows.reduce(function(a, b) { return a + b.totalMin; }, 0);
+                const sumAmt = rows.reduce(function(a, b) { return a + b.amount; }, 0);
+                const sumAssess = tasks.filter(function(t) { return t.status === 'submitted'; }).length;
+
+                kpiGrid.innerHTML = `
+                    <div class="kpi-box"><div class="kpi-label">已完成评估单</div><div class="kpi-value">${sumAssess} 份</div></div>
+                    <div class="kpi-box"><div class="kpi-label">累计执行治疗人次</div><div class="kpi-value">${sumExec} 次</div></div>
+                    <div class="kpi-box"><div class="kpi-label">累计治疗总时长</div><div class="kpi-value">${sumMin} 分钟</div></div>
+                    <div class="kpi-box"><div class="kpi-label">累计有效内部产值</div><div class="kpi-value">¥${sumAmt.toFixed(2)}</div></div>
+                `;
+
+                tableHead.innerHTML = `
+                    <tr>
+                        <th style="width: 60px;">序号</th>
+                        <th>员工姓名</th>
+                        <th>岗位角色</th>
+                        <th>部门</th>
+                        <th>完成评估次数</th>
+                        <th>执行治疗人次</th>
+                        <th>累计治疗时长(分)</th>
+                        <th>对应有效计费(元)</th>
+                    </tr>
+                `;
+
+                tableBody.innerHTML = rows.length === 0
+                    ? '<tr class="empty-row"><td colspan="8">暂无统计数据</td></tr>'
+                    : rows.map(function(r, idx) {
+                        return `<tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(r.name)}</td>
+                            <td><span class="plain-tag">${RehabStore.escapeHtml(r.roleName)}</span></td>
+                            <td>${RehabStore.escapeHtml(r.department)}</td>
+                            <td>${r.assessCount}</td>
+                            <td>${r.execCount}</td>
+                            <td>${r.totalMin}</td>
+                            <td>¥${r.amount.toFixed(2)}</td>
+                        </tr>`;
+                    }).join('');
+            }
+
+            function renderBilling() {
+                icfModeToolbar.style.display = 'none';
+                const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []);
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                const pMap = {};
+                patients.forEach(function(p) { pMap[p.id] = p; });
+
+                const groupMap = {};
+                bills.forEach(function(b) {
+                    let key, label, sub;
+                    if (state.billingGroupBy === 'patient') {
+                        const pat = pMap[b.patientId] || {};
+                        key = b.patientId;
+                        label = pat.name || b.patientId;
+                        sub = pat.insuranceType || '-';
+                    } else if (state.billingGroupBy === 'therapist') {
+                        key = String(b.therapistId);
+                        label = b.therapistName;
+                        sub = '执行治疗师';
+                    } else {
+                        key = b.treatmentItemId;
+                        label = b.treatmentItemName;
+                        sub = b.hisItemCode || '-';
+                    }
+                    if (!groupMap[key]) {
+                        groupMap[key] = { label: label, sub: sub, count: 0, gross: 0, voided: 0, net: 0 };
+                    }
+                    groupMap[key].count += Number(b.quantity) || 1;
+                    groupMap[key].gross += Number(b.amount) || 0;
+                    if (b.status === 'voided') {
+                        groupMap[key].voided += Number(b.amount) || 0;
+                    } else {
+                        groupMap[key].net += Number(b.amount) || 0;
+                    }
+                });
+
+                const kw = state.kw.trim().toLowerCase();
+                const rows = Object.values(groupMap).filter(function(r) {
+                    return !kw || r.label.toLowerCase().includes(kw);
+                });
+
+                const totCount = rows.reduce(function(s, r) { return s + r.count; }, 0);
+                const totGross = rows.reduce(function(s, r) { return s + r.gross; }, 0);
+                const totVoid = rows.reduce(function(s, r) { return s + r.voided; }, 0);
+                const totNet = rows.reduce(function(s, r) { return s + r.net; }, 0);
+
+                kpiGrid.innerHTML = `
+                    <div class="kpi-box"><div class="kpi-label">总计费次数量</div><div class="kpi-value">${totCount} 次</div></div>
+                    <div class="kpi-box"><div class="kpi-label">应收计费总额</div><div class="kpi-value">¥${totGross.toFixed(2)}</div></div>
+                    <div class="kpi-box"><div class="kpi-label">作废冲销金额</div><div class="kpi-value">¥${totVoid.toFixed(2)}</div></div>
+                    <div class="kpi-box"><div class="kpi-label">净有效计费额</div><div class="kpi-value">¥${totNet.toFixed(2)}</div></div>
+                `;
+
+                const dimName = state.billingGroupBy === 'patient' ? '患者姓名' : (state.billingGroupBy === 'therapist' ? '执行治疗师' : '治疗项目');
+                const subName = state.billingGroupBy === 'patient' ? '费别' : (state.billingGroupBy === 'therapist' ? '角色' : 'HIS编码');
+                tableHead.innerHTML = `
+                    <tr>
+                        <th style="width: 60px;">序号</th>
+                        <th>${dimName}</th>
+                        <th>${subName}</th>
+                        <th>计费数量</th>
+                        <th>应收总额(元)</th>
+                        <th>冲销金额(元)</th>
+                        <th>净计费金额(元)</th>
+                        <th>HIS对账状态</th>
+                    </tr>
+                `;
+
+                tableBody.innerHTML = rows.length === 0
+                    ? '<tr class="empty-row"><td colspan="8">暂无计费数据</td></tr>'
+                    : rows.map(function(r, idx) {
+                        return `<tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(r.label)}</td>
+                            <td>${RehabStore.escapeHtml(r.sub)}</td>
+                            <td>${r.count}</td>
+                            <td>¥${r.gross.toFixed(2)}</td>
+                            <td>¥${r.voided.toFixed(2)}</td>
+                            <td><strong>¥${r.net.toFixed(2)}</strong></td>
+                            <td><span class="plain-tag">一期本地核算</span></td>
+                        </tr>`;
+                    }).join('');
+            }
+
+            function renderPatientTasks() {
+                icfModeToolbar.style.display = 'none';
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                const assessTasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const rehabTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+
+                const kw = state.kw.trim().toLowerCase();
+                const rows = patients.filter(function(p) {
+                    return !kw || p.name.toLowerCase().includes(kw) || p.visitNo.toLowerCase().includes(kw);
+                }).map(function(p) {
+                    const pAssess = assessTasks.filter(function(a) { return a.patientId === p.id && a.status === 'submitted'; });
+                    const assessSummary = pAssess.length > 0
+                        ? pAssess.map(function(a) { return RehabStore.TIMEPOINT_LABELS[a.timepoint]; }).join(' / ')
+                        : '未完成';
+                    const pTasks = rehabTasks.filter(function(t) { return t.patientId === p.id; });
+                    const done = pTasks.filter(function(t) { return t.status === 'completed'; }).length;
+                    const cancelled = pTasks.filter(function(t) { return t.status === 'cancelled'; }).length;
+                    const pending = pTasks.length - done - cancelled;
+                    const rate = pTasks.length > 0 ? ((done / pTasks.length) * 100).toFixed(2) + '%' : '-';
+
+                    return {
+                        name: p.name, visitType: p.visitType, visitNo: p.visitNo, wardName: p.wardName,
+                        assessSummary: assessSummary, total: pTasks.length, done: done, pending: pending, cancelled: cancelled, rate: rate
+                    };
+                });
+
+                const sumTotal = rows.reduce(function(s, r) { return s + r.total; }, 0);
+                const sumDone = rows.reduce(function(s, r) { return s + r.done; }, 0);
+                const sumPending = rows.reduce(function(s, r) { return s + r.pending; }, 0);
+                const overallRate = sumTotal > 0 ? ((sumDone / sumTotal) * 100).toFixed(2) + '%' : '-';
+
+                kpiGrid.innerHTML = `
+                    <div class="kpi-box"><div class="kpi-label">在管患者数</div><div class="kpi-value">${rows.length} 人</div></div>
+                    <div class="kpi-box"><div class="kpi-label">计划总任务数</div><div class="kpi-value">${sumTotal} 次</div></div>
+                    <div class="kpi-box"><div class="kpi-label">已完成 / 待执行</div><div class="kpi-value">${sumDone} / ${sumPending}</div></div>
+                    <div class="kpi-box"><div class="kpi-label">整体任务完成率</div><div class="kpi-value">${overallRate}</div></div>
+                `;
+
+                tableHead.innerHTML = `
+                    <tr>
+                        <th style="width: 60px;">序号</th>
+                        <th>患者姓名</th>
+                        <th>就诊类型</th>
+                        <th>住院/门诊号</th>
+                        <th>病区</th>
+                        <th>已完成评估</th>
+                        <th>总任务数</th>
+                        <th>已完成</th>
+                        <th>待执行</th>
+                        <th>已取消</th>
+                        <th>任务完成率</th>
+                    </tr>
+                `;
+
+                tableBody.innerHTML = rows.length === 0
+                    ? '<tr class="empty-row"><td colspan="11">暂无患者数据</td></tr>'
+                    : rows.map(function(r, idx) {
+                        return `<tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(r.name)}</td>
+                            <td><span class="plain-tag">${RehabStore.escapeHtml(r.visitType)}</span></td>
+                            <td>${RehabStore.escapeHtml(r.visitNo)}</td>
+                            <td>${RehabStore.escapeHtml(r.wardName)}</td>
+                            <td>${RehabStore.escapeHtml(r.assessSummary)}</td>
+                            <td>${r.total}</td>
+                            <td>${r.done}</td>
+                            <td>${r.pending}</td>
+                            <td>${r.cancelled}</td>
+                            <td><strong>${r.rate}</strong></td>
+                        </tr>`;
+                    }).join('');
+            }
+
+            function renderIcfAnalysis() {
+                icfModeToolbar.style.display = 'flex';
+                const icfItems = RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []);
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                const assessments = RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []).filter(function(a) {
+                    return a.status === 'submitted';
+                });
+
+                if (state.icfMode === 'longitudinal') {
+                    const pat = patients.find(function(p) { return p.id === state.selectedPatientId; }) || patients[0];
+                    const patAssess = assessments.filter(function(a) { return pat && a.patientId === pat.id; });
+                    const byTp = {};
+                    patAssess.forEach(function(a) { byTp[a.timepoint] = a; });
+
+                    const t1 = byTp.initial ? byTp.initial.totalScore : '-';
+                    const t2 = byTp.middle ? byTp.middle.totalScore : '-';
+                    const t3 = byTp.final ? byTp.final.totalScore : '-';
+                    const rate12 = (byTp.initial && byTp.middle) ? RehabStore.calculateImprovementRate(t1, t2) : '-';
+                    const rate13 = (byTp.initial && byTp.final) ? RehabStore.calculateImprovementRate(t1, t3) : '-';
+
+                    kpiGrid.innerHTML = `
+                        <div class="kpi-box"><div class="kpi-label">初评总得分</div><div class="kpi-value">${t1}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">中评总得分</div><div class="kpi-value">${t2}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">末评总得分</div><div class="kpi-value">${t3}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">初→中 / 初→末 改善率</div><div class="kpi-value">${rate12} / ${rate13}</div></div>
+                    `;
+
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th style="width: 56px;">序号</th>
+                            <th>评估领域</th>
+                            <th class="text-left">ICF 编码与条目名称</th>
+                            <th>初评</th>
+                            <th>中评</th>
+                            <th>末评</th>
+                            <th>初→中改善率</th>
+                            <th>初→末改善率</th>
+                        </tr>
+                    `;
+
+                    tableBody.innerHTML = icfItems.map(function(item, idx) {
+                        const s1 = byTp.initial && byTp.initial.scores[item.code] !== undefined ? byTp.initial.scores[item.code] : '-';
+                        const s2 = byTp.middle && byTp.middle.scores[item.code] !== undefined ? byTp.middle.scores[item.code] : '-';
+                        const s3 = byTp.final && byTp.final.scores[item.code] !== undefined ? byTp.final.scores[item.code] : '-';
+                        const r12 = (s1 !== '-' && s2 !== '-') ? RehabStore.calculateImprovementRate(s1, s2) : '-';
+                        const r13 = (s1 !== '-' && s3 !== '-') ? RehabStore.calculateImprovementRate(s1, s3) : '-';
+                        return `<tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(item.domain)}</td>
+                            <td class="text-left">${RehabStore.escapeHtml(item.code)} ${RehabStore.escapeHtml(item.name)}</td>
+                            <td>${s1}</td>
+                            <td>${s2}</td>
+                            <td>${s3}</td>
+                            <td>${r12}</td>
+                            <td>${r13}</td>
+                        </tr>`;
+                    }).join('');
+                } else {
+                    const tpAssess = assessments.filter(function(a) { return a.timepoint === state.selectedTimepoint; });
+                    const pMap = {};
+                    patients.forEach(function(p) { pMap[p.id] = p; });
+                    const scoresArr = tpAssess.map(function(a) { return Number(a.totalScore) || 0; });
+                    const avg = scoresArr.length > 0 ? Math.round(scoresArr.reduce(function(x, y) { return x + y; }, 0) / scoresArr.length) : '-';
+                    const max = scoresArr.length > 0 ? Math.max.apply(null, scoresArr) : '-';
+                    const min = scoresArr.length > 0 ? Math.min.apply(null, scoresArr) : '-';
+
+                    kpiGrid.innerHTML = `
+                        <div class="kpi-box"><div class="kpi-label">当前时点已评患者数</div><div class="kpi-value">${tpAssess.length} 人</div></div>
+                        <div class="kpi-box"><div class="kpi-label">总分均值（整数）</div><div class="kpi-value">${avg}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">最高总得分</div><div class="kpi-value">${max}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">最低总得分</div><div class="kpi-value">${min}</div></div>
+                    `;
+
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th style="width: 56px;">序号</th>
+                            <th>患者姓名</th>
+                            <th>病区</th>
+                            <th>b730 肌肉力量</th>
+                            <th>d410 改变姿势</th>
+                            <th>d450 步行</th>
+                            <th>d540 穿脱</th>
+                            <th>ICF-17 总得分</th>
+                            <th>提交时间</th>
+                        </tr>
+                    `;
+
+                    tableBody.innerHTML = tpAssess.length === 0
+                        ? '<tr class="empty-row"><td colspan="9">该评估时点暂无已提交评估记录</td></tr>'
+                        : tpAssess.map(function(a, idx) {
+                            const pat = pMap[a.patientId] || {};
+                            return `<tr>
+                                <td>${idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
+                                <td>${RehabStore.escapeHtml(pat.wardName || '-')}</td>
+                                <td>${a.scores.b730 !== undefined ? a.scores.b730 : '-'}</td>
+                                <td>${a.scores.d410 !== undefined ? a.scores.d410 : '-'}</td>
+                                <td>${a.scores.d450 !== undefined ? a.scores.d450 : '-'}</td>
+                                <td>${a.scores.d540 !== undefined ? a.scores.d540 : '-'}</td>
+                                <td><strong>${a.totalScore}</strong></td>
+                                <td>${RehabStore.escapeHtml(a.submittedAt || '-')}</td>
+                            </tr>`;
+                        }).join('');
+                }
+            }
+
+            function render() {
+                renderFilters();
+                if (state.activeTab === 'workload') renderWorkload();
+                else if (state.activeTab === 'billing') renderBilling();
+                else if (state.activeTab === 'patient_tasks') renderPatientTasks();
+                else renderIcfAnalysis();
+            }
+
+            document.getElementById('reportTabs').addEventListener('click', function(e) {
+                const tab = e.target.closest('.tab-item');
+                if (!tab) return;
+                state.activeTab = tab.getAttribute('data-tab');
+                state.kw = '';
+                state.dept = '';
+                document.querySelectorAll('#reportTabs .tab-item').forEach(function(t) {
+                    t.classList.toggle('active', t === tab);
+                });
+                render();
+            });
+
+            document.getElementById('icfSubModeBar').addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-mode]');
+                if (!btn) return;
+                state.icfMode = btn.getAttribute('data-mode');
+                document.querySelectorAll('#icfSubModeBar .sub-mode-btn').forEach(function(b) {
+                    b.classList.toggle('active', b === btn);
+                });
+                render();
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                const fKw = document.getElementById('fKw');
+                const fDept = document.getElementById('fDept');
+                const fGroupBy = document.getElementById('fGroupBy');
+                const fPatient = document.getElementById('fPatient');
+                const fTp = document.getElementById('fTp');
+                if (fKw) state.kw = fKw.value;
+                if (fDept) state.dept = fDept.value;
+                if (fGroupBy) state.billingGroupBy = fGroupBy.value;
+                if (fPatient) state.selectedPatientId = fPatient.value;
+                if (fTp) state.selectedTimepoint = fTp.value;
+                render();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                state.kw = '';
+                state.dept = '';
+                state.billingGroupBy = 'item';
+                state.selectedTimepoint = 'initial';
+                render();
+            });
+
+            document.getElementById('exportPreviewBtn').addEventListener('click', function() {
+                const tabNames = {
+                    workload: '工作量统计报表',
+                    billing: '内部计费统计报表',
+                    patient_tasks: '患者康复任务统计报表',
+                    icf_analysis: 'ICF-17 疗效与改善率分析报表'
+                };
+                const title = tabNames[state.activeTab] || '统计报表';
+                document.getElementById('exportModalTitle').textContent = `${title} - 导出 / 打印预览`;
+                document.getElementById('exportModalBody').innerHTML = `
+                    <div class="print-sheet">
+                        <div class="print-sheet-title">${title}</div>
+                        <div class="print-meta-grid">
+                            <div>生成日期：${RehabStore.formatNow()}</div>
+                            <div>制表人：${RehabStore.escapeHtml(RehabStore.getCurrentActor().name)}</div>
+                            <div>水印标识：内部临床数据·严禁外传</div>
+                        </div>
+                        <table class="print-table">
+                            <thead>${tableHead.innerHTML}</thead>
+                            <tbody>${tableBody.innerHTML}</tbody>
+                        </table>
+                    </div>
+                `;
+                document.getElementById('exportModal').classList.add('is-open');
+            });
+
+            document.getElementById('mockExportBtn').addEventListener('click', function() {
+                showMessage('已触发带水印报表文件导出（前端原型示意）', 'success');
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - ICF-17 评估填报</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .breadcrumb a {
+            color: var(--text-secondary);
+            margin: 0 5px;
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            color: var(--primary-color);
+        }
+
+        .patient-banner {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px 20px;
+            font-size: 14px;
+        }
+
+        .banner-item {
+            display: flex;
+            gap: 6px;
+            overflow: hidden;
+        }
+
+        .banner-label {
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .banner-val {
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .clinical-extra-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px 20px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid #f0f2f5;
+        }
+
+        .group-card {
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            margin-bottom: 14px;
+            background-color: #fff;
+            overflow: hidden;
+        }
+
+        .group-card-header {
+            padding: 11px 16px;
+            background-color: #f7f8fa;
+            border-bottom: 1px solid #ebeef5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .group-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .group-card-body.is-collapsed {
+            display: none;
+        }
+
+        .icf-item-row {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .icf-item-row:last-child {
+            border-bottom: none;
+        }
+
+        .icf-item-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .icf-item-info {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .icf-item-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .icf-item-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .score-btn-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .score-btn {
+            min-width: 38px;
+            height: 30px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: #fff;
+            color: var(--text-regular);
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+        }
+
+        .score-btn:hover:not(:disabled):not(.is-selected) {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .score-btn.is-selected {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .score-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        .criteria-toggle-btn {
+            padding: 2px 8px;
+            font-size: 12px;
+            border: 1px solid #e4e7ed;
+            border-radius: 3px;
+            background-color: #fff;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .criteria-toggle-btn:hover {
+            color: var(--primary-color);
+            border-color: #c6e2ff;
+        }
+
+        .criteria-box {
+            margin-top: 10px;
+            padding: 10px 12px;
+            background-color: #fafbfc;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--text-regular);
+            line-height: 1.7;
+        }
+
+        .criteria-box.is-hidden {
+            display: none;
+        }
+
+        .criteria-line.is-active {
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .photo-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .photo-thumb {
+            width: 112px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            background-color: #f7f8fa;
+        }
+
+        .photo-thumb img {
+            width: 100%;
+            height: 76px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-thumb-name {
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding: 3px 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .photo-del-btn {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 20px;
+            height: 20px;
+            border: none;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sig-wrap {
+            width: 100%;
+            height: 130px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: #fff;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .sig-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .action-footer-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .mapped-summary-box {
+            margin-top: 16px;
+        }
+
+        .group-media-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .group-media-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #ebeef5;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .group-sig-preview {
+            margin-top: 10px;
+            padding: 8px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            background-color: #fafbfc;
+            min-height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .group-sig-preview img {
+            max-height: 44px;
+            max-width: 100%;
+            display: block;
+        }
+
+        @media screen and (max-width: 900px) {
+            .patient-banner,
+            .media-grid,
+            .group-media-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <a href="assessment_tasks.html">康复评估</a>
+                    <span id="breadcrumbTitle">ICF-17 评估填报</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="page-header-row">
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <h1 class="page-title" id="pageTitleEl">ICF-17 评估填报</h1>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;">
+                            <input type="checkbox" id="globalCriteriaToggle" style="width:14px;height:14px;accent-color:var(--primary-color);">
+                            <span>显示评分细则</span>
+                        </label>
+                        <button type="button" class="ui-btn ui-btn-default" id="viewLogsBtn">修改记录（<span id="logCount">0</span>）</button>
+                        <button type="button" class="ui-btn ui-btn-default" id="printPreviewBtn">导出 / 打印预览</button>
+                        <button type="button" class="ui-btn ui-btn-default" id="backTasksBtn">返回任务列表</button>
+                    </div>
+                </div>
+
+                <!-- 患者信息与时点摘要 -->
+                <div class="panel-card" style="margin-bottom: 16px;">
+                    <div class="patient-banner" id="patientBanner"></div>
+                    <div class="clinical-extra-bar">
+                        <div class="filter-item" id="gcsFieldWrap">
+                            <label class="filter-label" for="gcsInput">格拉斯昏迷评分</label>
+                            <input type="text" id="gcsInput" class="filter-input" style="width:120px;" placeholder="选填">
+                        </div>
+                        <div class="filter-item" id="acuteDischargeFieldWrap">
+                            <label class="filter-label" for="acuteDischargeInput">急性期治疗出院时间</label>
+                            <input type="date" id="acuteDischargeInput" class="filter-input" style="width:160px;">
+                        </div>
+                        <div style="margin-left:auto;display:flex;align-items:center;gap:14px;font-size:14px;">
+                            <span><span id="completedItemsLabel">已完成条目</span>：<strong id="completedItemsText">0 / 17</strong></span>
+                            <span><span id="totalScoreLabel">当前总得分</span>：<strong id="totalScoreText" style="color:var(--primary-color);">0</strong></span>
+                            <span id="autoSaveState" style="font-size:12px;color:var(--text-secondary);"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 17 条目按责任专业组呈现 -->
+                <div id="assessmentGroupsContainer"></div>
+
+                <!-- 单组评估附件与手写签名（角色专属入口显示） -->
+                <div class="media-grid" id="singleRoleMediaGrid">
+                    <div class="panel-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span id="mediaPhotoTitle" style="font-size:16px;font-weight:600;color:var(--text-primary);"><span class="required-mark">*</span>评估照片与视频</span>
+                            <div style="display:flex;gap:8px;" id="mediaBtnWrap">
+                                <input type="file" id="photoFileInput" accept="image/*" style="display:none;">
+                                <input type="file" id="videoFileInput" accept="video/*" style="display:none;">
+                                <button type="button" class="row-btn is-primary" id="uploadPhotoBtn">上传照片</button>
+                                <button type="button" class="row-btn" id="mockPhotoBtn">模拟拍照</button>
+                                <button type="button" class="row-btn" id="uploadVideoBtn">上传视频</button>
+                            </div>
+                        </div>
+                        <div class="photo-list" id="photoList"></div>
+                        <div id="videoList" style="margin-top:8px;font-size:12px;color:var(--text-secondary);"></div>
+                    </div>
+
+                    <div class="panel-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span id="mediaSigTitle" style="font-size:16px;font-weight:600;color:var(--text-primary);"><span class="required-mark">*</span>患者/监护人签名</span>
+                            <button type="button" class="row-btn" id="clearSigBtn">清空签名</button>
+                        </div>
+                        <div class="sig-wrap" id="sigWrap">
+                            <canvas id="patientSigCanvas" class="sig-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 三组评估佐证与签名汇总（汇总视图显示） -->
+                <div class="group-media-summary-grid" id="allGroupsMediaGrid" style="display:none;"></div>
+
+                <!-- 底部操作栏 -->
+                <div class="panel-card" style="padding: 14px 20px;">
+                    <div class="action-footer-bar" style="margin-top:0;padding-top:0;border-top:none;">
+                        <div id="statusNoticeText" style="font-size:14px;color:var(--text-secondary);"></div>
+                        <div style="display:flex;gap:10px;" id="bottomActionBtns"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改留痕记录弹窗 -->
+    <div class="proto-modal-overlay" id="logsModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3>评估修改留痕记录</h3>
+                <button type="button" class="proto-modal-close" data-close="logsModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="logsModalBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="logsModal">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 纸质版式打印/导出预览弹窗 -->
+    <div class="proto-modal-overlay" id="printModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3>《ICF康复组合-17评估表》导出 / 打印预览</h3>
+                <button type="button" class="proto-modal-close" data-close="printModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="printSheetBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="printModal">关闭</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="mockExportPdfBtn">导出 PDF（原型示意）</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('assessment_tasks');
+
+            const actor = RehabStore.getCurrentActor();
+            const icfItems = RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []).filter(function(i) { return i.enabled !== false; });
+            const settings = RehabStore.read(RehabStore.KEYS.ICF_SETTINGS, { defaultShowCriteria: true });
+
+            const ROLE_CONFIG = {
+                doctor: { title: 'ICF-17 医生填报', groupLabel: '医生组', cardTitle: '医生组评估条目' },
+                therapist: { title: 'ICF-17 康复师填报', groupLabel: '康复师组', cardTitle: '康复师组评估条目' },
+                nurse: { title: 'ICF-17 护士填报', groupLabel: '护理组', cardTitle: '护士组评估条目' }
+            };
+
+            const urlParams = new URLSearchParams(window.location.search);
+            let currentTaskId = urlParams.get('taskId') || '';
+            const rawRoleGroup = urlParams.get('roleGroup') || '';
+            const activeRoleGroup = ROLE_CONFIG[rawRoleGroup] ? rawRoleGroup : '';
+            let globalShowCriteria = Boolean(settings.defaultShowCriteria);
+            const itemCriteriaOverride = {};
+            let isModifyMode = false;
+            let pendingModifyDiffs = [];
+            const prefilledAssessIds = new Set();
+
+            if (activeRoleGroup) {
+                document.getElementById('pageTitleEl').textContent = ROLE_CONFIG[activeRoleGroup].title;
+                document.getElementById('breadcrumbTitle').textContent = ROLE_CONFIG[activeRoleGroup].title;
+                document.title = '康复管理系统 - ' + ROLE_CONFIG[activeRoleGroup].title;
+            }
+
+            const globalCriteriaToggle = document.getElementById('globalCriteriaToggle');
+            const groupsContainer = document.getElementById('assessmentGroupsContainer');
+            const gcsFieldWrap = document.getElementById('gcsFieldWrap');
+            const acuteDischargeFieldWrap = document.getElementById('acuteDischargeFieldWrap');
+            const singleRoleMediaGrid = document.getElementById('singleRoleMediaGrid');
+            const allGroupsMediaGrid = document.getElementById('allGroupsMediaGrid');
+            const gcsInput = document.getElementById('gcsInput');
+            const acuteDischargeInput = document.getElementById('acuteDischargeInput');
+            const sigWrap = document.getElementById('sigWrap');
+            const sigCanvas = document.getElementById('patientSigCanvas');
+            const sigCtx = sigCanvas.getContext('2d');
+            let isDrawing = false;
+            let hasSignature = false;
+
+            globalCriteriaToggle.checked = globalShowCriteria;
+
+            function loadContext() {
+                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
+                const assessments = RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []);
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+
+                if (!currentTaskId && tasks.length > 0) {
+                    currentTaskId = tasks[0].id;
+                }
+                const task = tasks.find(function(t) { return t.id === currentTaskId; }) || tasks[0];
+                if (!task) return null;
+                currentTaskId = task.id;
+
+                const assessment = assessments.find(function(a) { return a.id === task.assessmentId; });
+                if (assessment) {
+                    RehabStore.ensureAssessmentGroupData(assessment);
+                }
+                const patient = patients.find(function(p) { return p.id === task.patientId; });
+                return { tasks, assessments, patients, task, assessment, patient };
+            }
+
+            function syncAggregatedMedia(assessment) {
+                const gd = RehabStore.ensureAssessmentGroupData(assessment).groupData;
+                const allPhotos = [];
+                const allVideos = [];
+                let firstSig = '';
+                ['doctor', 'therapist', 'nurse'].forEach(function(k) {
+                    (gd[k].photos || []).forEach(function(ph) { allPhotos.push(ph); });
+                    (gd[k].videos || []).forEach(function(vd) { allVideos.push(vd); });
+                    if (!firstSig && gd[k].signature) firstSig = gd[k].signature;
+                });
+                assessment.photos = allPhotos;
+                assessment.videos = allVideos;
+                assessment.patientSignature = firstSig;
+            }
+
+            function getActiveMediaBucket(assessment) {
+                const gd = RehabStore.ensureAssessmentGroupData(assessment).groupData;
+                return activeRoleGroup ? gd[activeRoleGroup] : assessment;
+            }
+
+            function saveAssessmentRecord(ctx) {
+                syncAggregatedMedia(ctx.assessment);
+                ctx.assessment.totalScore = RehabStore.calculateAssessmentTotal(ctx.assessment.scores);
+                if (!activeRoleGroup || activeRoleGroup === 'doctor') {
+                    ctx.assessment.gcsScore = gcsInput.value.trim();
+                    ctx.assessment.acuteDischargeTime = acuteDischargeInput.value;
+                }
+                if (!ctx.assessment.startedAt) {
+                    ctx.assessment.startedAt = RehabStore.formatNow();
+                }
+                if (ctx.task.status === 'pending') {
+                    ctx.task.status = 'in_progress';
+                }
+                if (!Array.isArray(ctx.task.acceptedBy)) ctx.task.acceptedBy = [];
+                if (!ctx.task.acceptedBy.includes(actor.id)) ctx.task.acceptedBy.push(actor.id);
+
+                RehabStore.write(RehabStore.KEYS.ICF_ASSESSMENTS, ctx.assessments);
+                RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, ctx.tasks);
+                document.getElementById('autoSaveState').textContent = '已自动保存 ' + RehabStore.formatNow().slice(11);
+            }
+
+            function initSigCanvas(dataUrl, readOnly) {
+                const rect = sigWrap.getBoundingClientRect();
+                const width = Math.max(240, Math.floor(rect.width));
+                const height = Math.max(110, Math.floor(rect.height));
+                const dpr = window.devicePixelRatio || 1;
+                sigCanvas.width = Math.floor(width * dpr);
+                sigCanvas.height = Math.floor(height * dpr);
+                sigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                sigCtx.clearRect(0, 0, width, height);
+                sigCtx.strokeStyle = '#303133';
+                sigCtx.lineWidth = 2;
+                sigCtx.lineCap = 'round';
+                sigCtx.lineJoin = 'round';
+                sigCanvas.style.pointerEvents = readOnly ? 'none' : 'auto';
+
+                hasSignature = false;
+                if (dataUrl) {
+                    const img = new Image();
+                    img.onload = function() {
+                        sigCtx.drawImage(img, 0, 0, width, height);
+                        hasSignature = true;
+                    };
+                    img.src = dataUrl;
+                }
+            }
+
+            function isItemEditable(ctx) {
+                if (ctx.task.status === 'locked') return false;
+                if (ctx.task.status === 'submitted' && !isModifyMode) return false;
+                return true;
+            }
+
+            function canActorModifySubmitted(ctx) {
+                return ctx.task.status === 'submitted';
+            }
+
+            function renderMedia(ctx) {
+                const readOnly = ctx.task.status === 'locked' || (ctx.task.status === 'submitted' && !isModifyMode);
+
+                if (!activeRoleGroup) {
+                    singleRoleMediaGrid.style.display = 'none';
+                    allGroupsMediaGrid.style.display = 'grid';
+                    const gd = RehabStore.ensureAssessmentGroupData(ctx.assessment).groupData;
+                    const groupKeys = [
+                        { key: 'doctor', label: '医生组' },
+                        { key: 'therapist', label: '康复师组' },
+                        { key: 'nurse', label: '护理组' }
+                    ];
+                    allGroupsMediaGrid.innerHTML = groupKeys.map(function(g) {
+                        const d = gd[g.key] || {};
+                        const photos = d.photos || [];
+                        const photosHtml = photos.length > 0
+                            ? photos.map(function(ph) {
+                                return `
+                                    <div class="photo-thumb">
+                                        <img src="${ph.dataUrl}" alt="${RehabStore.escapeHtml(ph.name)}">
+                                        <div class="photo-thumb-name" title="${RehabStore.escapeHtml(ph.name)}">${RehabStore.escapeHtml(ph.name)}</div>
+                                    </div>
+                                `;
+                            }).join('')
+                            : '<span style="font-size:12px;color:var(--text-secondary);">尚未上传照片</span>';
+                        const sigHtml = d.signature
+                            ? `<img src="${d.signature}" alt="${g.label}签字">`
+                            : '尚未签字';
+                        const stTag = d.submitted
+                            ? '<span class="plain-tag is-primary">已提交</span>'
+                            : '<span class="plain-tag">待提交</span>';
+                        const enterBtn = (ctx.task.status !== 'locked' && ctx.task.status !== 'submitted')
+                            ? `<button type="button" class="row-btn is-primary" onclick="window.location.href='icf_assessment.html?taskId=${encodeURIComponent(ctx.task.id)}&roleGroup=${g.key}'">去填报</button>`
+                            : '';
+                        return `
+                            <div class="panel-card">
+                                <div class="group-media-card-head">
+                                    <span>${g.label}佐证与签字</span>
+                                    <div style="display:flex;align-items:center;gap:6px;">${stTag}${enterBtn}</div>
+                                </div>
+                                <div class="photo-list">${photosHtml}</div>
+                                <div class="group-sig-preview">${sigHtml}</div>
+                            </div>
+                        `;
+                    }).join('');
+                    return;
+                }
+
+                singleRoleMediaGrid.style.display = 'grid';
+                allGroupsMediaGrid.style.display = 'none';
+
+                const grpLabel = ROLE_CONFIG[activeRoleGroup].groupLabel;
+                document.getElementById('mediaPhotoTitle').innerHTML = `<span class="required-mark">*</span>评估照片与视频（${grpLabel}）`;
+                document.getElementById('mediaSigTitle').innerHTML = `<span class="required-mark">*</span>患者/监护人签名（${grpLabel}）`;
+                document.getElementById('mediaBtnWrap').style.display = readOnly ? 'none' : 'flex';
+                document.getElementById('clearSigBtn').style.display = readOnly ? 'none' : 'inline-block';
+
+                const bucket = getActiveMediaBucket(ctx.assessment);
+                const photos = bucket.photos || [];
+                const photoList = document.getElementById('photoList');
+                if (photos.length === 0) {
+                    photoList.innerHTML = '<span style="font-size:12px;color:var(--text-secondary);">尚未上传评估照片</span>';
+                } else {
+                    photoList.innerHTML = photos.map(function(ph) {
+                        return `
+                            <div class="photo-thumb">
+                                <img src="${ph.dataUrl}" alt="${RehabStore.escapeHtml(ph.name)}">
+                                <div class="photo-thumb-name" title="${RehabStore.escapeHtml(ph.name)}">${RehabStore.escapeHtml(ph.name)}</div>
+                                ${readOnly ? '' : `<button type="button" class="photo-del-btn" data-del-photo="${ph.id}">&times;</button>`}
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                const videos = bucket.videos || [];
+                document.getElementById('videoList').innerHTML = videos.length > 0
+                    ? '已附加视频：' + videos.map(function(v) { return `<span class="plain-tag">${RehabStore.escapeHtml(v.name)}</span>`; }).join(' ')
+                    : '';
+
+                requestAnimationFrame(function() {
+                    initSigCanvas(bucket.signature || '', readOnly);
+                });
+            }
+
+            function renderPage() {
+                const ctx = loadContext();
+                if (!ctx) return;
+
+                if (ctx.task.status !== 'locked' && ctx.task.status !== 'submitted' && !prefilledAssessIds.has(ctx.assessment.id)) {
+                    prefilledAssessIds.add(ctx.assessment.id);
+                    if (RehabStore.prefillAssessmentDemoData(ctx.assessment, activeRoleGroup || null)) {
+                        RehabStore.write(RehabStore.KEYS.ICF_ASSESSMENTS, ctx.assessments);
+                    }
+                }
+
+                const pat = ctx.patient || {};
+                const stMap = { pending: '待接单', in_progress: '填报中', submitted: '已提交', locked: '已超时锁定' };
+                const prog = RehabStore.getAssessmentGroupProgress(ctx.assessment);
+                const fmtGrp = function(label, g) { return g.submitted ? `${label}✓` : `${label} ${g.filled}/${g.total}`; };
+                const progressText = `${fmtGrp('医', prog.doctor)} · ${fmtGrp('康', prog.therapist)} · ${fmtGrp('护', prog.nurse)}`;
+
+                document.getElementById('patientBanner').innerHTML = `
+                    <div class="banner-item"><span class="banner-label">患者姓名：</span><span class="banner-val">${RehabStore.escapeHtml(pat.name || '-')}（${RehabStore.escapeHtml(pat.gender || '-')} / ${pat.age || '-'}岁）</span></div>
+                    <div class="banner-item"><span class="banner-label">住院/门诊号：</span><span class="banner-val">${RehabStore.escapeHtml(pat.visitNo || '-')}（${RehabStore.escapeHtml(pat.visitType || '')}）</span></div>
+                    <div class="banner-item"><span class="banner-label">病区/床号：</span><span class="banner-val">${RehabStore.escapeHtml(pat.wardName || '-')} ${RehabStore.escapeHtml(pat.bedNo || '')}</span></div>
+                    <div class="banner-item"><span class="banner-label">评估时点：</span><span class="banner-val"><span class="plain-tag is-primary">${RehabStore.TIMEPOINT_LABELS[ctx.task.timepoint] || ''}</span> <span class="plain-tag${ctx.task.status === 'locked' ? ' is-danger' : ''}">${stMap[ctx.task.status] || ctx.task.status}</span></span></div>
+                    <div class="banner-item"><span class="banner-label">三组进度：</span><span class="banner-val">${RehabStore.escapeHtml(progressText)}</span></div>
+                    <div class="banner-item"><span class="banner-label">入院主诊断：</span><span class="banner-val" title="${RehabStore.escapeHtml(pat.mainDiagnosis || '-')}">${RehabStore.escapeHtml(pat.mainDiagnosis || '-')}</span></div>
+                `;
+
+                const showDoctorExtra = !activeRoleGroup || activeRoleGroup === 'doctor';
+                gcsFieldWrap.style.display = showDoctorExtra ? 'flex' : 'none';
+                acuteDischargeFieldWrap.style.display = showDoctorExtra ? 'flex' : 'none';
+
+                const readOnly = ctx.task.status === 'locked' || (ctx.task.status === 'submitted' && !isModifyMode);
+                gcsInput.value = ctx.assessment.gcsScore || '';
+                acuteDischargeInput.value = ctx.assessment.acuteDischargeTime || '';
+                gcsInput.disabled = readOnly;
+                acuteDischargeInput.disabled = readOnly;
+
+                const scores = ctx.assessment.scores || {};
+                const visibleItems = activeRoleGroup
+                    ? icfItems.filter(function(i) { return i.roleGroup === activeRoleGroup; })
+                    : icfItems;
+                const filledCount = visibleItems.filter(function(i) {
+                    return scores[i.code] !== undefined && scores[i.code] !== null && scores[i.code] !== '';
+                }).length;
+
+                document.getElementById('completedItemsLabel').textContent = activeRoleGroup ? '本组已完成' : '已完成条目';
+                document.getElementById('totalScoreLabel').textContent = activeRoleGroup ? '本组得分' : '当前总得分';
+                document.getElementById('completedItemsText').textContent = `${filledCount} / ${visibleItems.length}`;
+
+                const visibleScoresMap = {};
+                visibleItems.forEach(function(i) {
+                    if (scores[i.code] !== undefined && scores[i.code] !== null && scores[i.code] !== '') {
+                        visibleScoresMap[i.code] = scores[i.code];
+                    }
+                });
+                document.getElementById('totalScoreText').textContent = RehabStore.calculateAssessmentTotal(visibleScoresMap);
+                document.getElementById('logCount').textContent = (ctx.assessment.modifyLogs || []).length;
+
+                const allGroupsOrder = [
+                    { key: 'doctor', title: '医生组评估条目' },
+                    { key: 'therapist', title: '康复师组评估条目' },
+                    { key: 'nurse', title: '护士组评估条目' }
+                ];
+                const groupsOrder = activeRoleGroup
+                    ? allGroupsOrder.filter(function(g) { return g.key === activeRoleGroup; })
+                    : allGroupsOrder;
+
+                groupsContainer.innerHTML = groupsOrder.map(function(grp) {
+                    const gItems = icfItems.filter(function(i) { return i.roleGroup === grp.key; });
+                    const gFilled = gItems.filter(function(i) { return scores[i.code] !== undefined && scores[i.code] !== ''; }).length;
+                    const gSubmitted = prog[grp.key] && prog[grp.key].submitted;
+                    const rowsHtml = gItems.map(function(item) {
+                        const val = scores[item.code];
+                        const hasVal = val !== undefined && val !== null && val !== '';
+                        const meta = (ctx.assessment.itemMeta || {})[item.code];
+                        const editable = isItemEditable(ctx, item);
+                        const showCrit = itemCriteriaOverride[item.code] !== undefined ? itemCriteriaOverride[item.code] : globalShowCriteria;
+
+                        const btnsHtml = [0, 1, 2, 3, 4].map(function(s) {
+                            const selected = hasVal && Number(val) === s ? ' is-selected' : '';
+                            return `<button type="button" class="score-btn${selected}" data-code="${item.code}" data-score="${s}" ${editable ? '' : 'disabled'}>${s}</button>`;
+                        }).join('');
+
+                        const criteriaLines = [0, 1, 2, 3, 4].map(function(s) {
+                            const text = (item.criteria && item.criteria[s]) || RehabStore.DEFAULT_QUALIFIER_CRITERIA[s];
+                            const activeCls = hasVal && Number(val) === s ? ' is-active' : '';
+                            return `<div class="criteria-line${activeCls}">${RehabStore.escapeHtml(text)}</div>`;
+                        }).join('');
+
+                        const metaText = meta
+                            ? `填写人：${meta.filledByName}（${meta.updatedAt}）`
+                            : '暂未评分';
+
+                        return `
+                            <div class="icf-item-row">
+                                <div class="icf-item-main">
+                                    <div class="icf-item-info">
+                                        <span class="icf-item-label">${RehabStore.escapeHtml(item.code)} ${RehabStore.escapeHtml(item.name)}</span>
+                                        <span class="plain-tag">${RehabStore.escapeHtml(item.domain)}</span>
+                                        <span class="icf-item-meta">${RehabStore.escapeHtml(metaText)}</span>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                        <div class="score-btn-group">${btnsHtml}</div>
+                                        <button type="button" class="criteria-toggle-btn" data-toggle-crit="${item.code}">${showCrit ? '隐藏细则' : '评分细则'}</button>
+                                    </div>
+                                </div>
+                                <div class="criteria-box${showCrit ? '' : ' is-hidden'}">${criteriaLines}</div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="group-card">
+                            <div class="group-card-header" data-toggle-group="${grp.key}">
+                                <div class="group-card-title">
+                                    <span>${grp.title}</span>
+                                    <span class="plain-tag">${gFilled} / ${gItems.length}</span>
+                                    ${gSubmitted ? '<span class="plain-tag is-primary">本组已提交</span>' : ''}
+                                </div>
+                                <i class="fas fa-chevron-down" style="color:var(--text-secondary);"></i>
+                            </div>
+                            <div class="group-card-body">${rowsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                renderMedia(ctx);
+
+                const noticeEl = document.getElementById('statusNoticeText');
+                const btnBox = document.getElementById('bottomActionBtns');
+                if (ctx.task.status === 'locked') {
+                    noticeEl.textContent = '该任务已超时锁定';
+                    btnBox.innerHTML = '';
+                } else if (ctx.task.status === 'submitted') {
+                    if (isModifyMode) {
+                        noticeEl.textContent = '';
+                        btnBox.innerHTML = `
+                            <button type="button" class="ui-btn ui-btn-default" id="cancelModifyBtn">取消修改</button>
+                            <button type="button" class="ui-btn ui-btn-primary" id="saveModifyBtn">保存修改并更新PRSP</button>
+                        `;
+                    } else {
+                        noticeEl.textContent = `已于 ${ctx.assessment.submittedAt || '-'} 提交`;
+                        btnBox.innerHTML = `<button type="button" class="ui-btn ui-btn-primary" id="enterModifyBtn">修改评估</button>`;
+                    }
+                } else if (activeRoleGroup) {
+                    const curGrpProg = prog[activeRoleGroup];
+                    noticeEl.textContent = curGrpProg && curGrpProg.submitted
+                        ? `${ROLE_CONFIG[activeRoleGroup].groupLabel}已于 ${curGrpProg.submittedAt || '-'} 提交`
+                        : '';
+                    btnBox.innerHTML = `
+                        <button type="button" class="ui-btn ui-btn-default" id="draftSaveBtn">暂存</button>
+                        <button type="button" class="ui-btn ui-btn-primary" id="submitGroupBtn">${curGrpProg && curGrpProg.submitted ? '更新本组填报' : '提交本组填报'}</button>
+                    `;
+                } else {
+                    noticeEl.textContent = '';
+                    btnBox.innerHTML = `
+                        <button type="button" class="ui-btn ui-btn-default" id="draftSaveBtn">暂存</button>
+                        <button type="button" class="ui-btn ui-btn-primary" id="submitAssessBtn">整单提交并生成PRSP</button>
+                    `;
+                }
+            }
+
+            function syncPrspFromAssessment(ctx) {
+                return RehabStore.syncPrspFromAssessment(ctx.patient, ctx.assessment, ctx.task.timepoint, actor.name);
+            }
+
+            // 评分点击事件（含自动保存与上级修改差分记录）
+            groupsContainer.addEventListener('click', function(e) {
+                const header = e.target.closest('[data-toggle-group]');
+                if (header) {
+                    const body = header.nextElementSibling;
+                    if (body) body.classList.toggle('is-collapsed');
+                    return;
+                }
+
+                const critBtn = e.target.closest('[data-toggle-crit]');
+                if (critBtn) {
+                    const code = critBtn.getAttribute('data-toggle-crit');
+                    const cur = itemCriteriaOverride[code] !== undefined ? itemCriteriaOverride[code] : globalShowCriteria;
+                    itemCriteriaOverride[code] = !cur;
+                    renderPage();
+                    return;
+                }
+
+                const scoreBtn = e.target.closest('.score-btn');
+                if (!scoreBtn || scoreBtn.disabled) return;
+                const code = scoreBtn.getAttribute('data-code');
+                const score = Number(scoreBtn.getAttribute('data-score'));
+                const ctx = loadContext();
+                if (!ctx) return;
+
+                const item = icfItems.find(function(i) { return i.code === code; });
+                const oldVal = ctx.assessment.scores[code];
+                const oldMeta = (ctx.assessment.itemMeta || {})[code];
+                const perm = RehabStore.checkModifyPermission(actor.id, oldMeta ? oldMeta.filledBy : null, item ? item.roleGroup : null);
+                if (!perm.allowed) {
+                    showMessage(perm.reason || '无权修改他人填报内容', 'error');
+                    return;
+                }
+
+                if (ctx.task.status === 'submitted' && isModifyMode && oldVal !== score) {
+                    pendingModifyDiffs.push({
+                        code: code,
+                        itemName: item ? item.name : code,
+                        beforeVal: oldVal,
+                        afterVal: score,
+                        originalFillerId: oldMeta ? oldMeta.filledBy : null,
+                        originalFillerName: oldMeta ? oldMeta.filledByName : '',
+                        isSuperior: perm.isSuperior
+                    });
+                }
+
+                ctx.assessment.scores[code] = score;
+                ctx.assessment.itemMeta = ctx.assessment.itemMeta || {};
+                ctx.assessment.itemMeta[code] = {
+                    filledBy: oldMeta && perm.isSuperior ? oldMeta.filledBy : actor.id,
+                    filledByName: oldMeta && perm.isSuperior ? oldMeta.filledByName : actor.name,
+                    roleGroup: item ? item.roleGroup : '',
+                    updatedAt: RehabStore.formatNow()
+                };
+
+                if (ctx.task.status !== 'submitted') {
+                    saveAssessmentRecord(ctx);
+                } else {
+                    RehabStore.write(RehabStore.KEYS.ICF_ASSESSMENTS, ctx.assessments);
+                }
+                renderPage();
+            });
+
+            // 附件上传与模拟拍照
+            document.getElementById('uploadPhotoBtn').addEventListener('click', function() {
+                document.getElementById('photoFileInput').click();
+            });
+
+            document.getElementById('photoFileInput').addEventListener('change', function() {
+                const file = this.files && this.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const ctx = loadContext();
+                    if (!ctx) return;
+                    const bucket = getActiveMediaBucket(ctx.assessment);
+                    bucket.photos = bucket.photos || [];
+                    bucket.photos.push({
+                        id: 'PH' + Date.now(),
+                        name: file.name,
+                        dataUrl: evt.target.result,
+                        uploadedAt: RehabStore.formatNow()
+                    });
+                    saveAssessmentRecord(ctx);
+                    renderMedia(ctx);
+                    showMessage('评估照片已上传', 'success');
+                };
+                reader.readAsDataURL(file);
+                this.value = '';
+            });
+
+            document.getElementById('mockPhotoBtn').addEventListener('click', function() {
+                const ctx = loadContext();
+                if (!ctx) return;
+                const bucket = getActiveMediaBucket(ctx.assessment);
+                bucket.photos = bucket.photos || [];
+                const prefix = activeRoleGroup ? ROLE_CONFIG[activeRoleGroup].groupLabel : '评估';
+                bucket.photos.push({
+                    id: 'PH' + Date.now(),
+                    name: `${prefix}现场照片_${bucket.photos.length + 1}.png`,
+                    dataUrl: RehabStore.SAMPLE_PHOTO_DATAURL,
+                    uploadedAt: RehabStore.formatNow()
+                });
+                saveAssessmentRecord(ctx);
+                renderMedia(ctx);
+                showMessage('已采集评估现场照片', 'success');
+            });
+
+            document.getElementById('uploadVideoBtn').addEventListener('click', function() {
+                document.getElementById('videoFileInput').click();
+            });
+
+            document.getElementById('videoFileInput').addEventListener('change', function() {
+                const file = this.files && this.files[0];
+                if (!file) return;
+                const ctx = loadContext();
+                if (!ctx) return;
+                const bucket = getActiveMediaBucket(ctx.assessment);
+                bucket.videos = bucket.videos || [];
+                bucket.videos.push({ id: 'VD' + Date.now(), name: file.name, uploadedAt: RehabStore.formatNow() });
+                saveAssessmentRecord(ctx);
+                renderMedia(ctx);
+                showMessage('已附加评估视频', 'success');
+                this.value = '';
+            });
+
+            document.getElementById('photoList').addEventListener('click', function(e) {
+                const delBtn = e.target.closest('[data-del-photo]');
+                if (!delBtn) return;
+                const pid = delBtn.getAttribute('data-del-photo');
+                const ctx = loadContext();
+                if (!ctx) return;
+                const bucket = getActiveMediaBucket(ctx.assessment);
+                bucket.photos = (bucket.photos || []).filter(function(p) { return p.id !== pid; });
+                saveAssessmentRecord(ctx);
+                renderMedia(ctx);
+            });
+
+            // 手写签名板事件
+            function getPt(e) {
+                const r = sigCanvas.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            }
+
+            sigCanvas.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                sigCanvas.setPointerCapture(e.pointerId);
+                const pt = getPt(e);
+                isDrawing = true;
+                hasSignature = true;
+                sigCtx.beginPath();
+                sigCtx.moveTo(pt.x, pt.y);
+                sigCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+                sigCtx.stroke();
+            });
+
+            sigCanvas.addEventListener('pointermove', function(e) {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pt = getPt(e);
+                sigCtx.lineTo(pt.x, pt.y);
+                sigCtx.stroke();
+            });
+
+            function finishStroke(e) {
+                if (!isDrawing) return;
+                isDrawing = false;
+                sigCtx.closePath();
+                if (e && e.pointerId !== undefined && sigCanvas.hasPointerCapture(e.pointerId)) {
+                    sigCanvas.releasePointerCapture(e.pointerId);
+                }
+                const ctx = loadContext();
+                if (ctx) {
+                    const bucket = getActiveMediaBucket(ctx.assessment);
+                    bucket.signature = sigCanvas.toDataURL('image/png');
+                    saveAssessmentRecord(ctx);
+                }
+            }
+
+            sigCanvas.addEventListener('pointerup', finishStroke);
+            sigCanvas.addEventListener('pointercancel', finishStroke);
+
+            document.getElementById('clearSigBtn').addEventListener('click', function() {
+                const rect = sigWrap.getBoundingClientRect();
+                sigCtx.clearRect(0, 0, rect.width, rect.height);
+                hasSignature = false;
+                const ctx = loadContext();
+                if (ctx) {
+                    const bucket = getActiveMediaBucket(ctx.assessment);
+                    bucket.signature = '';
+                    saveAssessmentRecord(ctx);
+                }
+            });
+
+            function finalizeFullAssessment(ctx) {
+                syncAggregatedMedia(ctx.assessment);
+                ctx.assessment.status = 'submitted';
+                ctx.assessment.submittedAt = RehabStore.formatNow();
+                ctx.assessment.totalScore = RehabStore.calculateAssessmentTotal(ctx.assessment.scores);
+                ctx.task.status = 'submitted';
+                RehabStore.write(RehabStore.KEYS.ICF_ASSESSMENTS, ctx.assessments);
+                RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, ctx.tasks);
+                syncPrspFromAssessment(ctx);
+            }
+
+            // 底部提交 / 暂存 / 修改按钮
+            document.getElementById('bottomActionBtns').addEventListener('click', function(e) {
+                const ctx = loadContext();
+                if (!ctx) return;
+
+                if (e.target.closest('#draftSaveBtn')) {
+                    saveAssessmentRecord(ctx);
+                    showMessage('已暂存当前评估草稿', 'success');
+                } else if (e.target.closest('#submitGroupBtn') && activeRoleGroup) {
+                    const grpLabel = ROLE_CONFIG[activeRoleGroup].groupLabel;
+                    const grpItems = icfItems.filter(function(i) { return i.roleGroup === activeRoleGroup; });
+                    const missing = grpItems.filter(function(i) {
+                        const v = ctx.assessment.scores[i.code];
+                        return v === undefined || v === null || v === '';
+                    });
+                    if (missing.length > 0) {
+                        showMessage(`${grpLabel}尚有 ${missing.length} 项未评分（如 ${missing[0].code} ${missing[0].name}），请先完成评定`, 'error');
+                        return;
+                    }
+                    const bucket = getActiveMediaBucket(ctx.assessment);
+                    if (!bucket.photos || bucket.photos.length === 0) {
+                        showMessage(`${grpLabel}提交前必须上传至少 1 张评估照片`, 'error');
+                        return;
+                    }
+                    if (!hasSignature && !bucket.signature) {
+                        showMessage(`${grpLabel}提交前请完成患者/监护人手写签名`, 'error');
+                        return;
+                    }
+
+                    bucket.submitted = true;
+                    bucket.submittedAt = RehabStore.formatNow();
+                    saveAssessmentRecord(ctx);
+
+                    const prog = RehabStore.getAssessmentGroupProgress(ctx.assessment);
+                    const allItemsMissing = icfItems.filter(function(i) {
+                        const v = ctx.assessment.scores[i.code];
+                        return v === undefined || v === null || v === '';
+                    });
+                    if (prog.allSubmitted && allItemsMissing.length === 0) {
+                        finalizeFullAssessment(ctx);
+                        renderPage();
+                        showMessage('三组均已完成填报与签字，已自动匹配候选康复项目，请前往确认项目并生成计划', 'success');
+                    } else {
+                        const pendingNames = [];
+                        if (!prog.doctor.submitted) pendingNames.push('医生组');
+                        if (!prog.therapist.submitted) pendingNames.push('康复师组');
+                        if (!prog.nurse.submitted) pendingNames.push('护理组');
+                        renderPage();
+                        showMessage(`${grpLabel}填报已提交，待${pendingNames.join('、')}完成后自动汇总生成 PRSP`, 'success');
+                    }
+                } else if (e.target.closest('#submitAssessBtn')) {
+                    const missing = icfItems.filter(function(i) {
+                        const v = ctx.assessment.scores[i.code];
+                        return v === undefined || v === null || v === '';
+                    });
+                    if (missing.length > 0) {
+                        showMessage(`尚有 ${missing.length} 项未评分（如 ${missing[0].code} ${missing[0].name}），请先完成各组评定`, 'error');
+                        return;
+                    }
+                    const prog = RehabStore.getAssessmentGroupProgress(ctx.assessment);
+                    const lackingMedia = [];
+                    if (!prog.doctor.hasPhoto || !prog.doctor.hasSignature) lackingMedia.push('医生组');
+                    if (!prog.therapist.hasPhoto || !prog.therapist.hasSignature) lackingMedia.push('康复师组');
+                    if (!prog.nurse.hasPhoto || !prog.nurse.hasSignature) lackingMedia.push('护理组');
+                    if (lackingMedia.length > 0) {
+                        showMessage(`${lackingMedia.join('、')}尚未完成评估照片上传或患者签名，请进入对应角色入口补齐`, 'error');
+                        return;
+                    }
+
+                    const gd = RehabStore.ensureAssessmentGroupData(ctx.assessment).groupData;
+                    const nowStr = RehabStore.formatNow();
+                    ['doctor', 'therapist', 'nurse'].forEach(function(k) {
+                        gd[k].submitted = true;
+                        if (!gd[k].submittedAt) gd[k].submittedAt = nowStr;
+                    });
+                    finalizeFullAssessment(ctx);
+                    renderPage();
+                    showMessage('评估已提交，已自动匹配候选康复项目，请前往确认项目并生成计划', 'success');
+                } else if (e.target.closest('#enterModifyBtn')) {
+                    isModifyMode = true;
+                    pendingModifyDiffs = [];
+                    renderPage();
+                } else if (e.target.closest('#cancelModifyBtn')) {
+                    isModifyMode = false;
+                    pendingModifyDiffs = [];
+                    renderPage();
+                } else if (e.target.closest('#saveModifyBtn')) {
+                    if (pendingModifyDiffs.length > 0) {
+                        ctx.assessment.modifyLogs = ctx.assessment.modifyLogs || [];
+                        const notifyGrouped = {};
+                        pendingModifyDiffs.forEach(function(d) {
+                            ctx.assessment.modifyLogs.unshift({
+                                time: RehabStore.formatNow(),
+                                operatorName: actor.name,
+                                roleName: actor.profile.primaryRole.name,
+                                code: d.code,
+                                itemName: d.itemName,
+                                beforeVal: d.beforeVal,
+                                afterVal: d.afterVal,
+                                isSuperior: d.isSuperior
+                            });
+                            if (d.isSuperior && d.originalFillerId) {
+                                notifyGrouped[d.originalFillerId] = notifyGrouped[d.originalFillerId] || [];
+                                notifyGrouped[d.originalFillerId].push(`${d.code} ${d.itemName}（${d.beforeVal}→${d.afterVal}）`);
+                            }
+                        });
+                        Object.keys(notifyGrouped).forEach(function(targetId) {
+                            const patName = ctx.patient ? ctx.patient.name : '';
+                            RehabStore.pushNotification(
+                                Number(targetId),
+                                'superior_modify',
+                                '上级修改评估内容提醒',
+                                `${actor.name}（${actor.profile.primaryRole.name}）修改了患者“${patName}”您填报的评估项：${notifyGrouped[targetId].join('；')}。`,
+                                'icf_assessment.html?taskId=' + ctx.task.id
+                            );
+                        });
+                    }
+                    ctx.assessment.totalScore = RehabStore.calculateAssessmentTotal(ctx.assessment.scores);
+                    RehabStore.write(RehabStore.KEYS.ICF_ASSESSMENTS, ctx.assessments);
+                    syncPrspFromAssessment(ctx);
+                    isModifyMode = false;
+                    pendingModifyDiffs = [];
+                    renderPage();
+                    showMessage('修改已生效并同步更新 PRSP（上级修改已自动通知原填写人）', 'success');
+                }
+            });
+
+            // 修改记录弹窗
+            document.getElementById('viewLogsBtn').addEventListener('click', function() {
+                const ctx = loadContext();
+                const logs = (ctx && ctx.assessment && ctx.assessment.modifyLogs) || [];
+                const body = document.getElementById('logsModalBody');
+                if (logs.length === 0) {
+                    body.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:24px;">暂无修改留痕记录</div>';
+                } else {
+                    body.innerHTML = `
+                        <table class="data-table" style="min-width: 520px;">
+                            <thead><tr><th>修改时间</th><th>修改人</th><th>评估条目</th><th>变动内容</th></tr></thead>
+                            <tbody>
+                                ${logs.map(function(l) {
+                                    return `<tr>
+                                        <td>${RehabStore.escapeHtml(l.time)}</td>
+                                        <td>${RehabStore.escapeHtml(l.operatorName)}（${RehabStore.escapeHtml(l.roleName)}）</td>
+                                        <td>${RehabStore.escapeHtml(l.code)} ${RehabStore.escapeHtml(l.itemName)}</td>
+                                        <td>${l.beforeVal}分 → ${l.afterVal}分${l.isSuperior ? '（上级修改已提醒本人）' : ''}</td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+                document.getElementById('logsModal').classList.add('is-open');
+            });
+
+            // 纸质表单打印/导出预览弹窗
+            document.getElementById('printPreviewBtn').addEventListener('click', function() {
+                const ctx = loadContext();
+                if (!ctx) return;
+                const pat = ctx.patient || {};
+                const allPatAssessments = ctx.assessments.filter(function(a) { return a.patientId === pat.id; });
+                const byTp = {};
+                allPatAssessments.forEach(function(a) { byTp[a.timepoint] = a; });
+
+                const rowsHtml = icfItems.map(function(item, idx) {
+                    const s1 = byTp.initial && byTp.initial.scores[item.code] !== undefined ? byTp.initial.scores[item.code] : '-';
+                    const s2 = byTp.middle && byTp.middle.scores[item.code] !== undefined ? byTp.middle.scores[item.code] : '-';
+                    const s3 = byTp.final && byTp.final.scores[item.code] !== undefined ? byTp.final.scores[item.code] : '-';
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(item.domain)}</td>
+                            <td class="text-left">${RehabStore.escapeHtml(item.code)} ${RehabStore.escapeHtml(item.name)}</td>
+                            <td>${s1}</td>
+                            <td>${s2}</td>
+                            <td>${s3}</td>
+                            <td></td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const t1 = byTp.initial ? byTp.initial.totalScore : '-';
+                const t2 = byTp.middle ? byTp.middle.totalScore : '-';
+                const t3 = byTp.final ? byTp.final.totalScore : '-';
+
+                document.getElementById('printSheetBody').innerHTML = `
+                    <div class="print-sheet">
+                        <div class="print-sheet-title">ICF 康复组合-17 评估表</div>
+                        <div class="print-meta-grid">
+                            <div>姓名：${RehabStore.escapeHtml(pat.name || '-')}</div>
+                            <div>性别：${RehabStore.escapeHtml(pat.gender || '-')}</div>
+                            <div>年龄：${pat.age || '-'}岁</div>
+                            <div>科室/病区：${RehabStore.escapeHtml(pat.wardName || '-')}</div>
+                            <div>床号：${RehabStore.escapeHtml(pat.bedNo || '-')}</div>
+                            <div>住院/门诊号：${RehabStore.escapeHtml(pat.visitNo || '-')}</div>
+                        </div>
+                        <table class="print-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:46px;">序号</th>
+                                    <th style="width:120px;">评估内容</th>
+                                    <th>评估项目</th>
+                                    <th style="width:70px;">初评</th>
+                                    <th style="width:70px;">中评</th>
+                                    <th style="width:70px;">末评</th>
+                                    <th style="width:90px;">备注</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                                <tr>
+                                    <td colspan="3" style="font-weight:600;">总得分</td>
+                                    <td style="font-weight:600;">${t1}</td>
+                                    <td style="font-weight:600;">${t2}</td>
+                                    <td style="font-weight:600;">${t3}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="print-sign-row">
+                            <div>医生组签字：${ctx.assessment.groupData && ctx.assessment.groupData.doctor && ctx.assessment.groupData.doctor.signature ? '<img src="' + ctx.assessment.groupData.doctor.signature + '" style="height:24px;vertical-align:middle;">' : '________'}</div>
+                            <div>康复师组签字：${ctx.assessment.groupData && ctx.assessment.groupData.therapist && ctx.assessment.groupData.therapist.signature ? '<img src="' + ctx.assessment.groupData.therapist.signature + '" style="height:24px;vertical-align:middle;">' : '________'}</div>
+                            <div>护理组签字：${ctx.assessment.groupData && ctx.assessment.groupData.nurse && ctx.assessment.groupData.nurse.signature ? '<img src="' + ctx.assessment.groupData.nurse.signature + '" style="height:24px;vertical-align:middle;">' : '________'}</div>
+                        </div>
+                        <div class="print-footer-ref">
+                            评估依据：1. 世界卫生组织《国际功能、残疾和健康分类》（2001年5月）；2. 《ICF核心分类组合临床实践手册》（人民军医出版社，2013年3月）；3. 《ICF临床功能评估量表使用指导材料汇编》（江苏省康复医学会，2024年5月）。
+                        </div>
+                    </div>
+                `;
+                document.getElementById('printModal').classList.add('is-open');
+            });
+
+            document.getElementById('mockExportPdfBtn').addEventListener('click', function() {
+                showMessage('已触发带水印 PDF 导出（前端原型示意）', 'success');
+            });
+
+            globalCriteriaToggle.addEventListener('change', function() {
+                globalShowCriteria = this.checked;
+                Object.keys(itemCriteriaOverride).forEach(function(k) { delete itemCriteriaOverride[k]; });
+                renderPage();
+            });
+
+            [gcsInput, acuteDischargeInput].forEach(function(el) {
+                el.addEventListener('change', function() {
+                    const ctx = loadContext();
+                    if (ctx && ctx.task.status !== 'locked' && ctx.task.status !== 'submitted') {
+                        saveAssessmentRecord(ctx);
+                    }
+                });
+            });
+
+            document.getElementById('backTasksBtn').addEventListener('click', function() {
+                window.location.href = 'assessment_tasks.html';
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            renderPage();
+        });
+    </script>
+</body>
+</html>
