@@ -3,6 +3,8 @@ name: 自动发布 ICF17康复管理系统原型 Release
 on:
   push:
     branches: ["main", "master"]
+    paths-ignore:
+      - ".github/**"
   workflow_dispatch:
 
 permissions:
@@ -39,6 +41,14 @@ jobs:
           git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG"
           git push origin "$NEXT_TAG"
           echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+          if [ -n "$LATEST_TAG" ]; then
+            git log "${LATEST_TAG}..HEAD" --no-merges --pretty=format:"- %s" > /tmp/release_notes.md || true
+          else
+            git log -n 20 --no-merges --pretty=format:"- %s" > /tmp/release_notes.md || true
+          fi
+          if [ ! -s /tmp/release_notes.md ]; then
+            echo "- 版本更新 $NEXT_TAG" > /tmp/release_notes.md
+          fi
 
       - name: 打包静态原型压缩包
         run: |
@@ -62,5 +72,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.auto_tag.outputs.tag }}
-          generate_release_notes: true
+          body_path: /tmp/release_notes.md
           files: /tmp/out/icf17-*.zip
