@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 计费管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        .summary-strip {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 14px;
+            color: var(--text-regular);
+            flex-wrap: wrap;
+        }
+
+        .billing-filter-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px 14px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .billing-filter-grid .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .billing-filter-grid .filter-label {
+            width: 84px;
+            text-align: right;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .billing-filter-grid .filter-input,
+        .billing-filter-grid .filter-select {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .billing-table {
+            min-width: 1840px;
+        }
+
+        .time-cell {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bill-refunded-row td,
+        .bill-refunded-row td.sticky-col-right {
+            color: var(--text-secondary);
+            background-color: #fafafa;
+        }
+
+        .modal-brief-box {
+            background-color: #f7f8fa;
+            padding: 10px 12px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-regular);
+            line-height: 1.6;
+        }
+
+        @media screen and (max-width: 1380px) {
+            .billing-filter-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media screen and (max-width: 960px) {
+            .billing-filter-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>计费管理</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">计费管理</h1>
+
+                <!-- 筛选条件栏 -->
+                <div class="panel-card filter-card">
+                    <div class="filter-bar">
+                        <div class="billing-filter-grid">
+                            <div class="filter-item">
+                                <label class="filter-label" for="scheduledDateFilter">应执行时间</label>
+                                <input type="date" id="scheduledDateFilter" class="filter-input">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="actualDateFilter">实际执行时间</label>
+                                <input type="date" id="actualDateFilter" class="filter-input">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="patientNameFilter">患者姓名</label>
+                                <input type="text" id="patientNameFilter" class="filter-input" placeholder="请输入姓名">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="inpatientNoFilter">住院号</label>
+                                <input type="text" id="inpatientNoFilter" class="filter-input" placeholder="请输入住院号">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="itemNameFilter">治疗项目</label>
+                                <input type="text" id="itemNameFilter" class="filter-input" placeholder="请输入项目">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="wardFilter">病区</label>
+                                <select id="wardFilter" class="filter-select"></select>
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="deptFilter">科室</label>
+                                <select id="deptFilter" class="filter-select"></select>
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="executorFilter">执行人</label>
+                                <select id="executorFilter" class="filter-select"></select>
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="statusFilter">状态</label>
+                                <select id="statusFilter" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="active">正常</option>
+                                    <option value="voided">已退费</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-actions">
+                            <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 列表栏 -->
+                <div class="panel-card list-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-left summary-strip" id="toolbarSummary"></div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table has-sticky-cols billing-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 52px;">序号</th>
+                                    <th style="width: 108px;">计划编号</th>
+                                    <th style="width: 156px;">计费日期时间</th>
+                                    <th style="width: 92px;">患者姓名</th>
+                                    <th style="width: 112px;">住院号</th>
+                                    <th style="width: 78px;">住院次数</th>
+                                    <th style="width: 108px;">病区</th>
+                                    <th style="width: 112px;">科室</th>
+                                    <th style="width: 154px;">治疗项目</th>
+                                    <th style="width: 128px;">HIS编码</th>
+                                    <th style="width: 68px;" class="text-right">数量</th>
+                                    <th style="width: 88px;" class="text-right">单价(元)</th>
+                                    <th style="width: 92px;" class="text-right">金额(元)</th>
+                                    <th style="width: 104px;">执行科室</th>
+                                    <th style="width: 88px;">执行人</th>
+                                    <th style="width: 82px;">账单状态</th>
+                                    <th style="width: 156px;">操作时间</th>
+                                    <th style="width: 84px;" class="sticky-col-right">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <span class="pagination-total">共 <span id="totalCount">0</span> 条</span>
+                        <select id="pageSizeSelect" class="pagination-size">
+                            <option value="5">5条/页</option>
+                            <option value="10" selected>10条/页</option>
+                            <option value="20">20条/页</option>
+                            <option value="50">50条/页</option>
+                        </select>
+                        <div class="pagination-pages" id="paginationPages"></div>
+                        <div class="pagination-jumper">
+                            <span>前往</span>
+                            <input type="number" id="jumpPageInput" min="1" value="1">
+                            <span>页</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 退费确认弹窗 -->
+    <div class="proto-modal-overlay" id="refundModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>计费退费确认</h3>
+                <button type="button" class="proto-modal-close" data-close="refundModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <div class="modal-brief-box" id="refundBrief"></div>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="refundReasonInput"><span class="required-mark">*</span>退费原因</label>
+                        <textarea id="refundReasonInput" class="proto-textarea" placeholder="请输入退费原因"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="refundModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmRefundBtn">确认退费</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('billing');
+
+            const actor = RehabStore.getCurrentActor();
+            const state = {
+                currentPage: 1,
+                pageSize: 10,
+                scheduledDate: '',
+                actualDate: '',
+                patientName: '',
+                inpatientNo: '',
+                itemName: '',
+                ward: '',
+                dept: '',
+                executorId: '',
+                status: '',
+                refundingBillId: null
+            };
+
+            const toolbarSummary = document.getElementById('toolbarSummary');
+            const tableBody = document.getElementById('tableBody');
+            const totalCountEl = document.getElementById('totalCount');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const paginationPages = document.getElementById('paginationPages');
+            const jumpPageInput = document.getElementById('jumpPageInput');
+
+            function formatNowSeconds() {
+                const d = new Date();
+                const pad = function(n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' '
+                    + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+
+            function normalizeDateTimeSeconds(val) {
+                if (!val) return '-';
+                const s = String(val).trim().replace('T', ' ');
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(s)) return s;
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(s)) return s + ':00';
+                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + ' 09:00:00';
+                return s;
+            }
+
+            function buildLookupMaps() {
+                const patientMap = {};
+                RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []).forEach(function(p) {
+                    patientMap[p.id] = p;
+                });
+
+                const execMap = {};
+                RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).forEach(function(ex) {
+                    execMap[ex.id] = ex;
+                });
+
+                const taskMap = {};
+                RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).forEach(function(t) {
+                    taskMap[t.id] = t;
+                });
+
+                const dispatchMap = {};
+                RehabStore.read(RehabStore.KEYS.DISPATCH_ORDERS, []).forEach(function(d) {
+                    dispatchMap[d.id] = d;
+                });
+
+                const planByPatient = {};
+                RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).forEach(function(pl) {
+                    if (!planByPatient[pl.patientId]) planByPatient[pl.patientId] = pl;
+                });
+
+                const staffMap = {};
+                RehabStore.getStaffList().forEach(function(s) {
+                    staffMap[s.id] = s;
+                });
+
+                return { patientMap, execMap, taskMap, dispatchMap, planByPatient, staffMap };
+            }
+
+            function enrichBill(b, maps) {
+                const pat = maps.patientMap[b.patientId] || {};
+                const exec = maps.execMap[b.executionId] || null;
+                const task = exec && exec.taskId ? (maps.taskMap[exec.taskId] || null) : null;
+                const dispatch = (task && task.dispatchId ? maps.dispatchMap[task.dispatchId] : null)
+                    || (exec && exec.dispatchId ? maps.dispatchMap[exec.dispatchId] : null);
+                const plan = maps.planByPatient[b.patientId] || null;
+                const staff = maps.staffMap[b.therapistId] || null;
+
+                const planNo = b.planNo || (dispatch && dispatch.prspId) || (plan && plan.id) || '-';
+                const scheduledDate = b.scheduledDate || (task && task.scheduledDate) || b.billingDate || '';
+                const actualExecDate = (exec && exec.execDate) || b.billingDate || (b.billingDateTime ? String(b.billingDateTime).slice(0, 10) : '');
+
+                let rawBillDt = b.billingDateTime;
+                if (!rawBillDt && exec && exec.endDateTime) {
+                    rawBillDt = exec.endDateTime;
+                } else if (!rawBillDt && exec && exec.execDate && exec.endTime) {
+                    rawBillDt = `${exec.execDate} ${exec.endTime}`;
+                } else if (!rawBillDt) {
+                    rawBillDt = b.createdAt || b.billingDate || '';
+                }
+                const billingDateTime = normalizeDateTimeSeconds(rawBillDt);
+
+                const isVoided = b.status === 'voided';
+                const operatedAt = normalizeDateTimeSeconds(
+                    isVoided ? (b.voidedAt || b.operatedAt || billingDateTime) : (b.operatedAt || billingDateTime)
+                );
+
+                const execDept = b.execDept || (staff && staff.department) || '康复部';
+                const inpatientNo = pat.visitType === '住院' ? (pat.inpatientNo || pat.visitNo || '-') : '-';
+                const admissionCount = (pat.visitType === '住院' && pat.admissionCount) ? String(pat.admissionCount) : '-';
+                const wardName = pat.wardName || '-';
+                const deptName = pat.deptName || '-';
+
+                return Object.assign({}, b, {
+                    _pat: pat,
+                    _planNo: planNo,
+                    _scheduledDate: scheduledDate,
+                    _actualExecDate: actualExecDate,
+                    _billingDateTime: billingDateTime,
+                    _operatedAt: operatedAt,
+                    _execDept: execDept,
+                    _inpatientNo: inpatientNo,
+                    _admissionCount: admissionCount,
+                    _wardName: wardName,
+                    _deptName: deptName
+                });
+            }
+
+            function initFilterOptions() {
+                const wards = RehabStore.getAdmissionWardOptions();
+                document.getElementById('wardFilter').innerHTML =
+                    '<option value="">全部病区</option>' +
+                    wards.map(function(w) { return `<option value="${RehabStore.escapeHtml(w)}">${RehabStore.escapeHtml(w)}</option>`; }).join('');
+
+                const deptSet = new Set(RehabStore.getAdmissionDeptOptions());
+                RehabStore.getStaffList().forEach(function(s) {
+                    if (s.department) deptSet.add(s.department);
+                });
+                RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).forEach(function(b) {
+                    if (b.execDept) deptSet.add(b.execDept);
+                });
+                document.getElementById('deptFilter').innerHTML =
+                    '<option value="">全部科室</option>' +
+                    Array.from(deptSet).map(function(d) { return `<option value="${RehabStore.escapeHtml(d)}">${RehabStore.escapeHtml(d)}</option>`; }).join('');
+
+                const staffList = RehabStore.getStaffList().filter(function(s) {
+                    return s.status !== 'inactive';
+                });
+                document.getElementById('executorFilter').innerHTML =
+                    '<option value="">全部执行人</option>' +
+                    staffList.map(function(s) { return `<option value="${s.id}">${RehabStore.escapeHtml(s.name)}</option>`; }).join('');
+            }
+
+            function getFilteredBills() {
+                const maps = buildLookupMaps();
+                const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).map(function(b) {
+                    return enrichBill(b, maps);
+                });
+
+                const nameKw = state.patientName.trim().toLowerCase();
+                const noKw = state.inpatientNo.trim().toLowerCase();
+                const itemKw = state.itemName.trim().toLowerCase();
+
+                return bills.filter(function(row) {
+                    const pat = row._pat;
+                    if (state.scheduledDate && row._scheduledDate !== state.scheduledDate) return false;
+                    if (state.actualDate && row._actualExecDate !== state.actualDate) return false;
+                    if (nameKw && !(pat.name || '').toLowerCase().includes(nameKw)) return false;
+                    if (noKw && !String(row._inpatientNo || '').toLowerCase().includes(noKw)) return false;
+                    if (itemKw && !(row.treatmentItemName || '').toLowerCase().includes(itemKw)) return false;
+                    if (state.ward && (pat.wardName || '') !== state.ward) return false;
+                    if (state.dept && (pat.deptName || '') !== state.dept && (row._execDept || '') !== state.dept) return false;
+                    if (state.executorId && String(row.therapistId) !== state.executorId) return false;
+                    if (state.status) {
+                        const st = row.status === 'voided' ? 'voided' : 'active';
+                        if (st !== state.status) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function render() {
+                const list = getFilteredBills();
+                const validSum = list
+                    .filter(function(b) { return b.status !== 'voided'; })
+                    .reduce(function(sum, b) { return sum + (Number(b.amount) || 0); }, 0);
+                const refundSum = list
+                    .filter(function(b) { return b.status === 'voided'; })
+                    .reduce(function(sum, b) { return sum + (Number(b.amount) || 0); }, 0);
+
+                toolbarSummary.innerHTML = `
+                    <span>有效计费总额：<strong>¥${validSum.toFixed(2)}</strong></span>
+                    <span>已退费金额：<span style="color:var(--text-secondary);">¥${refundSum.toFixed(2)}</span></span>
+                `;
+
+                const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
+                if (state.currentPage > totalPages) state.currentPage = totalPages;
+                const start = (state.currentPage - 1) * state.pageSize;
+                const pageItems = list.slice(start, start + state.pageSize);
+
+                if (pageItems.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="18">暂无匹配计费记录</td></tr>';
+                } else {
+                    tableBody.innerHTML = pageItems.map(function(b, idx) {
+                        const pat = b._pat;
+                        const isVoided = b.status === 'voided';
+                        const unitPriceText = Number(b.unitPrice || 0).toFixed(2);
+                        const amountText = Number(b.amount || 0).toFixed(2);
+
+                        return `
+                            <tr data-blid="${b.id}" class="${isVoided ? 'bill-refunded-row' : ''}">
+                                <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(b._planNo)}</td>
+                                <td class="time-cell">${RehabStore.escapeHtml(b._billingDateTime)}</td>
+                                <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
+                                <td class="time-cell">${RehabStore.escapeHtml(b._inpatientNo)}</td>
+                                <td>${RehabStore.escapeHtml(b._admissionCount)}</td>
+                                <td>${RehabStore.escapeHtml(b._wardName)}</td>
+                                <td>${RehabStore.escapeHtml(b._deptName)}</td>
+                                <td>${RehabStore.escapeHtml(b.treatmentItemName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(b.hisItemCode || '-')}</td>
+                                <td class="text-right">${b.quantity !== undefined && b.quantity !== null ? b.quantity : 1}</td>
+                                <td class="text-right">${unitPriceText}</td>
+                                <td class="text-right">${isVoided ? '<s>' + amountText + '</s>' : amountText}</td>
+                                <td>${RehabStore.escapeHtml(b._execDept)}</td>
+                                <td>${RehabStore.escapeHtml(b.therapistName || '-')}</td>
+                                <td><span class="plain-tag${isVoided ? ' is-danger' : ' is-primary'}">${isVoided ? '已退费' : '正常'}</span></td>
+                                <td class="time-cell">${RehabStore.escapeHtml(b._operatedAt)}</td>
+                                <td class="sticky-col-right">
+                                    ${isVoided
+                                        ? '<span style="color:var(--text-secondary);">-</span>'
+                                        : '<button type="button" class="row-btn is-danger action-refund-bill">退费</button>'}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                totalCountEl.textContent = list.length;
+                jumpPageInput.max = totalPages;
+                jumpPageInput.value = state.currentPage;
+                let pHtml = `<button type="button" class="page-btn" data-action="prev" ${state.currentPage <= 1 ? 'disabled' : ''}><i class="fas fa-angle-left"></i></button>`;
+                for (let p = 1; p <= totalPages; p++) {
+                    pHtml += `<button type="button" class="page-btn${p === state.currentPage ? ' active' : ''}" data-page="${p}">${p}</button>`;
+                }
+                pHtml += `<button type="button" class="page-btn" data-action="next" ${state.currentPage >= totalPages ? 'disabled' : ''}><i class="fas fa-angle-right"></i></button>`;
+                paginationPages.innerHTML = pHtml;
+            }
+
+            tableBody.addEventListener('click', function(e) {
+                const refundBtn = e.target.closest('.action-refund-bill');
+                if (!refundBtn) return;
+                const row = refundBtn.closest('tr[data-blid]');
+                if (!row) return;
+                const blid = row.getAttribute('data-blid');
+                const maps = buildLookupMaps();
+                const raw = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).find(function(b) { return b.id === blid; });
+                if (!raw || raw.status === 'voided') return;
+
+                const bill = enrichBill(raw, maps);
+                state.refundingBillId = blid;
+                document.getElementById('refundBrief').innerHTML = `
+                    <div>患者：${RehabStore.escapeHtml(bill._pat.name || '-')}（住院号：${RehabStore.escapeHtml(bill._inpatientNo)}）</div>
+                    <div>计划编号：${RehabStore.escapeHtml(bill._planNo)} ｜ 项目：${RehabStore.escapeHtml(bill.treatmentItemName)}</div>
+                    <div>退费金额：<strong>¥${Number(bill.amount || 0).toFixed(2)}</strong></div>
+                `;
+                document.getElementById('refundReasonInput').value = '';
+                document.getElementById('refundModal').classList.add('is-open');
+            });
+
+            document.getElementById('confirmRefundBtn').addEventListener('click', function() {
+                const reason = document.getElementById('refundReasonInput').value.trim();
+                if (!reason) {
+                    showMessage('请填写退费原因', 'error');
+                    return;
+                }
+                const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []);
+                const target = bills.find(function(b) { return b.id === state.refundingBillId; });
+                if (!target || target.status === 'voided') return;
+
+                const nowSec = formatNowSeconds();
+                target.status = 'voided';
+                target.voidReason = reason;
+                target.voidedAt = nowSec;
+                target.operatedAt = nowSec;
+                target.refundedBy = actor.name;
+                RehabStore.write(RehabStore.KEYS.BILLING_LEDGER, bills);
+
+                document.getElementById('refundModal').classList.remove('is-open');
+                render();
+                showMessage('退费成功', 'success');
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                state.scheduledDate = document.getElementById('scheduledDateFilter').value;
+                state.actualDate = document.getElementById('actualDateFilter').value;
+                state.patientName = document.getElementById('patientNameFilter').value;
+                state.inpatientNo = document.getElementById('inpatientNoFilter').value;
+                state.itemName = document.getElementById('itemNameFilter').value;
+                state.ward = document.getElementById('wardFilter').value;
+                state.dept = document.getElementById('deptFilter').value;
+                state.executorId = document.getElementById('executorFilter').value;
+                state.status = document.getElementById('statusFilter').value;
+                state.currentPage = 1;
+                render();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('scheduledDateFilter').value = '';
+                document.getElementById('actualDateFilter').value = '';
+                document.getElementById('patientNameFilter').value = '';
+                document.getElementById('inpatientNoFilter').value = '';
+                document.getElementById('itemNameFilter').value = '';
+                document.getElementById('wardFilter').value = '';
+                document.getElementById('deptFilter').value = '';
+                document.getElementById('executorFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                state.scheduledDate = '';
+                state.actualDate = '';
+                state.patientName = '';
+                state.inpatientNo = '';
+                state.itemName = '';
+                state.ward = '';
+                state.dept = '';
+                state.executorId = '';
+                state.status = '';
+                state.currentPage = 1;
+                render();
+            });
+
+            pageSizeSelect.addEventListener('change', function() {
+                state.pageSize = parseInt(this.value, 10) || 10;
+                state.currentPage = 1;
+                render();
+            });
+
+            paginationPages.addEventListener('click', function(e) {
+                const btn = e.target.closest('.page-btn');
+                if (!btn || btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                const pageAttr = btn.getAttribute('data-page');
+                const totalPages = Math.max(1, Math.ceil(getFilteredBills().length / state.pageSize));
+                if (action === 'prev') state.currentPage = Math.max(1, state.currentPage - 1);
+                else if (action === 'next') state.currentPage = Math.min(totalPages, state.currentPage + 1);
+                else if (pageAttr) state.currentPage = parseInt(pageAttr, 10);
+                render();
+            });
+
+            jumpPageInput.addEventListener('change', function() {
+                const totalPages = Math.max(1, Math.ceil(getFilteredBills().length / state.pageSize));
+                let p = parseInt(this.value, 10);
+                if (isNaN(p) || p < 1) p = 1;
+                if (p > totalPages) p = totalPages;
+                state.currentPage = p;
+                render();
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            initFilterOptions();
+            render();
+        });
+    </script>
+</body>
+</html>

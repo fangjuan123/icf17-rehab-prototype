@@ -3,33 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>康复管理系统 - 治疗执行与计费</title>
+    <title>康复管理系统 - 治疗执行</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
     <style>
-        .sig-wrap {
-            width: 100%;
-            height: 110px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            background-color: #fff;
-            overflow: hidden;
-        }
-
-        .sig-canvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-            cursor: crosshair;
-            touch-action: none;
-        }
-
         .summary-strip {
             display: flex;
             align-items: center;
             gap: 20px;
             font-size: 14px;
             color: var(--text-regular);
+            flex-wrap: wrap;
+        }
+
+        .batch-toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .task-data-table {
+            min-width: 1640px;
+        }
+
+        .record-data-table {
+            min-width: 1480px;
+        }
+
+        .time-cell {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .modal-brief-box {
+            background-color: #f7f8fa;
+            padding: 10px 12px;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-regular);
+            line-height: 1.6;
+        }
+
+        .modal-brief-list {
+            margin: 6px 0 0;
+            padding-left: 18px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            max-height: 110px;
+            overflow-y: auto;
         }
     </style>
 </head>
@@ -42,7 +65,7 @@
                 <div class="breadcrumb">
                     <i class="fas fa-home"></i>
                     <span>首页</span>
-                    <span>治疗执行与计费</span>
+                    <span>治疗执行</span>
                 </div>
 
                 <div class="user-info">
@@ -55,12 +78,11 @@
             </div>
 
             <div class="content">
-                <h1 class="page-title">治疗执行与计费</h1>
+                <h1 class="page-title">治疗执行</h1>
 
                 <div class="tab-bar" id="mainTabs">
                     <div class="tab-item active" data-tab="tasks">待执行任务（<span id="pendingTaskTabCount">0</span>）</div>
                     <div class="tab-item" data-tab="records">执行记录（<span id="recordTabCount">0</span>）</div>
-                    <div class="tab-item" data-tab="billing">内部计费台账（<span id="billingTabCount">0</span>）</div>
                 </div>
 
                 <!-- 筛选条件栏 -->
@@ -79,6 +101,14 @@
                                 <label class="filter-label" for="therapistFilter">治疗师</label>
                                 <select id="therapistFilter" class="filter-select"></select>
                             </div>
+                            <div class="filter-item" id="taskStatusFilterWrap">
+                                <label class="filter-label" for="taskStatusFilter">执行状态</label>
+                                <select id="taskStatusFilter" class="filter-select">
+                                    <option value="">全部状态</option>
+                                    <option value="waiting">待执行</option>
+                                    <option value="in_progress">执行中</option>
+                                </select>
+                            </div>
                             <div class="filter-item">
                                 <label class="filter-label" for="dateFilter">日期</label>
                                 <input type="date" id="dateFilter" class="filter-input">
@@ -96,10 +126,11 @@
                 <div class="panel-card list-card">
                     <div class="table-toolbar" id="tableToolbar" style="display:none;">
                         <div class="table-toolbar-left summary-strip" id="toolbarSummary"></div>
+                        <div class="table-toolbar-right batch-toolbar-actions" id="toolbarActions"></div>
                     </div>
 
                     <div class="table-wrapper">
-                        <table class="data-table">
+                        <table class="data-table" id="mainDataTable">
                             <thead id="tableHead"></thead>
                             <tbody id="tableBody"></tbody>
                         </table>
@@ -125,58 +156,85 @@
         </div>
     </div>
 
-    <!-- 执行打卡弹窗 -->
-    <div class="proto-modal-overlay" id="execModal">
+    <!-- 开始执行弹窗（单个 / 批量） -->
+    <div class="proto-modal-overlay" id="startExecModal">
         <div class="proto-modal-dialog">
             <div class="proto-modal-header">
-                <h3>治疗任务执行打卡</h3>
-                <button type="button" class="proto-modal-close" data-close="execModal">&times;</button>
+                <h3 id="startExecModalTitle">开始执行</h3>
+                <button type="button" class="proto-modal-close" data-close="startExecModal">&times;</button>
             </div>
             <div class="proto-modal-body">
                 <div class="proto-form-grid">
-                    <div class="proto-form-field is-full" id="execBrief" style="background:#f7f8fa;padding:10px 12px;border:1px solid #ebeef5;border-radius:4px;font-size:14px;"></div>
-                    <div class="proto-form-field">
-                        <label class="proto-field-label" for="exDate"><span class="required-mark">*</span>执行日期</label>
-                        <input type="date" id="exDate" class="proto-input">
-                    </div>
-                    <div class="proto-form-field">
-                        <label class="proto-field-label" for="exDevice">实际使用设备</label>
-                        <select id="exDevice" class="proto-select"></select>
-                    </div>
-                    <div class="proto-form-field">
-                        <label class="proto-field-label" for="exStart"><span class="required-mark">*</span>开始时间</label>
-                        <input type="time" id="exStart" class="proto-input" value="09:00">
-                    </div>
-                    <div class="proto-form-field">
-                        <label class="proto-field-label" for="exEnd"><span class="required-mark">*</span>结束时间</label>
-                        <input type="time" id="exEnd" class="proto-input" value="09:30">
-                    </div>
-                    <div class="proto-form-field">
-                        <label class="proto-field-label" for="exQty"><span class="required-mark">*</span>计费数量</label>
-                        <input type="number" id="exQty" class="proto-input" min="1" max="10" value="1">
-                    </div>
-                    <div class="proto-form-field">
-                        <label class="proto-field-label" for="exPricePreview">锁定单价 / 应收金额</label>
-                        <input type="text" id="exPricePreview" class="proto-input" readonly>
-                    </div>
                     <div class="proto-form-field is-full">
-                        <label class="proto-field-label" for="exNote">执行情况与患者反应</label>
-                        <textarea id="exNote" class="proto-textarea" placeholder="请输入本次治疗执行情况"></textarea>
+                        <div class="modal-brief-box" id="startExecBrief"></div>
                     </div>
-                    <div class="proto-form-field is-full">
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <span class="proto-field-label">患者签字确认</span>
-                            <button type="button" class="row-btn" id="clearExecSigBtn">清空签名</button>
-                        </div>
-                        <div class="sig-wrap" id="execSigWrap">
-                            <canvas id="execSigCanvas" class="sig-canvas"></canvas>
-                        </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="startExecTime"><span class="required-mark">*</span>开始时间</label>
+                        <input type="datetime-local" id="startExecTime" class="proto-input" step="1">
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="startExecDevice">使用设备</label>
+                        <select id="startExecDevice" class="proto-select"></select>
                     </div>
                 </div>
             </div>
             <div class="proto-modal-footer">
-                <button type="button" class="ui-btn ui-btn-default" data-close="execModal">取消</button>
-                <button type="button" class="ui-btn ui-btn-primary" id="confirmExecBtn">完成执行并生成计费</button>
+                <button type="button" class="ui-btn ui-btn-default" data-close="startExecModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmStartExecBtn">确认开始执行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结束执行弹窗（单个 / 批量） -->
+    <div class="proto-modal-overlay" id="finishExecModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3 id="finishExecModalTitle">结束执行</h3>
+                <button type="button" class="proto-modal-close" data-close="finishExecModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <div class="modal-brief-box" id="finishExecBrief"></div>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="finishExecTime"><span class="required-mark">*</span>结束时间</label>
+                        <input type="datetime-local" id="finishExecTime" class="proto-input" step="1">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="finishExecEffect">执行效果情况</label>
+                        <textarea id="finishExecEffect" class="proto-textarea" placeholder="请输入本次治疗执行效果及患者耐受情况"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="finishExecModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmFinishExecBtn">确认结束执行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 取消任务弹窗 -->
+    <div class="proto-modal-overlay" id="cancelTaskModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>取消治疗任务</h3>
+                <button type="button" class="proto-modal-close" data-close="cancelTaskModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <div class="modal-brief-box" id="cancelTaskBrief"></div>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="cancelReasonInput"><span class="required-mark">*</span>取消原因</label>
+                        <textarea id="cancelReasonInput" class="proto-textarea" placeholder="请输入取消原因"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="cancelTaskModal">返回</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmCancelTaskBtn">确认取消</button>
             </div>
         </div>
     </div>
@@ -203,7 +261,6 @@
             initSidebar('treatment');
 
             const actor = RehabStore.getCurrentActor();
-            const canVoidBilling = true;
 
             const state = {
                 activeTab: 'tasks',
@@ -212,73 +269,60 @@
                 patientName: '',
                 itemName: '',
                 therapistId: '',
+                taskStatus: '',
                 date: '',
-                executingTaskId: null,
-                executingUnitPrice: 0
+                selectedTaskIds: new Set(),
+                operatingTaskIds: [],
+                cancellingTaskId: null
             };
 
             const tableToolbar = document.getElementById('tableToolbar');
             const toolbarSummary = document.getElementById('toolbarSummary');
+            const toolbarActions = document.getElementById('toolbarActions');
+            const mainDataTable = document.getElementById('mainDataTable');
             const tableHead = document.getElementById('tableHead');
             const tableBody = document.getElementById('tableBody');
             const totalCountEl = document.getElementById('totalCount');
             const pageSizeSelect = document.getElementById('pageSizeSelect');
             const paginationPages = document.getElementById('paginationPages');
             const jumpPageInput = document.getElementById('jumpPageInput');
+            const taskStatusFilterWrap = document.getElementById('taskStatusFilterWrap');
 
-            const execSigWrap = document.getElementById('execSigWrap');
-            const execSigCanvas = document.getElementById('execSigCanvas');
-            const execSigCtx = execSigCanvas.getContext('2d');
-            let isDrawing = false;
-            let hasExecSig = false;
-
-            function initSigPad() {
-                const rect = execSigWrap.getBoundingClientRect();
-                const w = Math.max(240, Math.floor(rect.width));
-                const h = Math.max(100, Math.floor(rect.height));
-                const dpr = window.devicePixelRatio || 1;
-                execSigCanvas.width = Math.floor(w * dpr);
-                execSigCanvas.height = Math.floor(h * dpr);
-                execSigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                execSigCtx.clearRect(0, 0, w, h);
-                execSigCtx.strokeStyle = '#303133';
-                execSigCtx.lineWidth = 2;
-                execSigCtx.lineCap = 'round';
-                execSigCtx.lineJoin = 'round';
-                hasExecSig = false;
+            function formatNowSeconds() {
+                const d = new Date();
+                const pad = function(n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' '
+                    + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
             }
 
-            execSigCanvas.addEventListener('pointerdown', function(e) {
-                e.preventDefault();
-                execSigCanvas.setPointerCapture(e.pointerId);
-                const r = execSigCanvas.getBoundingClientRect();
-                isDrawing = true;
-                hasExecSig = true;
-                execSigCtx.beginPath();
-                execSigCtx.moveTo(e.clientX - r.left, e.clientY - r.top);
-                execSigCtx.lineTo(e.clientX - r.left + 0.1, e.clientY - r.top + 0.1);
-                execSigCtx.stroke();
-            });
-
-            execSigCanvas.addEventListener('pointermove', function(e) {
-                if (!isDrawing) return;
-                e.preventDefault();
-                const r = execSigCanvas.getBoundingClientRect();
-                execSigCtx.lineTo(e.clientX - r.left, e.clientY - r.top);
-                execSigCtx.stroke();
-            });
-
-            function stopSig(e) {
-                if (!isDrawing) return;
-                isDrawing = false;
-                execSigCtx.closePath();
-                if (e && e.pointerId !== undefined && execSigCanvas.hasPointerCapture(e.pointerId)) {
-                    execSigCanvas.releasePointerCapture(e.pointerId);
-                }
+            function normalizeDateTimeSeconds(val) {
+                if (!val) return '';
+                const s = String(val).trim().replace('T', ' ');
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(s)) return s;
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(s)) return s + ':00';
+                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + ' 09:00:00';
+                return s;
             }
-            execSigCanvas.addEventListener('pointerup', stopSig);
-            execSigCanvas.addEventListener('pointercancel', stopSig);
-            document.getElementById('clearExecSigBtn').addEventListener('click', initSigPad);
+
+            function toDatetimeLocalSeconds(val) {
+                return normalizeDateTimeSeconds(val || formatNowSeconds()).replace(' ', 'T');
+            }
+
+            function calcDurationMinutes(startFull, endFull) {
+                const sDt = new Date(normalizeDateTimeSeconds(startFull).replace(' ', 'T'));
+                const eDt = new Date(normalizeDateTimeSeconds(endFull).replace(' ', 'T'));
+                if (isNaN(sDt.getTime()) || isNaN(eDt.getTime())) return 30;
+                const diffMin = Math.round((eDt.getTime() - sDt.getTime()) / 60000);
+                return Math.max(1, diffMin);
+            }
+
+            function isWaitingStatus(status) {
+                return status === 'pending' || status === 'accepted';
+            }
+
+            function isActiveTaskStatus(status) {
+                return isWaitingStatus(status) || status === 'in_progress';
+            }
 
             function initTherapistFilter() {
                 const therapists = RehabStore.getStaffList().filter(function(s) {
@@ -297,16 +341,49 @@
                 return map;
             }
 
+            function buildPlanLookupMaps() {
+                const dispatchMap = {};
+                RehabStore.read(RehabStore.KEYS.DISPATCH_ORDERS, []).forEach(function(d) {
+                    dispatchMap[d.id] = d;
+                });
+                const planByPatient = {};
+                RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).forEach(function(pl) {
+                    if (!planByPatient[pl.patientId]) planByPatient[pl.patientId] = pl;
+                });
+                return { dispatchMap, planByPatient };
+            }
+
+            function resolvePlanNo(row, planMaps) {
+                if (row.planNo) return row.planNo;
+                const d = row.dispatchId ? planMaps.dispatchMap[row.dispatchId] : null;
+                if (d && d.prspId) return d.prspId;
+                const pl = planMaps.planByPatient[row.patientId];
+                return (pl && pl.id) || '-';
+            }
+
+            function getInpatientNo(pat) {
+                if (!pat) return '-';
+                return pat.inpatientNo || (pat.visitType === '住院' ? (pat.visitNo || '-') : '-');
+            }
+
+            function formatScheduledDateTime(row) {
+                const raw = row.scheduledDateTime || row.scheduledDate || '';
+                if (!raw) return '-';
+                return normalizeDateTimeSeconds(raw);
+            }
+
             function getSourceList() {
                 if (state.activeTab === 'tasks') {
                     return RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).filter(function(t) {
-                        return t.status === 'pending' || t.status === 'accepted';
+                        return isActiveTaskStatus(t.status);
+                    }).sort(function(a, b) {
+                        const aRun = a.status === 'in_progress' ? 0 : 1;
+                        const bRun = b.status === 'in_progress' ? 0 : 1;
+                        if (aRun !== bRun) return aRun - bRun;
+                        return (a.scheduledDate || '').localeCompare(b.scheduledDate || '');
                     });
                 }
-                if (state.activeTab === 'records') {
-                    return RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []);
-                }
-                return RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []);
+                return RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []);
             }
 
             function getFilteredList() {
@@ -318,81 +395,102 @@
                     const matchPat = !pKw || (pat.name || '').toLowerCase().includes(pKw);
                     const matchItem = !iKw || (row.treatmentItemName || '').toLowerCase().includes(iKw);
                     const matchTh = !state.therapistId || String(row.therapistId) === state.therapistId;
-                    const rowDate = row.scheduledDate || row.execDate || row.billingDate || '';
+                    const rowDate = String(row.scheduledDateTime || row.scheduledDate || row.execDate || '').slice(0, 10);
                     const matchDate = !state.date || rowDate === state.date;
-                    return matchPat && matchItem && matchTh && matchDate;
+                    let matchStatus = true;
+                    if (state.activeTab === 'tasks' && state.taskStatus) {
+                        if (state.taskStatus === 'waiting') matchStatus = isWaitingStatus(row.status);
+                        else if (state.taskStatus === 'in_progress') matchStatus = row.status === 'in_progress';
+                    }
+                    return matchPat && matchItem && matchTh && matchDate && matchStatus;
                 });
             }
 
             function updateTabCounts() {
-                const pendingTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).filter(function(t) {
-                    return t.status === 'pending' || t.status === 'accepted';
+                const activeTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).filter(function(t) {
+                    return isActiveTaskStatus(t.status);
                 });
-                document.getElementById('pendingTaskTabCount').textContent = pendingTasks.length;
+                document.getElementById('pendingTaskTabCount').textContent = activeTasks.length;
                 document.getElementById('recordTabCount').textContent = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).length;
-                document.getElementById('billingTabCount').textContent = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).length;
+            }
+
+            function syncSelectionWithActiveTasks(list) {
+                const validIds = new Set(list.map(function(t) { return t.id; }));
+                Array.from(state.selectedTaskIds).forEach(function(id) {
+                    if (!validIds.has(id)) state.selectedTaskIds.delete(id);
+                });
+            }
+
+            function updateBatchToolbar(list) {
+                const selectedTasks = list.filter(function(t) { return state.selectedTaskIds.has(t.id); });
+                const selCount = selectedTasks.length;
+                const waitingCount = list.filter(function(t) { return isWaitingStatus(t.status); }).length;
+                const runningCount = list.filter(function(t) { return t.status === 'in_progress'; }).length;
+
+                toolbarSummary.innerHTML = `
+                    <span>待执行：<strong>${waitingCount}</strong></span>
+                    <span>执行中：<strong>${runningCount}</strong></span>
+                    <span>已勾选：<strong>${selCount}</strong> 项</span>
+                `;
+                toolbarActions.innerHTML = `
+                    <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" id="batchStartBtn" ${selCount === 0 ? 'disabled' : ''}>批量开始执行</button>
+                    <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="batchFinishBtn" ${selCount === 0 ? 'disabled' : ''}>批量结束执行</button>
+                `;
             }
 
             function render() {
                 updateTabCounts();
+                taskStatusFilterWrap.style.display = state.activeTab === 'tasks' ? '' : 'none';
+
                 const list = getFilteredList();
                 const pMap = getPatientMap();
+                const planMaps = buildPlanLookupMaps();
 
                 if (state.activeTab === 'tasks') {
-                    tableToolbar.style.display = 'none';
+                    syncSelectionWithActiveTasks(list);
+                    tableToolbar.style.display = 'flex';
+                    mainDataTable.className = 'data-table has-sticky-cols task-data-table';
+                    updateBatchToolbar(list);
                     tableHead.innerHTML = `
                         <tr>
-                            <th style="width: 56px;">序号</th>
-                            <th>患者姓名</th>
-                            <th>住院/门诊号</th>
-                            <th>病区/床号</th>
-                            <th>治疗项目</th>
-                            <th>次序</th>
-                            <th>计划日期</th>
-                            <th>责任治疗师</th>
-                            <th>状态</th>
-                            <th style="width: 190px;">操作</th>
-                        </tr>
-                    `;
-                } else if (state.activeTab === 'records') {
-                    tableToolbar.style.display = 'none';
-                    tableHead.innerHTML = `
-                        <tr>
-                            <th style="width: 56px;">序号</th>
-                            <th>执行日期</th>
-                            <th>起止时间</th>
-                            <th>患者姓名</th>
-                            <th>治疗项目</th>
-                            <th>执行治疗师</th>
-                            <th>使用设备</th>
-                            <th>耗时(分)</th>
-                            <th>计费(元)</th>
-                            <th style="width: 100px;">操作</th>
+                            <th style="width: 44px;"><input type="checkbox" id="taskSelectAll"></th>
+                            <th style="width: 52px;">序号</th>
+                            <th style="width: 108px;">计划编号</th>
+                            <th style="width: 92px;">患者姓名</th>
+                            <th style="width: 112px;">住院号</th>
+                            <th style="width: 78px;">住院次数</th>
+                            <th style="width: 108px;">病区</th>
+                            <th style="width: 112px;">科室</th>
+                            <th style="width: 74px;">床号</th>
+                            <th style="width: 150px;">治疗项目</th>
+                            <th style="width: 156px;">计划日期时间</th>
+                            <th style="width: 92px;">责任治疗师</th>
+                            <th style="width: 156px;">开始时间</th>
+                            <th style="width: 150px;">使用设备</th>
+                            <th style="width: 82px;">状态</th>
+                            <th style="width: 146px;" class="sticky-col-right">操作</th>
                         </tr>
                     `;
                 } else {
-                    tableToolbar.style.display = 'flex';
-                    const validSum = list.filter(function(b) { return b.status !== 'voided'; }).reduce(function(s, b) { return s + (Number(b.amount) || 0); }, 0);
-                    const voidSum = list.filter(function(b) { return b.status === 'voided'; }).reduce(function(s, b) { return s + (Number(b.amount) || 0); }, 0);
-                    toolbarSummary.innerHTML = `
-                        <span>有效计费总额：<strong>¥${validSum.toFixed(2)}</strong></span>
-                        <span>已冲销金额：<span style="color:var(--text-secondary);">¥${voidSum.toFixed(2)}</span></span>
-                        <span>HIS 对接状态：<span class="plain-tag">一期本地台账（二期回传记账）</span></span>
-                    `;
+                    tableToolbar.style.display = 'none';
+                    toolbarActions.innerHTML = '';
+                    mainDataTable.className = 'data-table has-sticky-cols record-data-table';
                     tableHead.innerHTML = `
                         <tr>
-                            <th style="width: 56px;">序号</th>
-                            <th>计费流水号</th>
-                            <th>计费日期</th>
-                            <th>患者姓名</th>
-                            <th>治疗项目</th>
-                            <th>HIS编码</th>
-                            <th>数量 × 单价</th>
-                            <th>金额(元)</th>
-                            <th>执行人</th>
-                            <th>HIS记账状态</th>
-                            <th>账单状态</th>
-                            <th style="width: 110px;">操作</th>
+                            <th style="width: 52px;">序号</th>
+                            <th style="width: 108px;">计划编号</th>
+                            <th style="width: 104px;">执行日期</th>
+                            <th style="width: 148px;">起止时间</th>
+                            <th style="width: 92px;">患者姓名</th>
+                            <th style="width: 112px;">住院号</th>
+                            <th style="width: 108px;">病区</th>
+                            <th style="width: 112px;">科室</th>
+                            <th style="width: 150px;">治疗项目</th>
+                            <th style="width: 92px;">执行治疗师</th>
+                            <th style="width: 148px;">使用设备</th>
+                            <th style="width: 78px;">耗时(分)</th>
+                            <th style="width: 88px;" class="text-right">计费(元)</th>
+                            <th style="width: 84px;" class="sticky-col-right">操作</th>
                         </tr>
                     `;
                 }
@@ -403,71 +501,79 @@
                 const pageItems = list.slice(start, start + state.pageSize);
 
                 if (pageItems.length === 0) {
-                    const cols = state.activeTab === 'billing' ? 12 : 10;
+                    const cols = state.activeTab === 'tasks' ? 16 : 14;
                     tableBody.innerHTML = `<tr class="empty-row"><td colspan="${cols}">暂无匹配数据</td></tr>`;
+                    const selAllEl = document.getElementById('taskSelectAll');
+                    if (selAllEl) {
+                        selAllEl.checked = false;
+                        selAllEl.disabled = true;
+                    }
                 } else if (state.activeTab === 'tasks') {
                     tableBody.innerHTML = pageItems.map(function(t, idx) {
                         const pat = pMap[t.patientId] || {};
-                        const wardBed = pat.bedNo && pat.bedNo !== '-' ? `${pat.wardName} / ${pat.bedNo}` : (pat.wardName || '-');
-                        const isPending = t.status === 'pending';
+                        const planNo = resolvePlanNo(t, planMaps);
+                        const inpatientNo = getInpatientNo(pat);
+                        const admCountText = (pat.visitType === '住院' && pat.admissionCount) ? String(pat.admissionCount) : '-';
+                        const isRunning = t.status === 'in_progress';
+                        const checked = state.selectedTaskIds.has(t.id) ? ' checked' : '';
+                        const startTimeText = isRunning && t.actualStartTime ? t.actualStartTime : '-';
+                        const deviceText = isRunning ? (t.deviceName || '无专用设备') : '-';
+
                         return `
                             <tr data-rtid="${t.id}">
+                                <td><input type="checkbox" class="task-row-check" value="${t.id}"${checked}></td>
                                 <td>${start + idx + 1}</td>
+                                <td>${RehabStore.escapeHtml(planNo)}</td>
                                 <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
-                                <td>${RehabStore.escapeHtml(pat.visitNo || '-')}</td>
-                                <td>${RehabStore.escapeHtml(wardBed)}</td>
+                                <td class="time-cell">${RehabStore.escapeHtml(inpatientNo)}</td>
+                                <td>${RehabStore.escapeHtml(admCountText)}</td>
+                                <td>${RehabStore.escapeHtml(pat.wardName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(pat.deptName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(pat.bedNo || '-')}</td>
                                 <td>${RehabStore.escapeHtml(t.treatmentItemName)}</td>
-                                <td>第 ${t.seqNo} 次</td>
-                                <td>${RehabStore.escapeHtml(t.scheduledDate)}</td>
-                                <td>${RehabStore.escapeHtml(t.therapistName)}</td>
-                                <td><span class="plain-tag${isPending ? ' is-warn' : ' is-primary'}">${isPending ? '待接单' : '待执行'}</span></td>
-                                <td>
+                                <td class="time-cell">${RehabStore.escapeHtml(formatScheduledDateTime(t))}</td>
+                                <td>${RehabStore.escapeHtml(t.therapistName || '-')}</td>
+                                <td class="time-cell">${RehabStore.escapeHtml(startTimeText)}</td>
+                                <td>${RehabStore.escapeHtml(deviceText)}</td>
+                                <td><span class="plain-tag${isRunning ? ' is-primary' : ''}">${isRunning ? '执行中' : '待执行'}</span></td>
+                                <td class="sticky-col-right">
                                     <div class="row-actions">
-                                        ${isPending ? '<button type="button" class="row-btn is-primary action-accept-task">接单</button>' : '<button type="button" class="row-btn is-primary action-exec-task">执行打卡</button>'}
+                                        ${isRunning
+                                            ? '<button type="button" class="row-btn is-primary action-finish-task">结束执行</button>'
+                                            : '<button type="button" class="row-btn is-primary action-start-task">开始执行</button>'}
                                         <button type="button" class="row-btn is-danger action-cancel-task">取消</button>
                                     </div>
                                 </td>
                             </tr>
                         `;
                     }).join('');
-                } else if (state.activeTab === 'records') {
+
+                    const selAllEl = document.getElementById('taskSelectAll');
+                    if (selAllEl) {
+                        selAllEl.disabled = false;
+                        selAllEl.checked = pageItems.length > 0 && pageItems.every(function(t) { return state.selectedTaskIds.has(t.id); });
+                    }
+                } else {
                     tableBody.innerHTML = pageItems.map(function(r, idx) {
                         const pat = pMap[r.patientId] || {};
+                        const planNo = resolvePlanNo(r, planMaps);
+                        const inpatientNo = getInpatientNo(pat);
                         return `
                             <tr data-exid="${r.id}">
                                 <td>${start + idx + 1}</td>
-                                <td>${RehabStore.escapeHtml(r.execDate)}</td>
-                                <td>${RehabStore.escapeHtml(r.startTime)} ~ ${RehabStore.escapeHtml(r.endTime)}</td>
+                                <td>${RehabStore.escapeHtml(planNo)}</td>
+                                <td>${RehabStore.escapeHtml(r.execDate || '-')}</td>
+                                <td class="time-cell">${RehabStore.escapeHtml(r.startTime || '-')} ~ ${RehabStore.escapeHtml(r.endTime || '-')}</td>
                                 <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
+                                <td class="time-cell">${RehabStore.escapeHtml(inpatientNo)}</td>
+                                <td>${RehabStore.escapeHtml(pat.wardName || '-')}</td>
+                                <td>${RehabStore.escapeHtml(pat.deptName || '-')}</td>
                                 <td>${RehabStore.escapeHtml(r.treatmentItemName)}</td>
                                 <td>${RehabStore.escapeHtml(r.therapistName)}</td>
                                 <td>${RehabStore.escapeHtml(r.deviceName || '无专用设备')}</td>
                                 <td>${r.durationMin}</td>
-                                <td>¥${Number(r.amount || 0).toFixed(2)}</td>
-                                <td><button type="button" class="row-btn is-primary action-view-rec">详情</button></td>
-                            </tr>
-                        `;
-                    }).join('');
-                } else {
-                    tableBody.innerHTML = pageItems.map(function(b, idx) {
-                        const pat = pMap[b.patientId] || {};
-                        const isVoided = b.status === 'voided';
-                        return `
-                            <tr data-blid="${b.id}" style="${isVoided ? 'opacity:0.6;' : ''}">
-                                <td>${start + idx + 1}</td>
-                                <td>${RehabStore.escapeHtml(b.billingNo)}</td>
-                                <td>${RehabStore.escapeHtml(b.billingDate)}</td>
-                                <td>${RehabStore.escapeHtml(pat.name || '-')}</td>
-                                <td>${RehabStore.escapeHtml(b.treatmentItemName)}</td>
-                                <td>${RehabStore.escapeHtml(b.hisItemCode || '-')}</td>
-                                <td>${b.quantity} × ¥${b.unitPrice}</td>
-                                <td>${isVoided ? '<s>¥' + Number(b.amount).toFixed(2) + '</s>' : '¥' + Number(b.amount).toFixed(2)}</td>
-                                <td>${RehabStore.escapeHtml(b.therapistName)}</td>
-                                <td><span class="plain-tag">仅本地记账</span></td>
-                                <td><span class="plain-tag${isVoided ? ' is-danger' : ' is-primary'}">${isVoided ? '已冲销' : '正常'}</span></td>
-                                <td>
-                                    ${(!isVoided && canVoidBilling) ? '<button type="button" class="row-btn is-danger action-void-bill">作废冲销</button>' : '-'}
-                                </td>
+                                <td class="text-right">¥${Number(r.amount || 0).toFixed(2)}</td>
+                                <td class="sticky-col-right"><button type="button" class="row-btn is-primary action-view-rec">详情</button></td>
                             </tr>
                         `;
                     }).join('');
@@ -484,134 +590,330 @@
                 paginationPages.innerHTML = pHtml;
             }
 
-            function updatePricePreview() {
-                const qty = Math.max(1, Number(document.getElementById('exQty').value) || 1);
-                const amount = qty * state.executingUnitPrice;
-                document.getElementById('exPricePreview').value = `单价 ¥${state.executingUnitPrice} / 小计 ¥${amount.toFixed(2)}`;
+            function findDefaultDeviceForItem(treatmentItemId, treatments, availableDevices) {
+                const tInfo = treatments.find(function(t) { return t.id === treatmentItemId; });
+                if (!tInfo || !tInfo.equipmentType) return null;
+                return availableDevices.find(function(d) { return d.category === tInfo.equipmentType; }) || null;
             }
 
-            document.getElementById('exQty').addEventListener('input', updatePricePreview);
+            function buildTaskBriefHtml(taskList, pMap, showStartInfo) {
+                const planMaps = buildPlanLookupMaps();
+                if (taskList.length === 1) {
+                    const t = taskList[0];
+                    const pat = pMap[t.patientId] || {};
+                    const planNo = resolvePlanNo(t, planMaps);
+                    const inpatientNo = getInpatientNo(pat);
+                    const extra = showStartInfo
+                        ? `<div>开始时间：${RehabStore.escapeHtml(t.actualStartTime || '-')} ｜ 使用设备：${RehabStore.escapeHtml(t.deviceName || '无专用设备')}</div>`
+                        : '';
+                    return `
+                        <div>患者：${RehabStore.escapeHtml(pat.name || '-')}（住院号：${RehabStore.escapeHtml(inpatientNo)} · ${RehabStore.escapeHtml(pat.wardName || '-')} · ${RehabStore.escapeHtml(pat.deptName || '-')} ${RehabStore.escapeHtml(pat.bedNo || '-')}）</div>
+                        <div>计划编号：${RehabStore.escapeHtml(planNo)} ｜ 项目：${RehabStore.escapeHtml(t.treatmentItemName)} ｜ 计划时间：${RehabStore.escapeHtml(formatScheduledDateTime(t))}</div>
+                        ${extra}
+                    `;
+                }
+                const preview = taskList.slice(0, 5).map(function(t) {
+                    const pat = pMap[t.patientId] || {};
+                    const extra = showStartInfo && t.actualStartTime ? ` · 开始于 ${t.actualStartTime}` : '';
+                    return `<li>${RehabStore.escapeHtml(pat.name || '-')} - ${RehabStore.escapeHtml(t.treatmentItemName)}${RehabStore.escapeHtml(extra)}</li>`;
+                }).join('');
+                const moreHtml = taskList.length > 5 ? `<li>等共 ${taskList.length} 项任务</li>` : '';
+                return `
+                    <div>共选择 <strong>${taskList.length}</strong> 项治疗任务：</div>
+                    <ul class="modal-brief-list">${preview}${moreHtml}</ul>
+                `;
+            }
 
-            function openExecModal(taskId) {
+            function openStartExecModal(taskIds) {
+                const allTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+                const targetTasks = allTasks.filter(function(t) { return taskIds.includes(t.id); });
+                if (targetTasks.length === 0) return;
+
+                const invalid = targetTasks.filter(function(t) { return !isWaitingStatus(t.status); });
+                if (invalid.length > 0) {
+                    showMessage(`所选任务中包含 ${invalid.length} 项非待执行任务，请仅勾选待执行任务`, 'error');
+                    return;
+                }
+
+                const pMap = getPatientMap();
+                const treatments = RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []);
+                const devices = RehabStore.read(RehabStore.KEYS.DEVICES, []).filter(function(d) { return d.status === 'available'; });
+                const isBatch = targetTasks.length > 1;
+
+                state.operatingTaskIds = targetTasks.map(function(t) { return t.id; });
+                document.getElementById('startExecModalTitle').textContent = isBatch ? `批量开始执行（${targetTasks.length} 项）` : '开始执行';
+                document.getElementById('startExecBrief').innerHTML = buildTaskBriefHtml(targetTasks, pMap, false);
+                document.getElementById('startExecTime').value = toDatetimeLocalSeconds(formatNowSeconds());
+
+                const deviceSelect = document.getElementById('startExecDevice');
+                const deviceOpts = devices.map(function(d) {
+                    return `<option value="${d.id}">${RehabStore.escapeHtml(d.name)}（${RehabStore.escapeHtml(d.code)}）</option>`;
+                }).join('');
+
+                if (isBatch) {
+                    deviceSelect.innerHTML = '<option value="__AUTO__">按各项目默认匹配设备</option><option value="">无专用设备</option>' + deviceOpts;
+                    deviceSelect.value = '__AUTO__';
+                } else {
+                    deviceSelect.innerHTML = '<option value="">无专用设备</option>' + deviceOpts;
+                    const defDev = findDefaultDeviceForItem(targetTasks[0].treatmentItemId, treatments, devices);
+                    deviceSelect.value = defDev ? defDev.id : '';
+                }
+
+                document.getElementById('startExecModal').classList.add('is-open');
+            }
+
+            function openFinishExecModal(taskIds) {
+                const allTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+                const targetTasks = allTasks.filter(function(t) { return taskIds.includes(t.id); });
+                if (targetTasks.length === 0) return;
+
+                const invalid = targetTasks.filter(function(t) { return t.status !== 'in_progress'; });
+                if (invalid.length > 0) {
+                    showMessage(`所选任务中包含 ${invalid.length} 项未开始任务，请仅勾选执行中任务`, 'error');
+                    return;
+                }
+
+                const pMap = getPatientMap();
+                const isBatch = targetTasks.length > 1;
+
+                state.operatingTaskIds = targetTasks.map(function(t) { return t.id; });
+                document.getElementById('finishExecModalTitle').textContent = isBatch ? `批量结束执行（${targetTasks.length} 项）` : '结束执行';
+                document.getElementById('finishExecBrief').innerHTML = buildTaskBriefHtml(targetTasks, pMap, true);
+                document.getElementById('finishExecTime').value = toDatetimeLocalSeconds(formatNowSeconds());
+                document.getElementById('finishExecEffect').value = '';
+                document.getElementById('finishExecModal').classList.add('is-open');
+            }
+
+            function openCancelTaskModal(taskId) {
                 const tasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
                 const task = tasks.find(function(t) { return t.id === taskId; });
                 if (!task) return;
-
-                const pat = getPatientMap()[task.patientId] || {};
-                const treatments = RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []);
-                const tInfo = treatments.find(function(t) { return t.id === task.treatmentItemId; });
-                const devices = RehabStore.read(RehabStore.KEYS.DEVICES, []).filter(function(d) { return d.status === 'available'; });
-
-                state.executingTaskId = taskId;
-                state.executingUnitPrice = tInfo ? (Number(tInfo.price) || 0) : 0;
-
-                document.getElementById('execBrief').textContent =
-                    `患者：${pat.name || '-'}（${pat.visitNo || '-'}） ｜ 项目：${task.treatmentItemName}（第 ${task.seqNo} 次） ｜ 执行人：${actor.name}`;
-                document.getElementById('exDate').value = RehabStore.formatToday();
-                document.getElementById('exStart').value = '09:00';
-                document.getElementById('exEnd').value = '09:30';
-                document.getElementById('exQty').value = 1;
-                document.getElementById('exNote').value = '';
-                document.getElementById('exDevice').innerHTML =
-                    '<option value="">无专用设备</option>' +
-                    devices.map(function(d) {
-                        const selected = tInfo && d.category === tInfo.equipmentType ? ' selected' : '';
-                        return `<option value="${d.id}"${selected}>${RehabStore.escapeHtml(d.name)}（${RehabStore.escapeHtml(d.code)}）</option>`;
-                    }).join('');
-                updatePricePreview();
-
-                document.getElementById('execModal').classList.add('is-open');
-                requestAnimationFrame(initSigPad);
+                const pMap = getPatientMap();
+                const pat = pMap[task.patientId] || {};
+                const planNo = resolvePlanNo(task, buildPlanLookupMaps());
+                state.cancellingTaskId = taskId;
+                const stText = task.status === 'in_progress' ? '执行中' : '待执行';
+                document.getElementById('cancelTaskBrief').innerHTML = `
+                    <div>患者：${RehabStore.escapeHtml(pat.name || '-')}（住院号：${RehabStore.escapeHtml(getInpatientNo(pat))}）</div>
+                    <div>计划编号：${RehabStore.escapeHtml(planNo)} ｜ 项目：${RehabStore.escapeHtml(task.treatmentItemName)} ｜ 当前状态：${stText}</div>
+                `;
+                document.getElementById('cancelReasonInput').value = '';
+                document.getElementById('cancelTaskModal').classList.add('is-open');
             }
 
-            function calcMinutes(startStr, endStr) {
-                const s = (startStr || '09:00').split(':').map(Number);
-                const e = (endStr || '09:30').split(':').map(Number);
-                const diff = (e[0] * 60 + e[1]) - (s[0] * 60 + s[1]);
-                return diff > 0 ? diff : 30;
-            }
+            document.getElementById('confirmStartExecBtn').addEventListener('click', function() {
+                const startRaw = document.getElementById('startExecTime').value;
+                if (!startRaw) {
+                    showMessage('请选择开始时间', 'error');
+                    return;
+                }
+                const startFull = normalizeDateTimeSeconds(startRaw);
+                const selectedDeviceVal = document.getElementById('startExecDevice').value;
 
-            document.getElementById('confirmExecBtn').addEventListener('click', function() {
                 const tasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
-                const task = tasks.find(function(t) { return t.id === state.executingTaskId; });
-                if (!task) return;
-
-                const execDate = document.getElementById('exDate').value;
-                const startTime = document.getElementById('exStart').value;
-                const endTime = document.getElementById('exEnd').value;
-                const quantity = Math.max(1, Number(document.getElementById('exQty').value) || 1);
-                const deviceId = document.getElementById('exDevice').value;
-                const note = document.getElementById('exNote').value.trim();
-
-                const devices = RehabStore.read(RehabStore.KEYS.DEVICES, []);
-                const dev = devices.find(function(d) { return d.id === deviceId; });
                 const treatments = RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []);
-                const tInfo = treatments.find(function(t) { return t.id === task.treatmentItemId; });
+                const availableDevices = RehabStore.read(RehabStore.KEYS.DEVICES, []).filter(function(d) { return d.status === 'available'; });
+                const fixedDev = availableDevices.find(function(d) { return d.id === selectedDeviceVal; }) || null;
 
-                const unitPrice = tInfo ? (Number(tInfo.price) || 0) : 0;
-                const amount = quantity * unitPrice;
-                const durationMin = calcMinutes(startTime, endTime);
+                let startedCount = 0;
+                tasks.forEach(function(task) {
+                    if (!state.operatingTaskIds.includes(task.id) || !isWaitingStatus(task.status)) return;
+                    let dev = fixedDev;
+                    if (selectedDeviceVal === '__AUTO__') {
+                        dev = findDefaultDeviceForItem(task.treatmentItemId, treatments, availableDevices);
+                    }
+                    task.status = 'in_progress';
+                    task.accepted = true;
+                    task.actualStartTime = startFull;
+                    task.deviceId = dev ? dev.id : '';
+                    task.deviceName = dev ? dev.name : '无专用设备';
+                    task.startedBy = actor.name;
+                    startedCount += 1;
+                });
 
-                task.status = 'completed';
-                task.accepted = true;
                 RehabStore.write(RehabStore.KEYS.REHAB_TASKS, tasks);
+                state.operatingTaskIds.forEach(function(id) { state.selectedTaskIds.delete(id); });
+                document.getElementById('startExecModal').classList.remove('is-open');
+                render();
+                showMessage(startedCount > 1 ? `已批量开始执行 ${startedCount} 项任务` : '已开始执行，状态更新为执行中', 'success');
+            });
 
+            document.getElementById('confirmFinishExecBtn').addEventListener('click', function() {
+                const endRaw = document.getElementById('finishExecTime').value;
+                if (!endRaw) {
+                    showMessage('请选择结束时间', 'error');
+                    return;
+                }
+                const endFull = normalizeDateTimeSeconds(endRaw);
+                const effectText = document.getElementById('finishExecEffect').value.trim();
+
+                const tasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+                const targetTasks = tasks.filter(function(t) {
+                    return state.operatingTaskIds.includes(t.id) && t.status === 'in_progress';
+                });
+                if (targetTasks.length === 0) return;
+
+                const invalidTimeTask = targetTasks.find(function(t) {
+                    return t.actualStartTime && endFull < normalizeDateTimeSeconds(t.actualStartTime);
+                });
+                if (invalidTimeTask) {
+                    showMessage(`结束时间不能早于【${invalidTimeTask.treatmentItemName}】的开始时间（${invalidTimeTask.actualStartTime}）`, 'error');
+                    return;
+                }
+
+                const treatments = RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []);
                 const records = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []);
-                const execId = RehabStore.nextId('EX', records);
-                records.unshift({
-                    id: execId,
-                    taskId: task.id,
-                    dispatchId: task.dispatchId,
-                    patientId: task.patientId,
-                    treatmentItemId: task.treatmentItemId,
-                    treatmentItemName: task.treatmentItemName,
-                    therapistId: actor.id,
-                    therapistName: actor.name,
-                    execDate: execDate,
-                    startTime: startTime,
-                    endTime: endTime,
-                    durationMin: durationMin,
-                    deviceId: deviceId,
-                    deviceName: dev ? dev.name : '无专用设备',
-                    quantity: quantity,
-                    unitPrice: unitPrice,
-                    amount: amount,
-                    note: note || '常规完成本次康复训练，患者耐受良好。',
-                    patientSignature: hasExecSig ? execSigCanvas.toDataURL('image/png') : '',
-                    status: 'completed',
-                    createdAt: RehabStore.formatNow()
-                });
-                RehabStore.write(RehabStore.KEYS.EXECUTION_RECORDS, records);
-
                 const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []);
-                bills.unshift({
-                    id: RehabStore.nextId('BL', bills),
-                    billingNo: 'KF-BILL-' + Date.now().toString().slice(-9),
-                    executionId: execId,
-                    patientId: task.patientId,
-                    treatmentItemId: task.treatmentItemId,
-                    treatmentItemName: task.treatmentItemName,
-                    hisItemCode: tInfo ? (tInfo.hisItemCode || '') : '',
-                    therapistId: actor.id,
-                    therapistName: actor.name,
-                    quantity: quantity,
-                    unitPrice: unitPrice,
-                    amount: amount,
-                    billingDate: execDate,
-                    sourceType: task.sourceType || 'PRSP_LOCAL',
-                    hisOrderId: task.hisOrderId || '',
-                    hisSyncStatus: 'LOCAL_ONLY',
-                    hisBillNo: '',
-                    status: 'active',
-                    voidReason: '',
-                    voidedAt: '',
-                    createdAt: RehabStore.formatNow()
+                const dispatches = RehabStore.read(RehabStore.KEYS.DISPATCH_ORDERS, []);
+                const plans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []);
+                const nowSec = formatNowSeconds();
+                let totalAmount = 0;
+
+                targetTasks.forEach(function(task, idx) {
+                    const tInfo = treatments.find(function(t) { return t.id === task.treatmentItemId; });
+                    const unitPrice = tInfo ? (Number(tInfo.price) || 0) : 0;
+                    const quantity = 1;
+                    const amount = quantity * unitPrice;
+                    totalAmount += amount;
+
+                    const startFull = normalizeDateTimeSeconds(task.actualStartTime || endFull);
+                    const durationMin = calcDurationMinutes(startFull, endFull);
+                    const execDate = endFull.slice(0, 10);
+                    const dispatch = dispatches.find(function(d) { return d.id === task.dispatchId; });
+                    const patPlan = plans.find(function(p) { return p.patientId === task.patientId; });
+                    const planNo = (dispatch && dispatch.prspId) || (patPlan && patPlan.id) || '-';
+                    const execDept = actor.department || '康复部';
+
+                    task.status = 'completed';
+                    task.actualEndTime = endFull;
+                    task.effectNote = effectText || '常规完成本次康复训练，患者耐受良好。';
+
+                    const execId = RehabStore.nextId('EX', records);
+                    records.unshift({
+                        id: execId,
+                        planNo: planNo,
+                        taskId: task.id,
+                        dispatchId: task.dispatchId,
+                        patientId: task.patientId,
+                        treatmentItemId: task.treatmentItemId,
+                        treatmentItemName: task.treatmentItemName,
+                        therapistId: actor.id,
+                        therapistName: actor.name,
+                        execDate: execDate,
+                        startDateTime: startFull,
+                        endDateTime: endFull,
+                        startTime: startFull.slice(11),
+                        endTime: endFull.slice(11),
+                        durationMin: durationMin,
+                        deviceId: task.deviceId || '',
+                        deviceName: task.deviceName || '无专用设备',
+                        quantity: quantity,
+                        unitPrice: unitPrice,
+                        amount: amount,
+                        note: task.effectNote,
+                        patientSignature: '',
+                        status: 'completed',
+                        createdAt: nowSec
+                    });
+
+                    bills.unshift({
+                        id: RehabStore.nextId('BL', bills),
+                        billingNo: 'KF-BILL-' + String(Date.now() + idx).slice(-9),
+                        planNo: planNo,
+                        executionId: execId,
+                        patientId: task.patientId,
+                        treatmentItemId: task.treatmentItemId,
+                        treatmentItemName: task.treatmentItemName,
+                        hisItemCode: tInfo ? (tInfo.hisItemCode || '') : '',
+                        therapistId: actor.id,
+                        therapistName: actor.name,
+                        execDept: execDept,
+                        quantity: quantity,
+                        unitPrice: unitPrice,
+                        amount: amount,
+                        scheduledDate: task.scheduledDate || execDate,
+                        billingDate: execDate,
+                        billingDateTime: nowSec,
+                        operatedAt: nowSec,
+                        sourceType: task.sourceType || 'PRSP_LOCAL',
+                        hisOrderId: task.hisOrderId || '',
+                        hisSyncStatus: 'LOCAL_ONLY',
+                        hisBillNo: '',
+                        status: 'active',
+                        voidReason: '',
+                        voidedAt: '',
+                        createdAt: nowSec
+                    });
                 });
+
+                RehabStore.write(RehabStore.KEYS.REHAB_TASKS, tasks);
+                RehabStore.write(RehabStore.KEYS.EXECUTION_RECORDS, records);
                 RehabStore.write(RehabStore.KEYS.BILLING_LEDGER, bills);
 
-                document.getElementById('execModal').classList.remove('is-open');
+                state.operatingTaskIds.forEach(function(id) { state.selectedTaskIds.delete(id); });
+                document.getElementById('finishExecModal').classList.remove('is-open');
                 render();
-                showMessage(`执行打卡成功，已生成执行记录与内部计费 ¥${amount.toFixed(2)}`, 'success');
+                showMessage(
+                    targetTasks.length > 1
+                        ? `已批量结束 ${targetTasks.length} 项任务，生成执行记录与计费 ¥${totalAmount.toFixed(2)}`
+                        : `已结束执行，生成执行记录与内部计费 ¥${totalAmount.toFixed(2)}`,
+                    'success'
+                );
+            });
+
+            document.getElementById('confirmCancelTaskBtn').addEventListener('click', function() {
+                const reason = document.getElementById('cancelReasonInput').value.trim();
+                if (!reason) {
+                    showMessage('请填写取消原因', 'error');
+                    return;
+                }
+                const tasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+                const task = tasks.find(function(t) { return t.id === state.cancellingTaskId; });
+                if (!task) return;
+
+                task.status = 'cancelled';
+                task.cancelReason = reason;
+                task.cancelledAt = formatNowSeconds();
+                task.cancelledBy = actor.name;
+                RehabStore.write(RehabStore.KEYS.REHAB_TASKS, tasks);
+                state.selectedTaskIds.delete(task.id);
+                document.getElementById('cancelTaskModal').classList.remove('is-open');
+                render();
+                showMessage('已取消本次治疗任务', 'success');
+            });
+
+            tableToolbar.addEventListener('click', function(e) {
+                if (state.activeTab !== 'tasks') return;
+                if (e.target.closest('#batchStartBtn')) {
+                    openStartExecModal(Array.from(state.selectedTaskIds));
+                } else if (e.target.closest('#batchFinishBtn')) {
+                    openFinishExecModal(Array.from(state.selectedTaskIds));
+                }
+            });
+
+            tableHead.addEventListener('change', function(e) {
+                if (e.target.id !== 'taskSelectAll' || state.activeTab !== 'tasks') return;
+                const checked = e.target.checked;
+                tableBody.querySelectorAll('.task-row-check').forEach(function(cb) {
+                    cb.checked = checked;
+                    if (checked) state.selectedTaskIds.add(cb.value);
+                    else state.selectedTaskIds.delete(cb.value);
+                });
+                updateBatchToolbar(getFilteredList());
+            });
+
+            tableBody.addEventListener('change', function(e) {
+                const cb = e.target.closest('.task-row-check');
+                if (!cb || state.activeTab !== 'tasks') return;
+                if (cb.checked) state.selectedTaskIds.add(cb.value);
+                else state.selectedTaskIds.delete(cb.value);
+
+                const allChecks = Array.from(tableBody.querySelectorAll('.task-row-check'));
+                const selAllEl = document.getElementById('taskSelectAll');
+                if (selAllEl) {
+                    selAllEl.checked = allChecks.length > 0 && allChecks.every(function(item) { return item.checked; });
+                }
+                updateBatchToolbar(getFilteredList());
             });
 
             tableBody.addEventListener('click', function(e) {
@@ -619,27 +921,13 @@
                     const row = e.target.closest('tr[data-rtid]');
                     if (!row) return;
                     const tid = row.getAttribute('data-rtid');
-                    const tasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
-                    const task = tasks.find(function(t) { return t.id === tid; });
-                    if (!task) return;
 
-                    if (e.target.closest('.action-accept-task')) {
-                        task.status = 'accepted';
-                        task.accepted = true;
-                        RehabStore.write(RehabStore.KEYS.REHAB_TASKS, tasks);
-                        render();
-                        showMessage('已接单，可开始执行打卡', 'success');
-                    } else if (e.target.closest('.action-exec-task')) {
-                        openExecModal(tid);
+                    if (e.target.closest('.action-start-task')) {
+                        openStartExecModal([tid]);
+                    } else if (e.target.closest('.action-finish-task')) {
+                        openFinishExecModal([tid]);
                     } else if (e.target.closest('.action-cancel-task')) {
-                        const reason = prompt('请输入请假/取消原因：', '患者临时检查请假');
-                        if (reason !== null) {
-                            task.status = 'cancelled';
-                            task.cancelReason = reason.trim() || '取消执行';
-                            RehabStore.write(RehabStore.KEYS.REHAB_TASKS, tasks);
-                            render();
-                            showMessage('已取消本次待执行任务', 'success');
-                        }
+                        openCancelTaskModal(tid);
                     }
                 } else if (state.activeTab === 'records') {
                     const row = e.target.closest('tr[data-exid]');
@@ -648,39 +936,32 @@
                     const rec = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).find(function(r) { return r.id === exid; });
                     if (!rec) return;
                     const pat = getPatientMap()[rec.patientId] || {};
+                    const planNo = resolvePlanNo(rec, buildPlanLookupMaps());
+                    const timeDesc = rec.startDateTime && rec.endDateTime
+                        ? `${rec.startDateTime} ~ ${rec.endDateTime}`
+                        : `${rec.execDate || '-'} ${rec.startTime || '-'} ~ ${rec.endTime || '-'}`;
+                    const sigHtml = rec.patientSignature
+                        ? `<div class="proto-form-field is-full">
+                               <span style="color:var(--text-secondary);">患者确认签名：</span>
+                               <img src="${rec.patientSignature}" style="height:64px;border:1px solid #ebeef5;border-radius:4px;margin-top:6px;">
+                           </div>`
+                        : '';
                     document.getElementById('recordDetailBody').innerHTML = `
                         <div class="proto-form-grid" style="font-size:14px;">
+                            <div><span style="color:var(--text-secondary);">计划编号：</span>${RehabStore.escapeHtml(planNo)}</div>
                             <div><span style="color:var(--text-secondary);">患者姓名：</span>${RehabStore.escapeHtml(pat.name || '-')}</div>
-                            <div><span style="color:var(--text-secondary);">住院/门诊号：</span>${RehabStore.escapeHtml(pat.visitNo || '-')}</div>
+                            <div><span style="color:var(--text-secondary);">住院号：</span>${RehabStore.escapeHtml(getInpatientNo(pat))}</div>
+                            <div><span style="color:var(--text-secondary);">病区 / 科室：</span>${RehabStore.escapeHtml(pat.wardName || '-')} / ${RehabStore.escapeHtml(pat.deptName || '-')}</div>
                             <div><span style="color:var(--text-secondary);">治疗项目：</span>${RehabStore.escapeHtml(rec.treatmentItemName)}</div>
                             <div><span style="color:var(--text-secondary);">执行治疗师：</span>${RehabStore.escapeHtml(rec.therapistName)}</div>
-                            <div><span style="color:var(--text-secondary);">执行时间：</span>${RehabStore.escapeHtml(rec.execDate)} ${RehabStore.escapeHtml(rec.startTime)}~${RehabStore.escapeHtml(rec.endTime)}（${rec.durationMin}分钟）</div>
+                            <div class="proto-form-field is-full"><span style="color:var(--text-secondary);">起止时间：</span>${RehabStore.escapeHtml(timeDesc)}（${rec.durationMin}分钟）</div>
                             <div><span style="color:var(--text-secondary);">使用设备：</span>${RehabStore.escapeHtml(rec.deviceName || '无专用设备')}</div>
                             <div><span style="color:var(--text-secondary);">锁定计费：</span>${rec.quantity} × ¥${rec.unitPrice} = ¥${Number(rec.amount).toFixed(2)}</div>
-                            <div><span style="color:var(--text-secondary);">记录时间：</span>${RehabStore.escapeHtml(rec.createdAt)}</div>
-                            <div class="proto-form-field is-full"><span style="color:var(--text-secondary);">执行情况与反应：</span>${RehabStore.escapeHtml(rec.note || '-')}</div>
-                            <div class="proto-form-field is-full">
-                                <span style="color:var(--text-secondary);">患者确认签名：</span>
-                                ${rec.patientSignature ? `<img src="${rec.patientSignature}" style="height:64px;border:1px solid #ebeef5;border-radius:4px;margin-top:6px;">` : '<span>未签字</span>'}
-                            </div>
+                            <div class="proto-form-field is-full"><span style="color:var(--text-secondary);">执行效果情况：</span>${RehabStore.escapeHtml(rec.note || '-')}</div>
+                            ${sigHtml}
                         </div>
                     `;
                     document.getElementById('recordDetailModal').classList.add('is-open');
-                } else {
-                    const row = e.target.closest('tr[data-blid]');
-                    if (!row || !e.target.closest('.action-void-bill')) return;
-                    const blid = row.getAttribute('data-blid');
-                    const reason = prompt('请输入作废冲销原因：', '重复录入冲销');
-                    if (reason === null) return;
-                    const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []);
-                    const bill = bills.find(function(b) { return b.id === blid; });
-                    if (!bill) return;
-                    bill.status = 'voided';
-                    bill.voidReason = reason.trim() || '人工冲销';
-                    bill.voidedAt = RehabStore.formatNow();
-                    RehabStore.write(RehabStore.KEYS.BILLING_LEDGER, bills);
-                    render();
-                    showMessage('该笔内部计费已作废冲销', 'success');
                 }
             });
 
@@ -699,6 +980,7 @@
                 state.patientName = document.getElementById('patientFilter').value;
                 state.itemName = document.getElementById('itemFilter').value;
                 state.therapistId = document.getElementById('therapistFilter').value;
+                state.taskStatus = document.getElementById('taskStatusFilter').value;
                 state.date = document.getElementById('dateFilter').value;
                 state.currentPage = 1;
                 render();
@@ -708,8 +990,9 @@
                 document.getElementById('patientFilter').value = '';
                 document.getElementById('itemFilter').value = '';
                 document.getElementById('therapistFilter').value = '';
+                document.getElementById('taskStatusFilter').value = '';
                 document.getElementById('dateFilter').value = '';
-                state.patientName = state.itemName = state.therapistId = state.date = '';
+                state.patientName = state.itemName = state.therapistId = state.taskStatus = state.date = '';
                 state.currentPage = 1;
                 render();
             });

@@ -169,7 +169,7 @@
 
             const openAssess = assessTasks.filter(function(t) { return t.status !== 'submitted'; });
             const lockedAssess = assessTasks.filter(function(t) { return t.status === 'locked'; });
-            const openExec = rehabTasks.filter(function(t) { return t.status === 'pending' || t.status === 'accepted'; });
+            const openExec = rehabTasks.filter(function(t) { return t.status === 'pending' || t.status === 'accepted' || t.status === 'in_progress'; });
             const netBilling = bills.reduce(function(sum, b) { return sum + (Number(b.amount) || 0); }, 0);
 
             document.getElementById('kpiCards').innerHTML = `
@@ -188,10 +188,10 @@
                     <div class="dash-kpi-val">${openExec.length} 次</div>
                     <div class="dash-kpi-sub">已完成执行：${rehabTasks.filter(function(t) { return t.status === 'completed'; }).length} 次</div>
                 </div>
-                <div class="dash-kpi-card" onclick="window.location.href='report.html'">
-                    <div class="dash-kpi-title">内部有效计费总额</div>
+                <div class="dash-kpi-card" onclick="window.location.href='billing.html'">
+                    <div class="dash-kpi-title">有效计费总额</div>
                     <div class="dash-kpi-val">¥${netBilling.toFixed(2)}</div>
-                    <div class="dash-kpi-sub">一期本地台账（二期对接HIS记账）</div>
+                    <div class="dash-kpi-sub">进入计费管理查看明细</div>
                 </div>
             `;
 

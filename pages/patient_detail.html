@@ -512,6 +512,101 @@
             display: block;
         }
 
+        .pd-plan-table {
+            min-width: 1220px;
+        }
+
+        .pd-plan-src-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .pd-plan-disabled-row td,
+        .pd-plan-disabled-row td.sticky-col-right {
+            color: var(--text-secondary);
+            background-color: #fafafa;
+        }
+
+        .pd-plan-time-cell {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pd-plan-readonly-val {
+            height: 34px;
+            line-height: 32px;
+            padding: 0 10px;
+            background-color: #f7f8fa;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .pd-exec-tabs {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #fff;
+        }
+
+        .pd-exec-tab {
+            height: 32px;
+            padding: 0 12px;
+            border: none;
+            border-right: 1px solid var(--border-color);
+            background-color: #fff;
+            color: var(--text-regular);
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .pd-exec-tab:last-child {
+            border-right: none;
+        }
+
+        .pd-exec-tab:hover {
+            color: var(--primary-color);
+        }
+
+        .pd-exec-tab.is-active {
+            background-color: var(--primary-color);
+            color: #fff;
+        }
+
+        .pd-history-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #ebeef5;
+            font-size: 14px;
+        }
+
+        .pd-history-item:last-child {
+            border-bottom: none;
+        }
+
+        .pd-history-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .pd-history-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .pd-history-summary {
+            color: var(--text-regular);
+            line-height: 1.5;
+        }
+
         @media screen and (max-width: 1180px) {
             .pd-header-card {
                 flex-wrap: wrap;
@@ -656,6 +751,114 @@
         </div>
     </div>
 
+    <!-- 新增康复治疗计划项目弹窗 -->
+    <div class="proto-modal-overlay" id="planAddModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3>新增康复治疗项目</h3>
+                <button type="button" class="proto-modal-close" data-close="planAddModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="paTreatmentItem"><span class="required-mark">*</span>治疗项目</label>
+                        <select id="paTreatmentItem" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="paFrequency"><span class="required-mark">*</span>执行频率</label>
+                        <select id="paFrequency" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="paStartTime"><span class="required-mark">*</span>开始时间</label>
+                        <input type="datetime-local" id="paStartTime" class="proto-input" step="1">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="paImplementation">具体实施内容</label>
+                        <textarea id="paImplementation" class="proto-textarea" placeholder="请输入具体实施内容"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="planAddModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmPlanAddBtn">确认新增</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑康复治疗计划项目弹窗 -->
+    <div class="proto-modal-overlay" id="planEditModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3>编辑康复治疗项目</h3>
+                <button type="button" class="proto-modal-close" data-close="planEditModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label">治疗项目</label>
+                        <div class="pd-plan-readonly-val" id="peItemName">-</div>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="peFrequency"><span class="required-mark">*</span>执行频率</label>
+                        <select id="peFrequency" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="peStartTime"><span class="required-mark">*</span>开始时间</label>
+                        <input type="datetime-local" id="peStartTime" class="proto-input" step="1">
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="peImplementation">具体实施内容</label>
+                        <textarea id="peImplementation" class="proto-textarea" placeholder="请输入具体实施内容"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="planEditModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmPlanEditBtn">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 停用康复治疗项目确认弹窗 -->
+    <div class="proto-modal-overlay" id="planStopModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>停用康复治疗项目</h3>
+                <button type="button" class="proto-modal-close" data-close="planStopModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label">治疗项目</label>
+                        <div class="pd-plan-readonly-val" id="psItemName">-</div>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="psStopTime"><span class="required-mark">*</span>停止时间</label>
+                        <input type="datetime-local" id="psStopTime" class="proto-input" step="1">
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="planStopModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmPlanStopBtn">确认停用</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 康复治疗计划修改记录弹窗 -->
+    <div class="proto-modal-overlay" id="planHistoryModal">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3>康复治疗计划修改记录</h3>
+                <button type="button" class="proto-modal-close" data-close="planHistoryModal">&times;</button>
+            </div>
+            <div class="proto-modal-body" id="planHistoryModalBody"></div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="planHistoryModal">关闭</button>
+            </div>
+        </div>
+    </div>
+
     <script src="../js/rehabStore.js?v=20261210_p13"></script>
     <script src="../js/main.js"></script>
     <script src="../js/sidebar.js?v=20261210_p13"></script>
@@ -678,6 +881,9 @@
                 return;
             }
 
+            const actor = RehabStore.getCurrentActor();
+            const DEMO_PLANS_STORAGE_KEY = 'rehab_v2_demo_patient_plans_v2';
+
             const state = {
                 activeNode: urlParams.get('node') || 'archive',
                 collapsedGroups: {},
@@ -686,8 +892,31 @@
                 selectedPlanId: '',
                 editingScaleCode: '',
                 editingRecordId: null,
-                draftScaleValues: {}
+                draftScaleValues: {},
+                operatingPlanItemId: '',
+                execStatusFilter: 'all'
             };
+
+            function formatNowSeconds() {
+                const d = new Date();
+                const pad = function(n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' '
+                    + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+
+            function normalizeDateTimeSeconds(val) {
+                if (!val) return '';
+                const s = String(val).trim().replace('T', ' ');
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(s)) return s;
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(s)) return s + ':00';
+                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + ' 08:00:00';
+                return s;
+            }
+
+            function toDatetimeLocalSeconds(val) {
+                const norm = normalizeDateTimeSeconds(val || formatNowSeconds());
+                return norm.replace(' ', 'T');
+            }
 
             const SCALE_MAP = {};
             (RehabStore.SPECIAL_SCALE_DEFS || []).forEach(function(def) {
@@ -853,7 +1082,7 @@
                             <span class="pd-info-val">${RehabStore.escapeHtml(patient.bedNo || '-')}</span>
                         </div>
                         <div class="pd-info-item">
-                            <span class="pd-info-label">住院/门诊号：</span>
+                            <span class="pd-info-label">住院号：</span>
                             <span class="pd-info-val">${RehabStore.escapeHtml(patient.visitNo || '-')}</span>
                         </div>
                         <div class="pd-info-item is-span-all">
@@ -892,7 +1121,7 @@
                             <div style="font-size:14px;color:var(--text-secondary);margin-top:4px;">${RehabStore.escapeHtml(patient.wardName || '-')} · ${RehabStore.escapeHtml(patient.bedNo || '-')}</div>
                             <div class="pd-bedside-qr">${qrSvg}</div>
                             <div class="pd-bedside-meta">
-                                <div><span style="color:var(--text-secondary);">住院/门诊号：</span>${RehabStore.escapeHtml(patient.visitNo || '-')}</div>
+                                <div><span style="color:var(--text-secondary);">住院号：</span>${RehabStore.escapeHtml(patient.inpatientNo || patient.visitNo || '-')}</div>
                                 <div><span style="color:var(--text-secondary);">入院科室：</span>${RehabStore.escapeHtml(patient.deptName || '-')}</div>
                                 <div><span style="color:var(--text-secondary);">管床医生：</span>${RehabStore.escapeHtml(bedDoctor)}</div>
                                 <div><span style="color:var(--text-secondary);">费别：</span>${RehabStore.escapeHtml(patient.insuranceType || '-')}</div>
@@ -905,8 +1134,9 @@
 
             function renderTreeNav() {
                 const tasksCount = getPatientTasks().length;
-                const plansCount = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).filter(function(p) { return p.patientId === patient.id; }).length;
-                const execCount = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).filter(function(e) { return e.patientId === patient.id; }).length;
+                const planCtx = getOrInitPatientPlan();
+                const planActiveCount = (planCtx.plan.items || []).filter(function(i) { return i.status !== 'disabled'; }).length;
+                const execCount = getPatientExecutionItems().length;
                 const billCount = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).filter(function(b) { return b.patientId === patient.id; }).length;
 
                 const specialNodes = (RehabStore.SPECIAL_SCALE_DEFS || []).map(function(def) {
@@ -926,6 +1156,15 @@
                         ]
                     },
                     {
+                        key: 'treat_grp',
+                        title: '治疗与执行',
+                        children: [
+                            { id: 'treatment_plan', label: '康复治疗计划', count: planActiveCount },
+                            { id: 'execution_records', label: '执行记录', count: execCount },
+                            { id: 'billing_records', label: '费用明细', count: billCount }
+                        ]
+                    },
+                    {
                         key: 'assess_grp',
                         title: '评估项目',
                         children: [
@@ -934,15 +1173,6 @@
                             { id: 'icf_nurse', label: 'ICF-17 护士评估', count: tasksCount },
                             { id: 'icf_summary', label: 'ICF-17 汇总对比', count: tasksCount }
                         ].concat(specialNodes)
-                    },
-                    {
-                        key: 'treat_grp',
-                        title: '治疗与执行',
-                        children: [
-                            { id: 'treatment_plan', label: '治疗方案', count: plansCount },
-                            { id: 'execution_records', label: '执行记录', count: execCount },
-                            { id: 'billing_records', label: '费用明细', count: billCount }
-                        ]
                     }
                 ];
 
@@ -1017,7 +1247,7 @@
                     { label: '性别', val: patient.gender || '-' },
                     { label: '年龄', val: patient.age ? patient.age + '岁' : '-' },
                     { label: '就诊类型', val: patient.visitType || '-' },
-                    { label: '住院/门诊号', val: patient.visitNo || '-' },
+                    { label: '住院号', val: patient.inpatientNo || patient.visitNo || '-' },
                     { label: '住院次数', val: admCountText },
                     { label: '入院科室', val: patient.deptName || '-' },
                     { label: '入院病区', val: patient.wardName || '-' },
@@ -1265,163 +1495,429 @@
                 });
             }
 
+            function buildDefaultDemoPlan(pat) {
+                const today = RehabStore.formatToday();
+                const startDay1 = RehabStore.addDaysStr(today, -3);
+                const startDay2 = RehabStore.addDaysStr(today, -2);
+                const stopDay = RehabStore.addDaysStr(today, -1);
+                const nowSec = formatNowSeconds();
+                return {
+                    id: 'DEMO_PLAN_' + pat.id,
+                    patientId: pat.id,
+                    timepoint: 'initial',
+                    status: 'demo',
+                    updatedBy: '周治疗师',
+                    updatedAt: nowSec,
+                    items: [
+                        {
+                            id: 'DPI_' + pat.id + '_1',
+                            treatmentItemId: 'TI001',
+                            treatmentItemName: '运动功能训练',
+                            sourceType: 'auto',
+                            status: 'active',
+                            frequency: '每日1次',
+                            sources: [
+                                { code: 'b455', name: '运动耐受功能', score: 2 },
+                                { code: 'b730', name: '肌肉力量功能', score: 2 }
+                            ],
+                            implementation: '坐位平衡与躯干核心稳定训练，配合上下肢渐进抗阻肌力练习（每次30分钟）。',
+                            startTime: `${startDay1} 09:00:00`,
+                            createdBy: '李医生',
+                            stopTime: '',
+                            stoppedBy: ''
+                        },
+                        {
+                            id: 'DPI_' + pat.id + '_2',
+                            treatmentItemId: 'TI003',
+                            treatmentItemName: '步行功能训练',
+                            sourceType: 'auto',
+                            status: 'active',
+                            frequency: '每日1次',
+                            sources: [
+                                { code: 'd450', name: '步行', score: 2 },
+                                { code: 'd465', name: '利用设备到处移动', score: 1 }
+                            ],
+                            implementation: '室内平地步态矫正及重心转移训练，关注步幅对称性与下肢负重控制。',
+                            startTime: `${startDay1} 09:05:12`,
+                            createdBy: '周治疗师',
+                            stopTime: '',
+                            stoppedBy: ''
+                        },
+                        {
+                            id: 'DPI_' + pat.id + '_3',
+                            treatmentItemId: 'TI004',
+                            treatmentItemName: '作业治疗（ADL训练）',
+                            sourceType: 'auto',
+                            status: 'active',
+                            frequency: '隔日1次',
+                            sources: [
+                                { code: 'd230', name: '执行日常事务', score: 2 },
+                                { code: 'd540', name: '穿脱', score: 1 }
+                            ],
+                            implementation: '床椅转移、穿脱衣物及洗漱进食日常生活自理能力分级训练。',
+                            startTime: `${startDay2} 10:15:30`,
+                            createdBy: '周治疗师',
+                            stopTime: '',
+                            stoppedBy: ''
+                        },
+                        {
+                            id: 'DPI_' + pat.id + '_4',
+                            treatmentItemId: 'TI005',
+                            treatmentItemName: '中频脉冲电治疗',
+                            sourceType: 'manual',
+                            status: 'disabled',
+                            frequency: '每日1次',
+                            sources: [],
+                            implementation: '患侧肩周低中频理疗镇痛，缓解局部肌肉痉挛。',
+                            startTime: `${startDay1} 14:20:00`,
+                            createdBy: '李医生',
+                            stopTime: `${stopDay} 16:40:18`,
+                            stoppedBy: '王师长'
+                        }
+                    ],
+                    history: [
+                        {
+                            id: 'DHIS_' + pat.id + '_2',
+                            action: '停用项目',
+                            updatedBy: '王师长',
+                            updatedAt: `${stopDay} 16:40:18`,
+                            summary: `停用【中频脉冲电治疗】，停止时间：${stopDay} 16:40:18。`
+                        },
+                        {
+                            id: 'DHIS_' + pat.id + '_1',
+                            action: '生成计划',
+                            updatedBy: '李医生',
+                            updatedAt: `${startDay1} 09:00:00`,
+                            summary: '依据评估结果生成初始康复治疗计划。'
+                        }
+                    ]
+                };
+            }
+
+            function normalizePlanItemFields(plan) {
+                if (!plan || !Array.isArray(plan.items)) return plan;
+                const fallbackStart = normalizeDateTimeSeconds(plan.confirmedAt || plan.updatedAt || formatNowSeconds());
+                const fallbackCreator = plan.updatedBy && plan.updatedBy !== '系统映射' ? plan.updatedBy : '周治疗师';
+                plan.items.forEach(function(item) {
+                    if (!item.startTime) {
+                        item.startTime = fallbackStart;
+                    } else {
+                        item.startTime = normalizeDateTimeSeconds(item.startTime);
+                    }
+                    if (!item.createdBy) {
+                        item.createdBy = fallbackCreator;
+                    }
+                    if (item.status === 'disabled') {
+                        item.stopTime = normalizeDateTimeSeconds(item.stopTime || plan.updatedAt || formatNowSeconds());
+                        if (!item.stoppedBy) item.stoppedBy = fallbackCreator;
+                    } else {
+                        item.stopTime = '';
+                        item.stoppedBy = '';
+                    }
+                });
+                return plan;
+            }
+
+            function getOrInitPatientPlan() {
+                const realPlans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []);
+                const realPlan = realPlans.find(function(p) { return p.patientId === patient.id; });
+                if (realPlan) {
+                    return { isDemo: false, plan: normalizePlanItemFields(realPlan) };
+                }
+                const demoMap = RehabStore.read(DEMO_PLANS_STORAGE_KEY, {});
+                if (!demoMap[patient.id]) {
+                    demoMap[patient.id] = buildDefaultDemoPlan(patient);
+                    RehabStore.write(DEMO_PLANS_STORAGE_KEY, demoMap);
+                }
+                return { isDemo: true, plan: normalizePlanItemFields(demoMap[patient.id]) };
+            }
+
+            function mutatePatientPlan(mutator) {
+                const planCtx = getOrInitPatientPlan();
+                if (planCtx.isDemo) {
+                    const demoMap = RehabStore.read(DEMO_PLANS_STORAGE_KEY, {});
+                    const target = normalizePlanItemFields(demoMap[patient.id] || buildDefaultDemoPlan(patient));
+                    mutator(target);
+                    demoMap[patient.id] = target;
+                    RehabStore.write(DEMO_PLANS_STORAGE_KEY, demoMap);
+                    return target;
+                }
+                const plans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []);
+                const target = plans.find(function(p) { return p.id === planCtx.plan.id; });
+                if (!target) return null;
+                normalizePlanItemFields(target);
+                mutator(target);
+                delete target.version;
+                RehabStore.write(RehabStore.KEYS.PRSP_PLANS, plans);
+                return target;
+            }
+
+            function buildFrequencyOptionsHtml(selected) {
+                const opts = ['<option value="">请选择频率</option>'].concat(
+                    RehabStore.FREQUENCY_OPTIONS.map(function(f) {
+                        const sel = f === selected ? ' selected' : '';
+                        return `<option value="${RehabStore.escapeHtml(f)}"${sel}>${RehabStore.escapeHtml(f)}</option>`;
+                    })
+                );
+                return opts.join('');
+            }
+
             function renderTreatmentPlanView(container) {
-                const plans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).filter(function(p) {
-                    return p.patientId === patient.id;
+                const planCtx = getOrInitPatientPlan();
+                const currentPlan = planCtx.plan;
+                const allItems = (currentPlan.items || []).slice().sort(function(a, b) {
+                    const aDis = a.status === 'disabled' ? 1 : 0;
+                    const bDis = b.status === 'disabled' ? 1 : 0;
+                    if (aDis !== bDis) return aDis - bDis;
+                    return (b.startTime || '').localeCompare(a.startTime || '');
                 });
-                const orders = RehabStore.read(RehabStore.KEYS.DISPATCH_ORDERS, []).filter(function(o) {
-                    return o.patientId === patient.id;
-                });
-                const rehabTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).filter(function(t) {
-                    return t.patientId === patient.id;
-                });
+                const activeCount = allItems.filter(function(i) { return i.status !== 'disabled'; }).length;
+                const historyCount = (currentPlan.history || []).length;
 
-                const currentPlan = plans[0] || null;
-                const planStatusText = currentPlan
-                    ? (currentPlan.status === 'confirmed' ? '已生成' : (currentPlan.status === 'matching' ? '待匹配项目' : '待指定频率'))
-                    : '';
-                const planMetaText = currentPlan
-                    ? `${RehabStore.TIMEPOINT_LABELS[currentPlan.timepoint] || ''} · ${planStatusText} · 更新于 ${currentPlan.updatedAt || '-'}`
-                    : '';
-                const planJumpUrl = currentPlan
-                    ? (currentPlan.status === 'confirmed'
-                        ? `prsp_detail.html?planId=${encodeURIComponent(currentPlan.id)}`
-                        : `initial_flow.html?planId=${encodeURIComponent(currentPlan.id)}&from=patients`)
-                    : 'prsp_plans.html';
-                const planJumpLabel = currentPlan
-                    ? (currentPlan.status === 'confirmed' ? '查看计划详情' : (currentPlan.status === 'matching' ? '前往匹配项目' : '前往生成计划'))
-                    : '前往 PRSP 管理';
+                const rowsHtml = allItems.length === 0
+                    ? '<tr class="empty-row"><td colspan="11">当前暂无康复治疗项目</td></tr>'
+                    : allItems.map(function(item, idx) {
+                        const isDisabled = item.status === 'disabled';
+                        const sourceTitle = item.sourceType === 'manual' ? '人工新增' : '自动匹配';
+                        const sourceMeta = item.sourceType === 'manual'
+                            ? '手动新增项目'
+                            : (item.sources || []).map(function(s) {
+                                return `${s.code} ${s.name || ''}(${s.score}分)`;
+                            }).join('、');
 
-                const prspRowsHtml = (!currentPlan || !currentPlan.items || currentPlan.items.length === 0)
-                    ? '<tr class="empty-row"><td colspan="5">暂无 PRSP 康复计划</td></tr>'
-                    : currentPlan.items.filter(function(i) { return i.status !== 'disabled'; }).map(function(item, idx) {
-                        const srcStr = (item.sources || []).map(function(s) { return `${s.code}(${s.score}分)`; }).join('、') || '手工增补';
+                        const actionHtml = isDisabled
+                            ? '<span style="color:var(--text-secondary);">-</span>'
+                            : `<div class="row-actions">
+                                   <button type="button" class="row-btn is-primary action-pd-plan-edit" data-item-id="${RehabStore.escapeHtml(item.id)}">编辑</button>
+                                   <button type="button" class="row-btn is-danger action-pd-plan-stop" data-item-id="${RehabStore.escapeHtml(item.id)}">停用</button>
+                               </div>`;
+
                         return `
-                            <tr>
+                            <tr class="${isDisabled ? 'pd-plan-disabled-row' : ''}">
                                 <td>${idx + 1}</td>
                                 <td>${RehabStore.escapeHtml(item.treatmentItemName)}</td>
-                                <td><span class="plain-tag">${item.sourceType === 'manual' ? '人工增补' : '自动映射'}</span></td>
-                                <td>${RehabStore.escapeHtml(item.frequency || '待指定')}</td>
-                                <td class="text-left wrap-cell">${RehabStore.escapeHtml(item.implementation || '待治疗师补充')} <span style="color:var(--text-secondary);font-size:12px;">[${RehabStore.escapeHtml(srcStr)}]</span></td>
-                            </tr>
-                        `;
-                    }).join('');
-
-                const orderRowsHtml = orders.length === 0
-                    ? '<tr class="empty-row"><td colspan="6">暂无治疗派单记录</td></tr>'
-                    : orders.map(function(o, idx) {
-                        const sub = rehabTasks.filter(function(t) { return t.dispatchId === o.id; });
-                        const done = sub.filter(function(t) { return t.status === 'completed'; }).length;
-                        return `
-                            <tr>
-                                <td>${idx + 1}</td>
-                                <td>${RehabStore.escapeHtml(o.treatmentItemName)}</td>
-                                <td>${RehabStore.escapeHtml(o.therapistName || '-')}</td>
-                                <td>${RehabStore.escapeHtml(o.frequency || '-')}</td>
-                                <td>${done} / ${o.totalCount}</td>
-                                <td><span class="plain-tag${done >= o.totalCount ? ' is-primary' : ''}">${done >= o.totalCount ? '已完成' : '进行中'}</span></td>
+                                <td class="text-left wrap-cell">
+                                    <span class="plain-tag">${sourceTitle}</span>
+                                    <div class="pd-plan-src-meta">${RehabStore.escapeHtml(sourceMeta || '-')}</div>
+                                </td>
+                                <td>${RehabStore.escapeHtml(item.frequency || '-')}</td>
+                                <td class="text-left wrap-cell">${RehabStore.escapeHtml(item.implementation || '-')}</td>
+                                <td class="pd-plan-time-cell">${RehabStore.escapeHtml(item.startTime || '-')}</td>
+                                <td>${RehabStore.escapeHtml(item.createdBy || '-')}</td>
+                                <td class="pd-plan-time-cell">${RehabStore.escapeHtml(item.stopTime || '-')}</td>
+                                <td>${RehabStore.escapeHtml(item.stoppedBy || '-')}</td>
+                                <td><span class="plain-tag${isDisabled ? '' : ' is-primary'}">${isDisabled ? '已停用' : '启用'}</span></td>
+                                <td class="sticky-col-right">${actionHtml}</td>
                             </tr>
                         `;
                     }).join('');
 
                 container.innerHTML = `
                     <div class="pd-section-header">
-                        <h2 class="pd-section-title">治疗方案</h2>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <h2 class="pd-section-title">康复治疗计划</h2>
+                            <span style="font-size:12px;color:var(--text-secondary);">启用 ${activeCount} 项 / 共 ${allItems.length} 项</span>
+                        </div>
                         <div style="display:flex;gap:8px;align-items:center;">
-                            ${planMetaText ? `<span style="font-size:12px;color:var(--text-secondary);">${RehabStore.escapeHtml(planMetaText)}</span>` : ''}
-                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='${planJumpUrl}'">${planJumpLabel}</button>
-                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='schedule.html'">前往派单管理</button>
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="pdPlanHistoryBtn">修改记录（${historyCount}）</button>
+                            <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" id="pdPlanAddItemBtn">新增项目</button>
                         </div>
                     </div>
 
-                    <div class="pd-sub-block-title"><span>PRSP 康复计划明细</span></div>
                     <div class="table-wrapper">
-                        <table class="data-table">
+                        <table class="data-table has-sticky-cols pd-plan-table">
                             <thead>
                                 <tr>
-                                    <th style="width:56px;">序号</th>
-                                    <th style="width:180px;">治疗项目</th>
-                                    <th style="width:96px;">来源</th>
-                                    <th style="width:100px;">执行频率</th>
-                                    <th class="text-left">具体实施内容</th>
+                                    <th style="width:48px;">序号</th>
+                                    <th style="width:150px;">治疗项目</th>
+                                    <th style="width:185px;" class="text-left">来源与映射依据</th>
+                                    <th style="width:94px;">执行频率</th>
+                                    <th style="min-width:220px;" class="text-left">具体实施内容</th>
+                                    <th style="width:154px;">开始时间</th>
+                                    <th style="width:82px;">创建人</th>
+                                    <th style="width:154px;">停止时间</th>
+                                    <th style="width:82px;">停止人</th>
+                                    <th style="width:74px;">状态</th>
+                                    <th style="width:112px;" class="sticky-col-right">操作</th>
                                 </tr>
                             </thead>
-                            <tbody>${prspRowsHtml}</tbody>
+                            <tbody>${rowsHtml}</tbody>
                         </table>
                     </div>
-
-                    <div class="pd-sub-block-title"><span>派单任务进度</span></div>
-                    <div class="table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th style="width:56px;">序号</th>
-                                    <th>治疗项目</th>
-                                    <th style="width:110px;">责任治疗师</th>
-                                    <th style="width:120px;">频次</th>
-                                    <th style="width:110px;">已完成/计划</th>
-                                    <th style="width:90px;">状态</th>
-                                </tr>
-                            </thead>
-                            <tbody>${orderRowsHtml}</tbody>
-                        </table>
-                    </div>
+                    <div class="pd-table-footer"><span>共 ${allItems.length} 条记录</span></div>
                 `;
+            }
 
-                const planSelectEl = document.getElementById('pdPlanSelect');
-                if (planSelectEl) {
-                    planSelectEl.addEventListener('change', function() {
-                        state.selectedPlanId = this.value;
-                        renderMainContent();
+            function getPatientExecutionItems() {
+                const realTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []).filter(function(t) {
+                    return t.patientId === patient.id && t.status !== 'completed' && t.status !== 'cancelled';
+                });
+                const realExecs = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).filter(function(e) {
+                    return e.patientId === patient.id;
+                });
+
+                const items = [];
+                realTasks.forEach(function(t) {
+                    const isRunning = t.status === 'in_progress';
+                    items.push({
+                        status: 'pending',
+                        statusLabel: isRunning ? '执行中' : '待执行',
+                        dateStr: isRunning && t.actualStartTime ? String(t.actualStartTime).slice(0, 10) : (t.scheduledDate || ''),
+                        timeText: isRunning && t.actualStartTime ? `${t.actualStartTime}（进行中）` : (t.scheduledDate ? `${t.scheduledDate}（计划）` : '-'),
+                        treatmentItemName: t.treatmentItemName || '-',
+                        therapistName: t.therapistName || '-',
+                        deviceName: isRunning ? (t.deviceName || '无专用设备') : '-',
+                        durationText: '-',
+                        note: '-'
                     });
+                });
+
+                realExecs.forEach(function(ex) {
+                    const dStr = ex.execDate || (ex.executedAt ? String(ex.executedAt).slice(0, 10) : '') || ex.date || '';
+                    const timeRange = (ex.startTime && ex.endTime) ? `${ex.startTime}-${ex.endTime}` : '';
+                    const timeText = ex.executedAt
+                        ? ex.executedAt
+                        : (dStr ? (timeRange ? `${dStr} ${timeRange}` : dStr) : '-');
+                    const durVal = ex.durationMin !== undefined ? ex.durationMin : ex.duration;
+                    items.push({
+                        status: 'completed',
+                        statusLabel: '已执行',
+                        dateStr: dStr,
+                        timeText: timeText,
+                        treatmentItemName: ex.treatmentItemName || '-',
+                        therapistName: ex.therapistName || '-',
+                        deviceName: ex.deviceName || '-',
+                        durationText: durVal ? `${durVal}分钟` : '-',
+                        note: ex.note || ex.notes || ex.feedback || '-'
+                    });
+                });
+
+                if (items.length === 0) {
+                    const planItems = (getOrInitPatientPlan().plan.items || []).filter(function(i) { return i.status !== 'disabled'; });
+                    const item1 = planItems[0] ? planItems[0].treatmentItemName : '运动功能训练';
+                    const item2 = planItems[1] ? planItems[1].treatmentItemName : '步行功能训练';
+                    const today = RehabStore.formatToday();
+                    const tomorrow = RehabStore.addDaysStr(today, 1);
+                    const yesterday = RehabStore.addDaysStr(today, -1);
+                    const twoDaysAgo = RehabStore.addDaysStr(today, -2);
+
+                    items.push(
+                        {
+                            status: 'pending',
+                            statusLabel: '待执行',
+                            dateStr: today,
+                            timeText: `${today}（计划）`,
+                            treatmentItemName: item1,
+                            therapistName: '周治疗师',
+                            deviceName: '-',
+                            durationText: '-',
+                            note: '-'
+                        },
+                        {
+                            status: 'pending',
+                            statusLabel: '待执行',
+                            dateStr: tomorrow,
+                            timeText: `${tomorrow}（计划）`,
+                            treatmentItemName: item2,
+                            therapistName: '郑治疗师',
+                            deviceName: '-',
+                            durationText: '-',
+                            note: '-'
+                        },
+                        {
+                            status: 'completed',
+                            statusLabel: '已执行',
+                            dateStr: yesterday,
+                            timeText: `${yesterday} 09:15-09:45`,
+                            treatmentItemName: item1,
+                            therapistName: '周治疗师',
+                            deviceName: '上下肢主被动训练仪',
+                            durationText: '30分钟',
+                            note: '患者配合度良好，训练过程生命体征平稳，无明显不适。'
+                        },
+                        {
+                            status: 'completed',
+                            statusLabel: '已执行',
+                            dateStr: twoDaysAgo,
+                            timeText: `${twoDaysAgo} 14:30-15:00`,
+                            treatmentItemName: item2,
+                            therapistName: '郑治疗师',
+                            deviceName: '天轨减重步态训练系统',
+                            durationText: '30分钟',
+                            note: '完成平地步态控制练习，下肢负重稳定性较前改善。'
+                        }
+                    );
                 }
+
+                items.sort(function(a, b) {
+                    if (a.status !== b.status) return a.status === 'pending' ? -1 : 1;
+                    if (a.status === 'pending') return (a.dateStr || '').localeCompare(b.dateStr || '');
+                    return (b.timeText || '').localeCompare(a.timeText || '');
+                });
+                return items;
             }
 
             function renderExecutionRecordsView(container) {
-                const allExecs = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []).filter(function(e) {
-                    return e.patientId === patient.id;
-                });
-                const execs = filterByDateRange(allExecs, function(e) { return e.executedAt || e.date; });
+                const allItems = getPatientExecutionItems();
+                const dateFiltered = filterByDateRange(allItems, function(item) { return item.dateStr; });
+                const pendingCount = dateFiltered.filter(function(i) { return i.status === 'pending'; }).length;
+                const completedCount = dateFiltered.filter(function(i) { return i.status === 'completed'; }).length;
 
-                const rowsHtml = execs.length === 0
-                    ? '<tr class="empty-row"><td colspan="7">暂无治疗执行记录</td></tr>'
-                    : execs.map(function(ex, idx) {
+                const visibleItems = dateFiltered.filter(function(i) {
+                    if (state.execStatusFilter === 'pending') return i.status === 'pending';
+                    if (state.execStatusFilter === 'completed') return i.status === 'completed';
+                    return true;
+                });
+
+                const rowsHtml = visibleItems.length === 0
+                    ? '<tr class="empty-row"><td colspan="8">暂无匹配任务或执行记录</td></tr>'
+                    : visibleItems.map(function(ex, idx) {
+                        const isDone = ex.status === 'completed';
                         return `
                             <tr>
                                 <td>${idx + 1}</td>
-                                <td>${RehabStore.escapeHtml(ex.executedAt || ex.date || '-')}</td>
-                                <td>${RehabStore.escapeHtml(ex.treatmentItemName || '-')}</td>
-                                <td>${RehabStore.escapeHtml(ex.therapistName || '-')}</td>
-                                <td>${RehabStore.escapeHtml(ex.deviceName || '-')}</td>
-                                <td>${ex.duration ? ex.duration + '分钟' : '-'}</td>
-                                <td class="text-left wrap-cell">${RehabStore.escapeHtml(ex.notes || ex.feedback || '-')}</td>
+                                <td><span class="plain-tag${isDone ? ' is-primary' : ''}">${ex.statusLabel}</span></td>
+                                <td>${RehabStore.escapeHtml(ex.timeText)}</td>
+                                <td>${RehabStore.escapeHtml(ex.treatmentItemName)}</td>
+                                <td>${RehabStore.escapeHtml(ex.therapistName)}</td>
+                                <td>${RehabStore.escapeHtml(ex.deviceName)}</td>
+                                <td>${RehabStore.escapeHtml(ex.durationText)}</td>
+                                <td class="text-left wrap-cell">${RehabStore.escapeHtml(ex.note)}</td>
                             </tr>
                         `;
                     }).join('');
 
                 container.innerHTML = `
                     <div class="pd-section-header">
-                        <h2 class="pd-section-title">执行记录</h2>
+                        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                            <h2 class="pd-section-title">执行记录</h2>
+                            <div class="pd-exec-tabs">
+                                <button type="button" class="pd-exec-tab${state.execStatusFilter === 'all' ? ' is-active' : ''}" data-exec-filter="all">全部（${dateFiltered.length}）</button>
+                                <button type="button" class="pd-exec-tab${state.execStatusFilter === 'pending' ? ' is-active' : ''}" data-exec-filter="pending">待执行（${pendingCount}）</button>
+                                <button type="button" class="pd-exec-tab${state.execStatusFilter === 'completed' ? ' is-active' : ''}" data-exec-filter="completed">已执行（${completedCount}）</button>
+                            </div>
+                        </div>
                         <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='treatment.html'">前往治疗执行</button>
                     </div>
-                    ${renderDateFilterBar('执行日期')}
+                    ${renderDateFilterBar('任务/执行日期')}
                     <div class="table-wrapper">
                         <table class="data-table">
                             <thead>
                                 <tr>
-                                    <th style="width:56px;">序号</th>
-                                    <th style="width:150px;">执行时间</th>
-                                    <th style="width:170px;">治疗项目</th>
-                                    <th style="width:96px;">执行人</th>
-                                    <th style="width:160px;">使用设备</th>
-                                    <th style="width:86px;">时长</th>
+                                    <th style="width:52px;">序号</th>
+                                    <th style="width:80px;">状态</th>
+                                    <th style="width:168px;">计划/执行时间</th>
+                                    <th style="width:160px;">治疗项目</th>
+                                    <th style="width:92px;">执行人</th>
+                                    <th style="width:152px;">使用设备</th>
+                                    <th style="width:78px;">时长</th>
                                     <th class="text-left">治疗记录/反馈</th>
                                 </tr>
                             </thead>
                             <tbody>${rowsHtml}</tbody>
                         </table>
                     </div>
-                    <div class="pd-table-footer"><span>共 ${execs.length} 条记录</span></div>
+                    <div class="pd-table-footer"><span>共 ${visibleItems.length} 条记录</span></div>
                 `;
                 bindDateFilterEvents();
             }
@@ -1447,7 +1943,7 @@
                                 <td>${RehabStore.escapeHtml(b.treatmentItemName || '-')}</td>
                                 <td>${RehabStore.escapeHtml(b.therapistName || '-')}</td>
                                 <td class="text-right">${isVoid ? '0.00' : RehabStore.formatCurrency(b.amount)}</td>
-                                <td><span class="plain-tag${isVoid ? ' is-danger' : ''}">${isVoid ? '已冲销' : '正常'}</span></td>
+                                <td><span class="plain-tag${isVoid ? ' is-danger' : ''}">${isVoid ? '已退费' : '正常'}</span></td>
                             </tr>
                         `;
                     }).join('');
@@ -1605,7 +2101,7 @@
                         <div class="print-meta-grid">
                             <div>姓名：${RehabStore.escapeHtml(patient.name)}</div>
                             <div>性别/年龄：${RehabStore.escapeHtml(patient.gender)} / ${patient.age}岁</div>
-                            <div>住院/门诊号：${RehabStore.escapeHtml(patient.visitNo)}</div>
+                            <div>住院号：${RehabStore.escapeHtml(patient.inpatientNo || patient.visitNo || '-')}</div>
                             <div>病区/床号：${RehabStore.escapeHtml(patient.wardName || '-')} ${RehabStore.escapeHtml(patient.bedNo || '')}</div>
                             <div>评估日期：${RehabStore.escapeHtml(record.evalDate || '-')}</div>
                             <div>评估人：${RehabStore.escapeHtml(record.evaluator || '-')}</div>
@@ -1733,7 +2229,270 @@
                         renderMainContent();
                         showMessage('评估记录已删除', 'success');
                     }
+                    return;
                 }
+
+                // 执行记录状态切换
+                const execFilterBtn = e.target.closest('[data-exec-filter]');
+                if (execFilterBtn) {
+                    state.execStatusFilter = execFilterBtn.getAttribute('data-exec-filter');
+                    renderMainContent();
+                    return;
+                }
+
+                // 康复治疗计划操作按钮（新增、编辑、停用、修改记录）
+                if (e.target.closest('#pdPlanAddItemBtn')) {
+                    openPlanAddModal();
+                    return;
+                }
+                if (e.target.closest('#pdPlanHistoryBtn')) {
+                    openPlanHistoryModal();
+                    return;
+                }
+                const editPlanBtn = e.target.closest('.action-pd-plan-edit');
+                if (editPlanBtn) {
+                    openPlanEditModal(editPlanBtn.getAttribute('data-item-id'));
+                    return;
+                }
+                const stopPlanBtn = e.target.closest('.action-pd-plan-stop');
+                if (stopPlanBtn) {
+                    openPlanStopModal(stopPlanBtn.getAttribute('data-item-id'));
+                }
+            });
+
+            function getActiveTreatmentCatalog() {
+                return RehabStore.read(RehabStore.KEYS.TREATMENT_ITEMS, []).filter(function(t) {
+                    return t.status !== 'disabled';
+                });
+            }
+
+            function openPlanAddModal() {
+                const planCtx = getOrInitPatientPlan();
+                const activeItemIds = new Set(
+                    (planCtx.plan.items || [])
+                        .filter(function(i) { return i.status !== 'disabled'; })
+                        .map(function(i) { return i.treatmentItemId; })
+                );
+                const catalog = getActiveTreatmentCatalog();
+                const available = catalog.filter(function(t) { return !activeItemIds.has(t.id); });
+                if (available.length === 0) {
+                    showMessage('全部启用的治疗项目已在当前计划中启用', 'info');
+                    return;
+                }
+
+                const selEl = document.getElementById('paTreatmentItem');
+                selEl.innerHTML = catalog.map(function(t) {
+                    const isActive = activeItemIds.has(t.id);
+                    const suffix = isActive ? '（启用中）' : `（${t.category || '康复项目'}）`;
+                    return `<option value="${RehabStore.escapeHtml(t.id)}" ${isActive ? 'disabled' : ''}>${RehabStore.escapeHtml(t.name)}${RehabStore.escapeHtml(suffix)}</option>`;
+                }).join('');
+                selEl.value = available[0].id;
+
+                document.getElementById('paFrequency').innerHTML = buildFrequencyOptionsHtml(available[0].defaultFrequency || '');
+                document.getElementById('paStartTime').value = toDatetimeLocalSeconds(formatNowSeconds());
+                document.getElementById('paImplementation').value = available[0].description || '';
+                document.getElementById('planAddModal').classList.add('is-open');
+            }
+
+            function openPlanEditModal(itemId) {
+                const planCtx = getOrInitPatientPlan();
+                const item = (planCtx.plan.items || []).find(function(i) { return i.id === itemId; });
+                if (!item || item.status === 'disabled') return;
+                state.operatingPlanItemId = itemId;
+                document.getElementById('peItemName').textContent = item.treatmentItemName || '-';
+                document.getElementById('peFrequency').innerHTML = buildFrequencyOptionsHtml(item.frequency || '');
+                document.getElementById('peStartTime').value = toDatetimeLocalSeconds(item.startTime || formatNowSeconds());
+                document.getElementById('peImplementation').value = item.implementation || '';
+                document.getElementById('planEditModal').classList.add('is-open');
+            }
+
+            function openPlanStopModal(itemId) {
+                const planCtx = getOrInitPatientPlan();
+                const item = (planCtx.plan.items || []).find(function(i) { return i.id === itemId; });
+                if (!item || item.status === 'disabled') return;
+                state.operatingPlanItemId = itemId;
+                document.getElementById('psItemName').textContent = `${item.treatmentItemName}（${item.frequency || '-'}）`;
+                document.getElementById('psStopTime').value = toDatetimeLocalSeconds(formatNowSeconds());
+                document.getElementById('planStopModal').classList.add('is-open');
+            }
+
+            function openPlanHistoryModal() {
+                const planCtx = getOrInitPatientPlan();
+                const history = planCtx.plan.history || [];
+                const body = document.getElementById('planHistoryModalBody');
+                if (history.length === 0) {
+                    body.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:24px;">暂无修改记录</div>';
+                } else {
+                    body.innerHTML = history.map(function(h) {
+                        return `
+                            <div class="pd-history-item">
+                                <div class="pd-history-head">
+                                    <span class="plain-tag">${RehabStore.escapeHtml(h.action || '修改记录')}</span>
+                                    <span class="pd-history-meta">${RehabStore.escapeHtml(h.updatedBy || '-')} · ${RehabStore.escapeHtml(h.updatedAt || '-')}</span>
+                                </div>
+                                <div class="pd-history-summary">${RehabStore.escapeHtml(h.summary || '-')}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                document.getElementById('planHistoryModal').classList.add('is-open');
+            }
+
+            document.getElementById('paTreatmentItem').addEventListener('change', function() {
+                const t = getActiveTreatmentCatalog().find(function(x) { return x.id === this.value; }, this);
+                if (!t) return;
+                document.getElementById('paFrequency').innerHTML = buildFrequencyOptionsHtml(t.defaultFrequency || '');
+                document.getElementById('paImplementation').value = t.description || '';
+            });
+
+            document.getElementById('confirmPlanAddBtn').addEventListener('click', function() {
+                const tid = document.getElementById('paTreatmentItem').value;
+                const freq = document.getElementById('paFrequency').value;
+                const startRaw = document.getElementById('paStartTime').value;
+                const impl = document.getElementById('paImplementation').value.trim();
+
+                if (!tid) {
+                    showMessage('请选择治疗项目', 'error');
+                    return;
+                }
+                if (!freq) {
+                    showMessage('请选择执行频率', 'error');
+                    return;
+                }
+                if (!startRaw) {
+                    showMessage('请选择开始时间', 'error');
+                    return;
+                }
+
+                const t = getActiveTreatmentCatalog().find(function(x) { return x.id === tid; });
+                if (!t) return;
+                const startTime = normalizeDateTimeSeconds(startRaw);
+                const nowSec = formatNowSeconds();
+
+                mutatePatientPlan(function(target) {
+                    target.items = target.items || [];
+                    target.items.unshift({
+                        id: 'PI_M_' + Date.now(),
+                        treatmentItemId: t.id,
+                        treatmentItemName: t.name,
+                        sourceType: 'manual',
+                        status: 'active',
+                        frequency: freq,
+                        sources: [],
+                        implementation: impl,
+                        startTime: startTime,
+                        createdBy: actor.name,
+                        stopTime: '',
+                        stoppedBy: ''
+                    });
+                    target.updatedBy = actor.name;
+                    target.updatedAt = nowSec;
+                    target.history = target.history || [];
+                    target.history.unshift({
+                        id: 'HIS_' + Date.now(),
+                        action: '新增项目',
+                        updatedBy: actor.name,
+                        updatedAt: nowSec,
+                        summary: `新增【${t.name}】（${freq}），开始时间：${startTime}。`
+                    });
+                });
+
+                document.getElementById('planAddModal').classList.remove('is-open');
+                renderTreeNav();
+                renderMainContent();
+                showMessage(`已新增【${t.name}】`, 'success');
+            });
+
+            document.getElementById('confirmPlanEditBtn').addEventListener('click', function() {
+                const freq = document.getElementById('peFrequency').value;
+                const startRaw = document.getElementById('peStartTime').value;
+                const impl = document.getElementById('peImplementation').value.trim();
+
+                if (!freq) {
+                    showMessage('请选择执行频率', 'error');
+                    return;
+                }
+                if (!startRaw) {
+                    showMessage('请选择开始时间', 'error');
+                    return;
+                }
+
+                const startTime = normalizeDateTimeSeconds(startRaw);
+                const nowSec = formatNowSeconds();
+                let editedName = '';
+
+                mutatePatientPlan(function(target) {
+                    const item = (target.items || []).find(function(i) { return i.id === state.operatingPlanItemId; });
+                    if (!item || item.status === 'disabled') return;
+                    editedName = item.treatmentItemName;
+                    const diffs = [];
+                    if ((item.frequency || '') !== freq) diffs.push(`频率：${item.frequency || '未设'} → ${freq}`);
+                    if ((item.startTime || '') !== startTime) diffs.push(`开始时间：${item.startTime || '-'} → ${startTime}`);
+                    if ((item.implementation || '').trim() !== impl) diffs.push('更新具体实施内容');
+
+                    item.frequency = freq;
+                    item.startTime = startTime;
+                    item.implementation = impl;
+                    target.updatedBy = actor.name;
+                    target.updatedAt = nowSec;
+                    target.history = target.history || [];
+                    target.history.unshift({
+                        id: 'HIS_' + Date.now(),
+                        action: '编辑项目',
+                        updatedBy: actor.name,
+                        updatedAt: nowSec,
+                        summary: diffs.length > 0
+                            ? `编辑【${item.treatmentItemName}】（${diffs.join('；')}）。`
+                            : `保存【${item.treatmentItemName}】信息。`
+                    });
+                });
+
+                document.getElementById('planEditModal').classList.remove('is-open');
+                renderTreeNav();
+                renderMainContent();
+                showMessage(`已更新【${editedName || '治疗项目'}】`, 'success');
+            });
+
+            document.getElementById('confirmPlanStopBtn').addEventListener('click', function() {
+                const stopRaw = document.getElementById('psStopTime').value;
+                if (!stopRaw) {
+                    showMessage('请选择停止时间', 'error');
+                    return;
+                }
+                const stopTime = normalizeDateTimeSeconds(stopRaw);
+                const planCtx = getOrInitPatientPlan();
+                const targetItem = (planCtx.plan.items || []).find(function(i) { return i.id === state.operatingPlanItemId; });
+                if (!targetItem || targetItem.status === 'disabled') return;
+                if (targetItem.startTime && stopTime < targetItem.startTime) {
+                    showMessage('停止时间不能早于开始时间', 'error');
+                    return;
+                }
+
+                const nowSec = formatNowSeconds();
+                const stoppedName = targetItem.treatmentItemName;
+
+                mutatePatientPlan(function(target) {
+                    const item = (target.items || []).find(function(i) { return i.id === state.operatingPlanItemId; });
+                    if (!item || item.status === 'disabled') return;
+                    item.status = 'disabled';
+                    item.stopTime = stopTime;
+                    item.stoppedBy = actor.name;
+                    target.updatedBy = actor.name;
+                    target.updatedAt = nowSec;
+                    target.history = target.history || [];
+                    target.history.unshift({
+                        id: 'HIS_' + Date.now(),
+                        action: '停用项目',
+                        updatedBy: actor.name,
+                        updatedAt: nowSec,
+                        summary: `停用【${item.treatmentItemName}】，停止时间：${stopTime}。`
+                    });
+                });
+
+                document.getElementById('planStopModal').classList.remove('is-open');
+                renderTreeNav();
+                renderMainContent();
+                showMessage(`已停用【${stoppedName}】`, 'success');
             });
 
             document.getElementById('sfItemsContainer').addEventListener('click', function(e) {

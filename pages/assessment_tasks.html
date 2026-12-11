@@ -109,7 +109,7 @@
                                 <tr>
                                     <th class="sticky-col-left-1">序号</th>
                                     <th class="sticky-col-left-2">患者姓名</th>
-                                    <th>住院/门诊号</th>
+                                    <th>住院号</th>
                                     <th>病区/床号</th>
                                     <th>评估时点</th>
                                     <th>评估团队（医/康/护）</th>
@@ -384,10 +384,6 @@
                 const pMap = getPatientMap();
                 const sMap = getStaffNameMap();
                 const aMap = getAssessmentMap();
-                const planByPatient = {};
-                RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).forEach(function(pl) {
-                    planByPatient[pl.patientId] = pl;
-                });
 
                 const totalPages = Math.max(1, Math.ceil(list.length / state.pageSize));
                 if (state.currentPage > totalPages) state.currentPage = totalPages;
@@ -411,17 +407,11 @@
                         const progressStr = `${fmtGrp('医', prog.doctor)} · ${fmtGrp('康', prog.therapist)} · ${fmtGrp('护', prog.nurse)}`;
 
                         const btns = [];
-                        const patPlan = planByPatient[t.patientId] || null;
-                        const isInitialUnconfirmed = t.timepoint === 'initial' && (!patPlan || patPlan.status !== 'confirmed');
                         if (t.status === 'locked') {
                             btns.push('<button type="button" class="row-btn is-primary action-delay">延期解锁</button>');
                             btns.push('<button type="button" class="row-btn action-open">查看</button>');
                             btns.push('<button type="button" class="row-btn action-assign">更换评估人</button>');
                         } else if (t.status === 'submitted') {
-                            if (isInitialUnconfirmed) {
-                                const flowLabel = patPlan && patPlan.status === 'draft' ? '生成计划' : '匹配项目';
-                                btns.push(`<button type="button" class="row-btn is-primary action-initial-flow">${flowLabel}</button>`);
-                            }
                             btns.push('<button type="button" class="row-btn action-open">查看/修改</button>');
                         } else {
                             btns.push('<button type="button" class="row-btn is-primary action-fill-role" data-role="doctor">医生填报</button>');
@@ -579,16 +569,7 @@
 
                 if (e.target.closest('.action-fill-role')) {
                     const roleGroup = e.target.closest('.action-fill-role').getAttribute('data-role');
-                    const patPlan = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []).find(function(pl) {
-                        return pl.patientId === task.patientId;
-                    });
-                    if (task.timepoint === 'initial' && (!patPlan || patPlan.status !== 'confirmed')) {
-                        window.location.href = `initial_flow.html?taskId=${encodeURIComponent(tid)}&roleGroup=${encodeURIComponent(roleGroup)}&from=tasks`;
-                    } else {
-                        window.location.href = `icf_assessment.html?taskId=${encodeURIComponent(tid)}&roleGroup=${encodeURIComponent(roleGroup)}`;
-                    }
-                } else if (e.target.closest('.action-initial-flow')) {
-                    window.location.href = `initial_flow.html?patientId=${encodeURIComponent(task.patientId)}&from=tasks`;
+                    window.location.href = `icf_assessment.html?taskId=${encodeURIComponent(tid)}&roleGroup=${encodeURIComponent(roleGroup)}`;
                 } else if (e.target.closest('.action-open')) {
                     window.location.href = `icf_assessment.html?taskId=${encodeURIComponent(tid)}`;
                 } else if (e.target.closest('.action-delay')) {

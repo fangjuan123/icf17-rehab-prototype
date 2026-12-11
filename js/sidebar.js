@@ -45,8 +45,14 @@ const menuItems = [
     {
         id: 'treatment',
         icon: 'fas fa-procedures',
-        text: '治疗执行与计费',
+        text: '治疗执行',
         path: '../pages/treatment.html'
+    },
+    {
+        id: 'billing',
+        icon: 'fas fa-file-invoice-dollar',
+        text: '计费管理',
+        path: '../pages/billing.html'
     },
     {
         id: 'report',

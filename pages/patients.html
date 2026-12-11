@@ -222,18 +222,6 @@
                             <input type="text" id="inpatientNoFilter" class="filter-input" placeholder="请输入住院号">
                         </div>
                         <div class="filter-item">
-                            <label class="filter-label" for="outpatientNoFilter">门诊号</label>
-                            <input type="text" id="outpatientNoFilter" class="filter-input" placeholder="请输入门诊号">
-                        </div>
-                        <div class="filter-item">
-                            <label class="filter-label" for="visitTypeFilter">就诊类型</label>
-                            <select id="visitTypeFilter" class="filter-select">
-                                <option value="">全部类型</option>
-                                <option value="住院">住院</option>
-                                <option value="门诊">门诊</option>
-                            </select>
-                        </div>
-                        <div class="filter-item">
                             <label class="filter-label" for="wardFilterInput">入院病区</label>
                             <div class="searchable-select" id="wardFilterBox">
                                 <input type="text" id="wardFilterInput" class="searchable-select-input" placeholder="搜索或选择病区" autocomplete="off">
@@ -308,8 +296,8 @@
             </div>
             <div class="proto-modal-body">
                 <div class="manual-query-bar">
-                    <label class="filter-label" for="manualQueryNo">门诊号/住院号</label>
-                    <input type="text" id="manualQueryNo" class="proto-input manual-query-input" placeholder="请输入门诊号或住院号">
+                    <label class="filter-label" for="manualQueryNo">住院号</label>
+                    <input type="text" id="manualQueryNo" class="proto-input manual-query-input" placeholder="请输入住院号">
                     <button type="button" class="ui-btn ui-btn-primary" id="manualQueryBtn">查询</button>
                 </div>
 
@@ -323,7 +311,7 @@
                         <input type="text" id="miVisitType" class="proto-input is-readonly" readonly tabindex="-1">
                     </div>
                     <div class="proto-form-field">
-                        <label class="proto-field-label" for="miVisitNo">住院/门诊号</label>
+                        <label class="proto-field-label" for="miVisitNo">住院号</label>
                         <input type="text" id="miVisitNo" class="proto-input is-readonly" readonly tabindex="-1">
                     </div>
                     <div class="proto-form-field">
@@ -524,8 +512,6 @@
                 pageSize: 10,
                 name: '',
                 inpatientNo: '',
-                outpatientNo: '',
-                visitType: '',
                 ward: '',
                 wardExact: false,
                 dept: '',
@@ -541,8 +527,6 @@
 
             const nameFilter = document.getElementById('nameFilter');
             const inpatientNoFilter = document.getElementById('inpatientNoFilter');
-            const outpatientNoFilter = document.getElementById('outpatientNoFilter');
-            const visitTypeFilter = document.getElementById('visitTypeFilter');
             const overdueFilter = document.getElementById('overdueFilter');
             const overdueFilterWrap = document.getElementById('overdueFilterWrap');
             const toolbarLeft = document.getElementById('toolbarLeft');
@@ -833,11 +817,7 @@
             }
 
             function getInpatientNo(p) {
-                return p.inpatientNo !== undefined ? p.inpatientNo : (p.visitType === '住院' ? (p.visitNo || '') : '');
-            }
-
-            function getOutpatientNo(p) {
-                return p.outpatientNo !== undefined ? p.outpatientNo : (p.visitType === '门诊' ? (p.visitNo || '') : '');
+                return p.inpatientNo || p.visitNo || '';
             }
 
             function getFilteredList() {
@@ -846,15 +826,12 @@
                 const assessments = state.activeTab === 'managed' ? RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []) : [];
                 const nKw = state.name.trim().toLowerCase();
                 const ipKw = state.inpatientNo.trim().toLowerCase();
-                const opKw = state.outpatientNo.trim().toLowerCase();
                 const wKw = state.ward.trim().toLowerCase();
                 const dKw = state.dept.trim().toLowerCase();
 
                 const filtered = source.filter(function(p) {
                     const matchName = !nKw || (p.name || '').toLowerCase().includes(nKw);
                     const matchIp = !ipKw || getInpatientNo(p).toLowerCase().includes(ipKw);
-                    const matchOp = !opKw || getOutpatientNo(p).toLowerCase().includes(opKw);
-                    const matchType = !state.visitType || p.visitType === state.visitType;
                     const matchWard = !wKw || (state.wardExact ? (p.wardName || '') === state.ward.trim() : (p.wardName || '').toLowerCase().includes(wKw));
                     const matchDept = !dKw || (state.deptExact ? (p.deptName || '') === state.dept.trim() : (p.deptName || '').toLowerCase().includes(dKw));
                     let matchOverdue = true;
@@ -862,7 +839,7 @@
                         const info = getInitialAssessmentInfo(p, tasks, assessments);
                         matchOverdue = state.overdue === 'yes' ? info.isOverdue : !info.isOverdue;
                     }
-                    return matchName && matchIp && matchOp && matchType && matchWard && matchDept && matchOverdue;
+                    return matchName && matchIp && matchWard && matchDept && matchOverdue;
                 });
 
                 if (state.activeTab === 'managed') {
@@ -895,7 +872,7 @@
                             <th>性别</th>
                             <th>年龄</th>
                             <th>就诊类型</th>
-                            <th>住院/门诊号</th>
+                            <th>住院号</th>
                             <th>住院次数</th>
                             <th>入院科室</th>
                             <th>入院病区</th>
@@ -922,7 +899,7 @@
                             <th>性别</th>
                             <th>年龄</th>
                             <th>就诊类型</th>
-                            <th>住院/门诊号</th>
+                            <th>住院号</th>
                             <th>住院次数</th>
                             <th>入院科室</th>
                             <th>入院病区</th>
@@ -1057,31 +1034,29 @@
             function handleSyncHis() {
                 const hisList = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []);
                 const seq = state.hisSyncSeq++;
-                const isInpatient = seq % 2 === 1;
-                const visitNo = (isInpatient ? 'ZY' : 'MZ') + '20261208' + String(10 + seq);
+                const visitNo = RehabStore.nextInpatientNo();
                 const newHisPatient = {
                     hisPatientId: 'HIS-SYNC-' + Date.now(),
-                    visitType: isInpatient ? '住院' : '门诊',
+                    visitType: '住院',
                     visitNo: visitNo,
-                    inpatientNo: isInpatient ? visitNo : '',
-                    outpatientNo: isInpatient ? '' : visitNo,
-                    admissionCount: isInpatient ? 1 : null,
-                    name: isInpatient ? ('高志强' + seq) : ('何敏' + seq),
-                    gender: isInpatient ? '男' : '女',
-                    age: isInpatient ? 61 : 47,
+                    inpatientNo: visitNo,
+                    admissionCount: 1,
+                    name: '高志强' + seq,
+                    gender: '男',
+                    age: 61,
                     phone: '139220033' + String(10 + seq).slice(-2),
                     idCard: '',
-                    deptName: isInpatient ? '神经内科' : '康复医学科门诊',
-                    wardName: isInpatient ? '神经二病区' : '门诊康复区',
-                    bedNo: isInpatient ? (210 + seq) + '床' : '-',
+                    deptName: '神经内科',
+                    wardName: '神经二病区',
+                    bedNo: (210 + seq) + '床',
                     admissionTime: RehabStore.formatNow(),
-                    mainDiagnosis: isInpatient ? '脑卒中恢复期伴肌力减退' : '膝骨关节炎伴步行受限',
-                    admissionDoctor: isInpatient ? '张主任' : '李医生',
-                    bedDoctor: isInpatient ? '李医生' : '-',
+                    mainDiagnosis: '脑卒中恢复期伴肌力减退',
+                    admissionDoctor: '张主任',
+                    bedDoctor: '李医生',
                     attendingDoctor: '李医生',
                     insuranceType: '职工医保',
-                    totalFee: isInpatient ? 11320.00 : 380.00,
-                    inHospitalStatus: isInpatient ? '在院' : '门诊就诊',
+                    totalFee: 11320.00,
+                    inHospitalStatus: '在院',
                     included: false
                 };
                 hisList.unshift(newHisPatient);
@@ -1128,12 +1103,12 @@
                 const rawNo = document.getElementById('manualQueryNo').value.trim();
                 if (!rawNo) {
                     resetManualIncludeFields();
-                    showMessage('请输入门诊号或住院号', 'error');
+                    showMessage('请输入住院号', 'error');
                     return;
                 }
                 const kw = rawNo.toUpperCase();
                 const matchByNo = function(p) {
-                    return [p.visitNo, p.inpatientNo, p.outpatientNo].some(function(v) {
+                    return [p.visitNo, p.inpatientNo].some(function(v) {
                         return v && String(v).trim().toUpperCase() === kw;
                     });
                 };
@@ -1148,7 +1123,7 @@
                 const target = getHisPendingList().find(matchByNo);
                 if (!target) {
                     resetManualIncludeFields();
-                    showMessage('未查询到对应门诊号/住院号的患者信息', 'error');
+                    showMessage('未查询到对应住院号的患者信息', 'error');
                     return;
                 }
 
@@ -1208,11 +1183,10 @@
                     id: RehabStore.nextId('RP', managed),
                     source: 'HIS',
                     hisPatientId: target.hisPatientId,
-                    visitType: target.visitType,
-                    visitNo: target.visitNo,
+                    visitType: '住院',
+                    visitNo: getInpatientNo(target),
                     inpatientNo: getInpatientNo(target),
-                    outpatientNo: getOutpatientNo(target),
-                    admissionCount: target.admissionCount !== undefined ? target.admissionCount : (target.visitType === '住院' ? 1 : null),
+                    admissionCount: target.admissionCount !== undefined && target.admissionCount !== null ? target.admissionCount : 1,
                     name: target.name,
                     gender: target.gender,
                     age: target.age,
@@ -1407,11 +1381,10 @@
                 } else {
                     hisList.unshift({
                         hisPatientId: patient.hisPatientId || ('HIS-RET-' + Date.now()),
-                        visitType: patient.visitType,
-                        visitNo: patient.visitNo,
+                        visitType: '住院',
+                        visitNo: getInpatientNo(patient),
                         inpatientNo: getInpatientNo(patient),
-                        outpatientNo: getOutpatientNo(patient),
-                        admissionCount: patient.admissionCount !== undefined ? patient.admissionCount : (patient.visitType === '住院' ? 1 : null),
+                        admissionCount: patient.admissionCount !== undefined && patient.admissionCount !== null ? patient.admissionCount : 1,
                         name: patient.name,
                         gender: patient.gender,
                         age: patient.age,
@@ -1427,7 +1400,7 @@
                         attendingDoctor: patient.attendingDoctor || '',
                         insuranceType: patient.insuranceType || '',
                         totalFee: patient.totalFee !== undefined ? patient.totalFee : 0,
-                        inHospitalStatus: patient.inHospitalStatus || (patient.visitType === '住院' ? '在院' : '门诊就诊'),
+                        inHospitalStatus: patient.inHospitalStatus || '在院',
                         included: false
                     });
                 }
@@ -1458,8 +1431,6 @@
             function applyFilter() {
                 state.name = nameFilter.value;
                 state.inpatientNo = inpatientNoFilter.value;
-                state.outpatientNo = outpatientNoFilter.value;
-                state.visitType = visitTypeFilter.value;
                 state.ward = wardFilterSelect.getValue();
                 state.wardExact = wardFilterSelect.isExact();
                 state.dept = deptFilterSelect.getValue();
@@ -1470,19 +1441,17 @@
             }
 
             document.getElementById('searchBtn').addEventListener('click', applyFilter);
-            [nameFilter, inpatientNoFilter, outpatientNoFilter].forEach(function(el) {
+            [nameFilter, inpatientNoFilter].forEach(function(el) {
                 el.addEventListener('keydown', function(e) { if (e.key === 'Enter') applyFilter(); });
             });
 
             document.getElementById('resetBtn').addEventListener('click', function() {
                 nameFilter.value = '';
                 inpatientNoFilter.value = '';
-                outpatientNoFilter.value = '';
-                visitTypeFilter.value = '';
                 wardFilterSelect.setValue('');
                 deptFilterSelect.setValue('');
                 overdueFilter.value = '';
-                state.name = state.inpatientNo = state.outpatientNo = state.visitType = '';
+                state.name = state.inpatientNo = '';
                 state.ward = state.dept = state.overdue = '';
                 state.wardExact = state.deptExact = false;
                 state.currentPage = 1;

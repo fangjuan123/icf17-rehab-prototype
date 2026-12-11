@@ -706,7 +706,7 @@
 
                 document.getElementById('patientBanner').innerHTML = `
                     <div class="banner-item"><span class="banner-label">患者姓名：</span><span class="banner-val">${RehabStore.escapeHtml(pat.name || '-')}（${RehabStore.escapeHtml(pat.gender || '-')} / ${pat.age || '-'}岁）</span></div>
-                    <div class="banner-item"><span class="banner-label">住院/门诊号：</span><span class="banner-val">${RehabStore.escapeHtml(pat.visitNo || '-')}（${RehabStore.escapeHtml(pat.visitType || '')}）</span></div>
+                    <div class="banner-item"><span class="banner-label">住院号：</span><span class="banner-val">${RehabStore.escapeHtml(pat.inpatientNo || pat.visitNo || '-')}</span></div>
                     <div class="banner-item"><span class="banner-label">病区/床号：</span><span class="banner-val">${RehabStore.escapeHtml(pat.wardName || '-')} ${RehabStore.escapeHtml(pat.bedNo || '')}</span></div>
                     <div class="banner-item"><span class="banner-label">评估时点：</span><span class="banner-val"><span class="plain-tag is-primary">${RehabStore.TIMEPOINT_LABELS[ctx.task.timepoint] || ''}</span> <span class="plain-tag${ctx.task.status === 'locked' ? ' is-danger' : ''}">${stMap[ctx.task.status] || ctx.task.status}</span></span></div>
                     <div class="banner-item"><span class="banner-label">三组进度：</span><span class="banner-val">${RehabStore.escapeHtml(progressText)}</span></div>
@@ -824,7 +824,7 @@
                         noticeEl.textContent = '';
                         btnBox.innerHTML = `
                             <button type="button" class="ui-btn ui-btn-default" id="cancelModifyBtn">取消修改</button>
-                            <button type="button" class="ui-btn ui-btn-primary" id="saveModifyBtn">保存修改并更新PRSP</button>
+                            <button type="button" class="ui-btn ui-btn-primary" id="saveModifyBtn">保存评估修改</button>
                         `;
                     } else {
                         noticeEl.textContent = `已于 ${ctx.assessment.submittedAt || '-'} 提交`;
@@ -843,7 +843,7 @@
                     noticeEl.textContent = '';
                     btnBox.innerHTML = `
                         <button type="button" class="ui-btn ui-btn-default" id="draftSaveBtn">暂存</button>
-                        <button type="button" class="ui-btn ui-btn-primary" id="submitAssessBtn">整单提交并生成PRSP</button>
+                        <button type="button" class="ui-btn ui-btn-primary" id="submitAssessBtn">整单提交评估</button>
                     `;
                 }
             }
@@ -1098,14 +1098,14 @@
                     if (prog.allSubmitted && allItemsMissing.length === 0) {
                         finalizeFullAssessment(ctx);
                         renderPage();
-                        showMessage('三组均已完成填报与签字，已自动匹配候选康复项目，请前往确认项目并生成计划', 'success');
+                        showMessage('三组均已完成填报与签字，评估已提交', 'success');
                     } else {
                         const pendingNames = [];
                         if (!prog.doctor.submitted) pendingNames.push('医生组');
                         if (!prog.therapist.submitted) pendingNames.push('康复师组');
                         if (!prog.nurse.submitted) pendingNames.push('护理组');
                         renderPage();
-                        showMessage(`${grpLabel}填报已提交，待${pendingNames.join('、')}完成后自动汇总生成 PRSP`, 'success');
+                        showMessage(`${grpLabel}填报已提交，待${pendingNames.join('、')}完成评估`, 'success');
                     }
                 } else if (e.target.closest('#submitAssessBtn')) {
                     const missing = icfItems.filter(function(i) {
@@ -1134,7 +1134,7 @@
                     });
                     finalizeFullAssessment(ctx);
                     renderPage();
-                    showMessage('评估已提交，已自动匹配候选康复项目，请前往确认项目并生成计划', 'success');
+                    showMessage('评估已提交', 'success');
                 } else if (e.target.closest('#enterModifyBtn')) {
                     isModifyMode = true;
                     pendingModifyDiffs = [];
@@ -1180,7 +1180,7 @@
                     isModifyMode = false;
                     pendingModifyDiffs = [];
                     renderPage();
-                    showMessage('修改已生效并同步更新 PRSP（上级修改已自动通知原填写人）', 'success');
+                    showMessage('评估修改已保存（上级修改已自动通知原填写人）', 'success');
                 }
             });
 
@@ -1250,7 +1250,7 @@
                             <div>年龄：${pat.age || '-'}岁</div>
                             <div>科室/病区：${RehabStore.escapeHtml(pat.wardName || '-')}</div>
                             <div>床号：${RehabStore.escapeHtml(pat.bedNo || '-')}</div>
-                            <div>住院/门诊号：${RehabStore.escapeHtml(pat.visitNo || '-')}</div>
+                            <div>住院号：${RehabStore.escapeHtml(pat.inpatientNo || pat.visitNo || '-')}</div>
                         </div>
                         <table class="print-table">
                             <thead>

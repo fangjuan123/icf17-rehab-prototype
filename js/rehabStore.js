@@ -3,7 +3,7 @@
  * 纯前端演示数据层（localStorage），供各原型页面共享联动
  */
 (function(window) {
-    const STORE_VERSION = 'v2_20261210_p13';
+    const STORE_VERSION = 'v2_20261211_p16';
     const KEYS = {
         VERSION: 'rehab_v2_version',
         CURRENT_USER: 'rehab_v2_current_user',
@@ -245,7 +245,6 @@
 
     const DEFAULT_ADMISSION_DEPTS = [
         '康复医学科',
-        '康复医学科门诊',
         '神经内科',
         '神经外科',
         '骨科',
@@ -260,24 +259,21 @@
         '神经一病区',
         '神经二病区',
         '骨科一病区',
-        '神外一病区',
-        '门诊康复区'
+        '神外一病区'
     ];
 
     const DEFAULT_HIS_PATIENTS = [
-        { hisPatientId: 'HIS-P1001', visitType: '住院', visitNo: 'ZY202612011', inpatientNo: 'ZY202612011', outpatientNo: '', admissionCount: 2, name: '钱大明', gender: '男', age: 64, phone: '13911002201', idCard: '320102196203151234', deptName: '神经内科', wardName: '神经二病区', bedNo: '205床', admissionTime: hoursAgo(12), mainDiagnosis: '脑梗死恢复期（右侧肢体偏瘫）', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生', insuranceType: '职工医保', totalFee: 14280.50, inHospitalStatus: '在院', included: false },
-        { hisPatientId: 'HIS-P1002', visitType: '住院', visitNo: 'ZY202612012', inpatientNo: 'ZY202612012', outpatientNo: '', admissionCount: 1, name: '孙丽华', gender: '女', age: 58, phone: '13911002202', idCard: '320102196809214321', deptName: '骨科', wardName: '骨科一病区', bedNo: '108床', admissionTime: hoursAgo(26), mainDiagnosis: '右膝关节置换术后', admissionDoctor: '张主任', bedDoctor: '张主任', attendingDoctor: '张主任', insuranceType: '居民医保', totalFee: 26540.00, inHospitalStatus: '在院', included: false },
-        { hisPatientId: 'HIS-P1003', visitType: '门诊', visitNo: 'MZ202612081', inpatientNo: '', outpatientNo: 'MZ202612081', admissionCount: null, name: '林志远', gender: '男', age: 41, phone: '13911002203', idCard: '320102198507115678', deptName: '康复医学科门诊', wardName: '门诊康复区', bedNo: '-', admissionTime: hoursAgo(5), mainDiagnosis: '腰椎间盘突出伴坐骨神经痛', admissionDoctor: '李医生', bedDoctor: '-', attendingDoctor: '李医生', insuranceType: '自费', totalFee: 560.00, inHospitalStatus: '门诊就诊', included: false },
-        { hisPatientId: 'HIS-P1004', visitType: '住院', visitNo: 'ZY202612013', inpatientNo: 'ZY202612013', outpatientNo: '', admissionCount: 1, name: '胡建军', gender: '男', age: 71, phone: '13911002204', idCard: '320102195511088765', deptName: '神经外科', wardName: '神外一病区', bedNo: '302床', admissionTime: hoursAgo(18), mainDiagnosis: '颅脑外伤术后功能障碍', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '张主任', insuranceType: '职工医保', totalFee: 31820.40, inHospitalStatus: '在院', included: false },
-        { hisPatientId: 'HIS-P1005', visitType: '门诊', visitNo: 'MZ202612082', inpatientNo: '', outpatientNo: 'MZ202612082', admissionCount: null, name: '许芳芳', gender: '女', age: 35, phone: '13911002205', idCard: '320102199104282345', deptName: '康复医学科门诊', wardName: '门诊康复区', bedNo: '-', admissionTime: hoursAgo(3), mainDiagnosis: '肩周炎（冻结肩）', admissionDoctor: '李医生', bedDoctor: '-', attendingDoctor: '李医生', insuranceType: '职工医保', totalFee: 420.00, inHospitalStatus: '门诊就诊', included: false },
-        { hisPatientId: 'HIS-P1006', visitType: '住院', visitNo: 'ZY202612014', inpatientNo: 'ZY202612014', outpatientNo: '', admissionCount: 3, name: '马国强', gender: '男', age: 67, phone: '13911002206', idCard: '320102195902196543', deptName: '心肺康复科', wardName: '康复一病区', bedNo: '112床', admissionTime: hoursAgo(9), mainDiagnosis: '慢性阻塞性肺疾病稳定期', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '张主任', insuranceType: '职工医保', totalFee: 9850.00, inHospitalStatus: '在院', included: false },
-        { hisPatientId: 'HIS-P1007', visitType: '住院', visitNo: 'ZY2026112909', inpatientNo: 'ZY2026112909', outpatientNo: '', admissionCount: 1, name: '张淑兰', gender: '女', age: 63, phone: '13911002207', idCard: '320102196305147890', deptName: '老年医学科', wardName: '康复二病区', bedNo: '218床', admissionTime: hoursAgo(216), mainDiagnosis: '髋关节置换术后康复期', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生', insuranceType: '居民医保', totalFee: 16320.00, inHospitalStatus: '已出院', included: false }
+        { hisPatientId: 'HIS-P1001', visitType: '住院', visitNo: '10100009', inpatientNo: '10100009', admissionCount: 2, name: '钱大明', gender: '男', age: 64, phone: '13911002201', idCard: '320102196203151234', deptName: '神经内科', wardName: '神经二病区', bedNo: '205床', admissionTime: hoursAgo(12), mainDiagnosis: '脑梗死恢复期（右侧肢体偏瘫）', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生', insuranceType: '职工医保', totalFee: 14280.50, inHospitalStatus: '在院', included: false },
+        { hisPatientId: 'HIS-P1002', visitType: '住院', visitNo: '10100007', inpatientNo: '10100007', admissionCount: 1, name: '孙丽华', gender: '女', age: 58, phone: '13911002202', idCard: '320102196809214321', deptName: '骨科', wardName: '骨科一病区', bedNo: '108床', admissionTime: hoursAgo(26), mainDiagnosis: '右膝关节置换术后', admissionDoctor: '张主任', bedDoctor: '张主任', attendingDoctor: '张主任', insuranceType: '居民医保', totalFee: 26540.00, inHospitalStatus: '在院', included: false },
+        { hisPatientId: 'HIS-P1004', visitType: '住院', visitNo: '10100008', inpatientNo: '10100008', admissionCount: 1, name: '胡建军', gender: '男', age: 71, phone: '13911002204', idCard: '320102195511088765', deptName: '神经外科', wardName: '神外一病区', bedNo: '302床', admissionTime: hoursAgo(18), mainDiagnosis: '颅脑外伤术后功能障碍', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '张主任', insuranceType: '职工医保', totalFee: 31820.40, inHospitalStatus: '在院', included: false },
+        { hisPatientId: 'HIS-P1006', visitType: '住院', visitNo: '10100010', inpatientNo: '10100010', admissionCount: 3, name: '马国强', gender: '男', age: 67, phone: '13911002206', idCard: '320102195902196543', deptName: '心肺康复科', wardName: '康复一病区', bedNo: '112床', admissionTime: hoursAgo(9), mainDiagnosis: '慢性阻塞性肺疾病稳定期', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '张主任', insuranceType: '职工医保', totalFee: 9850.00, inHospitalStatus: '在院', included: false },
+        { hisPatientId: 'HIS-P1007', visitType: '住院', visitNo: '10100006', inpatientNo: '10100006', admissionCount: 1, name: '张淑兰', gender: '女', age: 63, phone: '13911002207', idCard: '320102196305147890', deptName: '老年医学科', wardName: '康复二病区', bedNo: '218床', admissionTime: hoursAgo(216), mainDiagnosis: '髋关节置换术后康复期', admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生', insuranceType: '居民医保', totalFee: 16320.00, inHospitalStatus: '已出院', included: false }
     ];
 
     const DEFAULT_REHAB_PATIENTS = [
         {
-            id: 'RP005', source: 'HIS', hisPatientId: 'HIS-P0905', visitType: '住院', visitNo: 'ZY2026120805',
-            inpatientNo: 'ZY2026120805', outpatientNo: '', admissionCount: 1,
+            id: 'RP005', source: 'HIS', hisPatientId: 'HIS-P0905', visitType: '住院', visitNo: '10100005',
+            inpatientNo: '10100005', admissionCount: 1,
             name: '赵文博', gender: '男', age: 53, phone: '13812345605', idCard: '320102197305115055',
             deptName: '神经内科', wardName: '神经一病区', bedNo: '203床', admissionTime: hoursAgo(6),
             includedAt: hoursAgo(5), mainDiagnosis: '急性脑梗死恢复期（左上肢肌力减退）',
@@ -285,17 +281,8 @@
             insuranceType: '职工医保', totalFee: 7420.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: ''
         },
         {
-            id: 'RP004', source: 'HIS', hisPatientId: 'HIS-P0904', visitType: '门诊', visitNo: 'MZ2026120704',
-            inpatientNo: '', outpatientNo: 'MZ2026120704', admissionCount: null,
-            name: '周晓敏', gender: '女', age: 44, phone: '13812345604', idCard: '320102198204194044',
-            deptName: '康复医学科门诊', wardName: '门诊康复区', bedNo: '-', admissionTime: hoursAgo(20),
-            includedAt: hoursAgo(19), mainDiagnosis: '颈椎病伴神经根痛',
-            admissionDoctor: '李医生', bedDoctor: '-', attendingDoctor: '李医生',
-            insuranceType: '自费', totalFee: 680.00, inHospitalStatus: '门诊就诊', gcsScore: '', acuteDischargeTime: ''
-        },
-        {
-            id: 'RP006', source: 'HIS', hisPatientId: 'HIS-P0906', visitType: '住院', visitNo: 'ZY2026120706',
-            inpatientNo: 'ZY2026120706', outpatientNo: '', admissionCount: 1,
+            id: 'RP006', source: 'HIS', hisPatientId: 'HIS-P0906', visitType: '住院', visitNo: '10100004',
+            inpatientNo: '10100004', admissionCount: 1,
             name: '吴海涛', gender: '男', age: 49, phone: '13812345606', idCard: '320102197709086066',
             deptName: '骨科', wardName: '骨科一病区', bedNo: '115床', admissionTime: hoursAgo(26),
             includedAt: hoursAgo(25), mainDiagnosis: '右踝关节骨折内固定术后活动受限',
@@ -303,8 +290,8 @@
             insuranceType: '职工医保', totalFee: 10960.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: ''
         },
         {
-            id: 'RP002', source: 'HIS', hisPatientId: 'HIS-P0902', visitType: '住院', visitNo: 'ZY2026120402',
-            inpatientNo: 'ZY2026120402', outpatientNo: '', admissionCount: 1,
+            id: 'RP002', source: 'HIS', hisPatientId: 'HIS-P0902', visitType: '住院', visitNo: '10100003',
+            inpatientNo: '10100003', admissionCount: 1,
             name: '李秀芬', gender: '女', age: 56, phone: '13812345602', idCard: '320102197006222022',
             deptName: '骨科', wardName: '骨科一病区', bedNo: '106床', admissionTime: hoursAgo(54),
             includedAt: hoursAgo(52), mainDiagnosis: '股骨颈骨折人工髋关节置换术后',
@@ -312,8 +299,8 @@
             insuranceType: '职工医保', totalFee: 12480.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: ''
         },
         {
-            id: 'RP003', source: 'HIS', hisPatientId: 'HIS-P0903', visitType: '住院', visitNo: 'ZY2026120303',
-            inpatientNo: 'ZY2026120303', outpatientNo: '', admissionCount: 3,
+            id: 'RP003', source: 'HIS', hisPatientId: 'HIS-P0903', visitType: '住院', visitNo: '10100002',
+            inpatientNo: '10100002', admissionCount: 3,
             name: '陈明德', gender: '男', age: 69, phone: '13812345603', idCard: '320102195708103033',
             deptName: '神经内科', wardName: '神经一病区', bedNo: '209床', admissionTime: hoursAgo(80),
             includedAt: hoursAgo(78), mainDiagnosis: '脑出血恢复期伴吞咽障碍',
@@ -321,8 +308,8 @@
             insuranceType: '居民医保', totalFee: 24310.80, inHospitalStatus: '在院', gcsScore: '13', acuteDischargeTime: daysOffset(-6)
         },
         {
-            id: 'RP001', source: 'HIS', hisPatientId: 'HIS-P0901', visitType: '住院', visitNo: 'ZY2026112801',
-            inpatientNo: 'ZY2026112801', outpatientNo: '', admissionCount: 2,
+            id: 'RP001', source: 'HIS', hisPatientId: 'HIS-P0901', visitType: '住院', visitNo: '10100001',
+            inpatientNo: '10100001', admissionCount: 2,
             name: '王建国', gender: '男', age: 62, phone: '13812345601', idCard: '320102196401151011',
             deptName: '康复医学科', wardName: '康复一病区', bedNo: '101床', admissionTime: hoursAgo(240),
             includedAt: hoursAgo(236), mainDiagnosis: '脑卒中恢复期（左侧偏瘫）',
@@ -330,8 +317,8 @@
             insuranceType: '职工医保', totalFee: 18640.50, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: daysOffset(-12)
         },
         {
-            id: 'RP007', source: 'HIS', hisPatientId: 'HIS-P0907', visitType: '住院', visitNo: 'ZY2026112007',
-            inpatientNo: 'ZY2026112007', outpatientNo: '', admissionCount: 2,
+            id: 'RP007', source: 'HIS', hisPatientId: 'HIS-P0907', visitType: '住院', visitNo: '10100000',
+            inpatientNo: '10100000', admissionCount: 2,
             name: '刘梅芳', gender: '女', age: 65, phone: '13812345607', idCard: '320102196111037077',
             deptName: '心肺康复科', wardName: '康复二病区', bedNo: '202床', admissionTime: hoursAgo(360),
             includedAt: hoursAgo(356), mainDiagnosis: '冠心病支架植入术后心肺功能康复',
@@ -368,13 +355,6 @@
             deadlineAt: hoursAgo(8), delayDays: 0, delayReason: '',
             assignees: { doctor: 1, therapist: 5, nurse: 7 },
             acceptedBy: [1], assessmentId: 'AS004'
-        },
-        {
-            id: 'AT005', patientId: 'RP004', timepoint: 'initial', status: 'pending',
-            wardName: '门诊康复区', createdBy: 2, createdByName: '李医生', createdAt: hoursAgo(18),
-            deadlineAt: hoursAgo(-52), delayDays: 0, delayReason: '',
-            assignees: { doctor: 2, therapist: 4, nurse: 7 },
-            acceptedBy: [2], assessmentId: 'AS005'
         },
         {
             id: 'AT006', patientId: 'RP006', timepoint: 'initial', status: 'in_progress',
@@ -528,19 +508,6 @@
                 b280: { filledBy: 1, filledByName: '张主任', roleGroup: 'doctor', updatedAt: hoursAgo(74) }
             },
             totalScore: 8,
-            photos: [],
-            videos: [],
-            patientSignature: '',
-            staffSignatures: {},
-            modifyLogs: []
-        },
-        {
-            id: 'AS005', taskId: 'AT005', patientId: 'RP004', timepoint: 'initial', status: 'draft',
-            startedAt: '', submittedAt: '',
-            gcsScore: '', acuteDischargeTime: '',
-            scores: {},
-            itemMeta: {},
-            totalScore: 0,
             photos: [],
             videos: [],
             patientSignature: '',
@@ -924,7 +891,11 @@
                         { code: 'd410', name: '改变身体基本姿势', score: 1 },
                         { code: 'd450', name: '步行', score: 2 }
                     ],
-                    implementation: '坐位三级平衡训练、核心肌群稳定训练、左侧上下肢渐进抗阻肌力训练（每次30分钟）。'
+                    implementation: '坐位三级平衡训练、核心肌群稳定训练、左侧上下肢渐进抗阻肌力训练（每次30分钟）。',
+                    startTime: daysOffset(-9) + ' 09:30:00',
+                    createdBy: '周治疗师',
+                    stopTime: '',
+                    stoppedBy: ''
                 },
                 {
                     id: 'PI002', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练',
@@ -934,7 +905,11 @@
                         { code: 'd450', name: '步行', score: 2 },
                         { code: 'd465', name: '利用设备到处移动', score: 2 }
                     ],
-                    implementation: '减重支持下室内平地步态矫正，重点纠正左膝过伸与足下垂代偿。'
+                    implementation: '减重支持下室内平地步态矫正，重点纠正左膝过伸与足下垂代偿。',
+                    startTime: daysOffset(-9) + ' 09:30:00',
+                    createdBy: '周治疗师',
+                    stopTime: '',
+                    stoppedBy: ''
                 },
                 {
                     id: 'PI003', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）',
@@ -946,7 +921,11 @@
                         { code: 'd530', name: '如厕', score: 1 },
                         { code: 'd540', name: '穿脱', score: 2 }
                     ],
-                    implementation: '单手辅助穿脱开衫练习、床椅转移与洗漱台站立自理训练。'
+                    implementation: '单手辅助穿脱开衫练习、床椅转移与洗漱台站立自理训练。',
+                    startTime: daysOffset(-9) + ' 09:30:00',
+                    createdBy: '周治疗师',
+                    stopTime: '',
+                    stoppedBy: ''
                 },
                 {
                     id: 'PI004', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练',
@@ -955,12 +934,29 @@
                     sources: [
                         { code: 'b710', name: '关节活动功能', score: 2 }
                     ],
-                    implementation: '左肩关节及踝关节 II~III 级关节松动术，预防肩关节半脱位与跟腱挛缩。'
+                    implementation: '左肩关节及踝关节 II~III 级关节松动术，预防肩关节半脱位与跟腱挛缩。',
+                    startTime: daysOffset(-6) + ' 10:15:20',
+                    createdBy: '王师长',
+                    stopTime: '',
+                    stoppedBy: ''
+                },
+                {
+                    id: 'PI004_S', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗',
+                    sourceType: 'manual', status: 'disabled',
+                    frequency: '每日1次',
+                    sources: [],
+                    implementation: '左肩周疼痛区域中频理疗镇痛（每次20分钟）。',
+                    startTime: daysOffset(-9) + ' 09:30:00',
+                    createdBy: '李医生',
+                    stopTime: daysOffset(-2) + ' 16:20:15',
+                    stoppedBy: '王师长'
                 }
             ],
             history: [
-                { id: 'HIS002', action: '完善计划', updatedBy: '周治疗师', updatedAt: hoursAgo(40), summary: '指定 4 项治疗项目执行频率并补充具体实施内容，确认生成康复计划。' },
-                { id: 'HIS001', action: '自动匹配', updatedBy: '系统映射', updatedAt: hoursAgo(44), summary: '由 ICF-17 中评结果自动映射并去重生成 4 项治疗项目。' }
+                { id: 'HIS004', action: '停用项目', updatedBy: '王师长', updatedAt: daysOffset(-2) + ' 16:20:15', summary: '停用【中频脉冲电治疗】（左肩疼痛明显缓解），停止时间：' + daysOffset(-2) + ' 16:20:15。' },
+                { id: 'HIS003', action: '编辑项目', updatedBy: '周治疗师', updatedAt: daysOffset(-3) + ' 14:10:08', summary: '编辑【步行功能训练】（依据 ICF-17 中评结果更新具体实施内容，调整为减重步态矫正）。' },
+                { id: 'HIS002', action: '新增项目', updatedBy: '王师长', updatedAt: daysOffset(-6) + ' 10:15:20', summary: '新增【关节松动训练】（隔日1次），开始时间：' + daysOffset(-6) + ' 10:15:20。' },
+                { id: 'HIS001', action: '生成计划', updatedBy: '周治疗师', updatedAt: daysOffset(-9) + ' 09:30:00', summary: '初评建档完成，确认生成康复治疗计划（运动功能训练、步行功能训练、作业治疗、中频脉冲电治疗）。' }
             ]
         },
         {
@@ -1090,34 +1086,40 @@
 
     const DEFAULT_BILLING_LEDGER = [
         {
-            id: 'BL001', billingNo: 'KF-BILL-20261206001', executionId: 'EX001', patientId: 'RP001',
+            id: 'BL001', billingNo: 'KF-BILL-20261206001', planNo: 'PRSP001', executionId: 'EX001', patientId: 'RP001',
             treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', hisItemCode: 'HIS-340100001',
-            therapistId: 4, therapistName: '周治疗师',
-            quantity: 1, unitPrice: 80, amount: 80, billingDate: daysOffset(-2),
+            therapistId: 4, therapistName: '周治疗师', execDept: '康复部',
+            quantity: 1, unitPrice: 80, amount: 80,
+            scheduledDate: daysOffset(-2), billingDate: daysOffset(-2),
+            billingDateTime: daysOffset(-2) + ' 09:30:15', operatedAt: daysOffset(-2) + ' 09:30:15',
             sourceType: 'PRSP_LOCAL', hisOrderId: '', hisSyncStatus: 'LOCAL_ONLY', hisBillNo: '',
             status: 'active', voidReason: '', voidedAt: '', createdAt: hoursAgo(42)
         },
         {
-            id: 'BL002', billingNo: 'KF-BILL-20261207001', executionId: 'EX002', patientId: 'RP001',
+            id: 'BL002', billingNo: 'KF-BILL-20261207001', planNo: 'PRSP001', executionId: 'EX002', patientId: 'RP001',
             treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', hisItemCode: 'HIS-340100001',
-            therapistId: 4, therapistName: '周治疗师',
-            quantity: 1, unitPrice: 80, amount: 80, billingDate: daysOffset(-1),
+            therapistId: 4, therapistName: '周治疗师', execDept: '康复部',
+            quantity: 1, unitPrice: 80, amount: 80,
+            scheduledDate: daysOffset(-1), billingDate: daysOffset(-1),
+            billingDateTime: daysOffset(-1) + ' 09:45:22', operatedAt: daysOffset(-1) + ' 09:45:22',
             sourceType: 'PRSP_LOCAL', hisOrderId: '', hisSyncStatus: 'LOCAL_ONLY', hisBillNo: '',
             status: 'active', voidReason: '', voidedAt: '', createdAt: hoursAgo(20)
         },
         {
-            id: 'BL003', billingNo: 'KF-BILL-20261207002', executionId: 'EX003', patientId: 'RP001',
+            id: 'BL003', billingNo: 'KF-BILL-20261207002', planNo: 'PRSP001', executionId: 'EX003', patientId: 'RP001',
             treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', hisItemCode: 'HIS-340100003',
-            therapistId: 5, therapistName: '郑治疗师',
-            quantity: 1, unitPrice: 90, amount: 90, billingDate: daysOffset(-1),
+            therapistId: 5, therapistName: '郑治疗师', execDept: '康复部',
+            quantity: 1, unitPrice: 90, amount: 90,
+            scheduledDate: daysOffset(-1), billingDate: daysOffset(-1),
+            billingDateTime: daysOffset(-1) + ' 15:00:08', operatedAt: daysOffset(-1) + ' 15:00:08',
             sourceType: 'PRSP_LOCAL', hisOrderId: '', hisSyncStatus: 'LOCAL_ONLY', hisBillNo: '',
             status: 'active', voidReason: '', voidedAt: '', createdAt: hoursAgo(15)
         }
     ];
 
     const DEFAULT_NOTIFICATIONS = [
-        { id: 'NT001', targetStaffId: 4, type: 'assessment_new', title: '新评估任务到达', content: '李医生为患者“周晓敏（门诊康复区）”发起了 ICF-17 初评任务，请及时接单评估。', createdAt: hoursAgo(18), read: false, link: 'assessment_tasks.html' },
-        { id: 'NT002', targetStaffId: 4, type: 'dispatch_new', title: '新治疗派单到达', content: '王师长为您派发了患者“王建国”的【作业治疗（ADL训练）】任务（共3次），请查看接单。', createdAt: hoursAgo(36), read: false, link: 'treatment.html' },
+        { id: 'NT001', targetStaffId: 4, type: 'assessment_new', title: '新评估任务到达', content: '李医生为患者“赵文博（神经一病区 203床）”发起了 ICF-17 初评任务，请及时完成评估。', createdAt: hoursAgo(5), read: false, link: 'assessment_tasks.html' },
+        { id: 'NT002', targetStaffId: 4, type: 'dispatch_new', title: '新治疗派单到达', content: '王师长为您派发了患者“王建国”的【作业治疗（ADL训练）】任务，请查看执行。', createdAt: hoursAgo(36), read: false, link: 'treatment.html' },
         { id: 'NT003', targetStaffId: 8, type: 'assessment_locked', title: '入院评估超72小时已锁定', content: '患者“陈明德（神经一病区 209床）”ICF-17 初评已超时锁定，如需继续请办理入院评估延期。', createdAt: hoursAgo(8), read: false, link: 'assessment_tasks.html' },
         { id: 'NT004', targetStaffId: 7, type: 'assessment_warn', title: '评估任务临近超时提醒', content: '患者“李秀芬（骨科一病区 106床）”入院已超48小时，ICF-17 初评尚未完成，请尽快填报。', createdAt: hoursAgo(6), read: false, link: 'assessment_tasks.html' }
     ];
@@ -1236,24 +1238,29 @@
             if (!localStorage.getItem(KEYS.HIS_PATIENTS)) {
                 writeJson(KEYS.HIS_PATIENTS, DEFAULT_HIS_PATIENTS);
             } else {
-                const backfilledHis = backfillPatientFields(readJson(KEYS.HIS_PATIENTS, []), DEFAULT_HIS_PATIENTS, 'hisPatientId');
+                const rawHis = readJson(KEYS.HIS_PATIENTS, []).filter(function(p) { return p && p.visitType !== '门诊'; });
+                const backfilledHis = backfillPatientFields(rawHis, DEFAULT_HIS_PATIENTS, 'hisPatientId');
                 writeJson(KEYS.HIS_PATIENTS, mergeMissingById(backfilledHis, DEFAULT_HIS_PATIENTS, 'hisPatientId'));
             }
             if (!localStorage.getItem(KEYS.REHAB_PATIENTS)) {
                 writeJson(KEYS.REHAB_PATIENTS, DEFAULT_REHAB_PATIENTS);
             } else {
-                const backfilledRehab = backfillPatientFields(readJson(KEYS.REHAB_PATIENTS, []), DEFAULT_REHAB_PATIENTS, 'id');
+                const rawRehab = readJson(KEYS.REHAB_PATIENTS, []).filter(function(p) { return p && p.visitType !== '门诊'; });
+                const backfilledRehab = backfillPatientFields(rawRehab, DEFAULT_REHAB_PATIENTS, 'id');
                 writeJson(KEYS.REHAB_PATIENTS, mergeMissingById(backfilledRehab, DEFAULT_REHAB_PATIENTS, 'id'));
             }
+            const validPatientIds = new Set(readJson(KEYS.REHAB_PATIENTS, []).map(function(p) { return p.id; }));
             if (!localStorage.getItem(KEYS.ASSESSMENT_TASKS)) {
                 writeJson(KEYS.ASSESSMENT_TASKS, DEFAULT_ASSESSMENT_TASKS);
             } else {
-                writeJson(KEYS.ASSESSMENT_TASKS, mergeMissingById(readJson(KEYS.ASSESSMENT_TASKS, []), DEFAULT_ASSESSMENT_TASKS, 'id'));
+                const cleanedTasks = readJson(KEYS.ASSESSMENT_TASKS, []).filter(function(t) { return validPatientIds.has(t.patientId); });
+                writeJson(KEYS.ASSESSMENT_TASKS, mergeMissingById(cleanedTasks, DEFAULT_ASSESSMENT_TASKS, 'id'));
             }
             if (!localStorage.getItem(KEYS.ICF_ASSESSMENTS)) {
                 writeJson(KEYS.ICF_ASSESSMENTS, DEFAULT_ICF_ASSESSMENTS.map(ensureAssessmentGroupData));
             } else {
-                const mergedAssess = mergeMissingById(readJson(KEYS.ICF_ASSESSMENTS, []), DEFAULT_ICF_ASSESSMENTS, 'id');
+                const cleanedAssess = readJson(KEYS.ICF_ASSESSMENTS, []).filter(function(a) { return validPatientIds.has(a.patientId); });
+                const mergedAssess = mergeMissingById(cleanedAssess, DEFAULT_ICF_ASSESSMENTS, 'id');
                 writeJson(KEYS.ICF_ASSESSMENTS, mergedAssess.map(ensureAssessmentGroupData));
             }
             ensureAllPatientsHaveInitialTask();
@@ -1265,13 +1272,21 @@
             if (!localStorage.getItem(KEYS.PRSP_PLANS)) {
                 writeJson(KEYS.PRSP_PLANS, DEFAULT_PRSP_PLANS);
             } else {
-                writeJson(KEYS.PRSP_PLANS, backfillPrspPlans(readJson(KEYS.PRSP_PLANS, [])));
+                const cleanedPlans = readJson(KEYS.PRSP_PLANS, []).filter(function(pl) { return validPatientIds.has(pl.patientId); });
+                writeJson(KEYS.PRSP_PLANS, backfillPrspPlans(cleanedPlans));
             }
             if (!localStorage.getItem(KEYS.DISPATCH_ORDERS)) writeJson(KEYS.DISPATCH_ORDERS, DEFAULT_DISPATCH_ORDERS);
             if (!localStorage.getItem(KEYS.REHAB_TASKS)) writeJson(KEYS.REHAB_TASKS, DEFAULT_REHAB_TASKS);
             if (!localStorage.getItem(KEYS.EXECUTION_RECORDS)) writeJson(KEYS.EXECUTION_RECORDS, DEFAULT_EXECUTION_RECORDS);
             if (!localStorage.getItem(KEYS.BILLING_LEDGER)) writeJson(KEYS.BILLING_LEDGER, DEFAULT_BILLING_LEDGER);
-            if (!localStorage.getItem(KEYS.NOTIFICATIONS)) writeJson(KEYS.NOTIFICATIONS, DEFAULT_NOTIFICATIONS);
+            if (!localStorage.getItem(KEYS.NOTIFICATIONS)) {
+                writeJson(KEYS.NOTIFICATIONS, DEFAULT_NOTIFICATIONS);
+            } else {
+                const cleanedNotifs = readJson(KEYS.NOTIFICATIONS, []).filter(function(n) {
+                    return !(n && n.content && n.content.indexOf('门诊') !== -1);
+                });
+                writeJson(KEYS.NOTIFICATIONS, cleanedNotifs.length > 0 ? cleanedNotifs : DEFAULT_NOTIFICATIONS);
+            }
             if (!localStorage.getItem(KEYS.CURRENT_USER)) writeJson(KEYS.CURRENT_USER, { staffId: 3 }); // 默认治疗师长视角，可随时切换
 
             localStorage.setItem(KEYS.VERSION, STORE_VERSION);
@@ -1520,23 +1535,65 @@
         return list;
     }
 
+    function isStandardInpatientNo(val) {
+        return /^101\d{5}$/.test(String(val || '').trim());
+    }
+
+    function getMaxInpatientNo(extraLists) {
+        let maxNo = 10099999;
+        const all = DEFAULT_REHAB_PATIENTS
+            .concat(DEFAULT_HIS_PATIENTS)
+            .concat(readJson(KEYS.REHAB_PATIENTS, []))
+            .concat(readJson(KEYS.HIS_PATIENTS, []));
+        (extraLists || []).forEach(function(arr) {
+            (arr || []).forEach(function(item) { all.push(item); });
+        });
+        all.forEach(function(p) {
+            if (!p) return;
+            [p.inpatientNo, p.visitNo].forEach(function(v) {
+                if (isStandardInpatientNo(v)) {
+                    const num = Number(v);
+                    if (num > maxNo) maxNo = num;
+                }
+            });
+        });
+        return maxNo;
+    }
+
+    function nextInpatientNo() {
+        return String(getMaxInpatientNo() + 1);
+    }
+
     function backfillPatientFields(list, defaults, idField) {
         const defMap = {};
         (defaults || []).forEach(function(item) {
             if (item[idField]) defMap[item[idField]] = item;
         });
+        let cursor = getMaxInpatientNo([list]);
         return (list || []).map(function(p) {
             const def = defMap[p[idField]] || {};
-            const isInpatient = p.visitType === '住院';
-            const visitNo = p.visitNo || p.inpatientNo || p.outpatientNo || '';
-            return Object.assign({}, p, {
-                inpatientNo: p.inpatientNo !== undefined ? p.inpatientNo : (isInpatient ? visitNo : ''),
-                outpatientNo: p.outpatientNo !== undefined ? p.outpatientNo : (!isInpatient ? visitNo : ''),
-                admissionCount: p.admissionCount !== undefined ? p.admissionCount : (def.admissionCount !== undefined ? def.admissionCount : (isInpatient ? 1 : null)),
+            let inpatientNo = p.inpatientNo || p.visitNo || '';
+
+            if (!isStandardInpatientNo(inpatientNo)) {
+                if (isStandardInpatientNo(def.inpatientNo)) {
+                    inpatientNo = def.inpatientNo;
+                } else {
+                    cursor += 1;
+                    inpatientNo = String(cursor);
+                }
+            }
+
+            const cleaned = Object.assign({}, p, {
+                visitType: '住院',
+                visitNo: inpatientNo,
+                inpatientNo: inpatientNo,
+                admissionCount: p.admissionCount !== undefined && p.admissionCount !== null ? p.admissionCount : (def.admissionCount !== undefined ? def.admissionCount : 1),
                 admissionDoctor: p.admissionDoctor !== undefined ? p.admissionDoctor : (def.admissionDoctor || p.attendingDoctor || '李医生'),
-                bedDoctor: p.bedDoctor !== undefined ? p.bedDoctor : (def.bedDoctor || (isInpatient ? (p.attendingDoctor || '李医生') : '-')),
-                totalFee: p.totalFee !== undefined ? p.totalFee : (def.totalFee !== undefined ? def.totalFee : (isInpatient ? 8560.00 : 420.00))
+                bedDoctor: p.bedDoctor !== undefined && p.bedDoctor !== '-' ? p.bedDoctor : (def.bedDoctor || p.attendingDoctor || '李医生'),
+                totalFee: p.totalFee !== undefined ? p.totalFee : (def.totalFee !== undefined ? def.totalFee : 8560.00)
             });
+            delete cleaned.outpatientNo;
+            return cleaned;
         });
     }
 
@@ -1799,21 +1856,49 @@
             const defItemsById = {};
             (def.items || []).forEach(function(di) { defItemsById[di.id] = di; });
 
+            const fallbackDtSec = function(v) {
+                const s = String(v || formatNow()).trim().replace('T', ' ');
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(s)) return s;
+                if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(s)) return s + ':00';
+                return s;
+            };
+            const fallbackCreator = (plan.updatedBy && plan.updatedBy !== '系统映射') ? plan.updatedBy : '周治疗师';
             const items = (plan.items || []).map(function(it) {
                 const defIt = defItemsById[it.id] || {};
                 let freq = it.frequency;
                 if (!freq) {
                     freq = defIt.frequency || treatmentFreqMap[it.treatmentItemId] || '每日1次';
                 }
-                return Object.assign({}, it, { frequency: freq });
+                const isDis = it.status === 'disabled';
+                return Object.assign({}, it, {
+                    frequency: freq,
+                    startTime: it.startTime ? fallbackDtSec(it.startTime) : (defIt.startTime || fallbackDtSec(plan.confirmedAt || plan.updatedAt)),
+                    createdBy: it.createdBy || defIt.createdBy || fallbackCreator,
+                    stopTime: isDis ? fallbackDtSec(it.stopTime || defIt.stopTime || plan.updatedAt) : '',
+                    stoppedBy: isDis ? (it.stoppedBy || defIt.stoppedBy || fallbackCreator) : ''
+                });
             });
 
-            const hist = (plan.history || []).map(function(h, idx) {
+            // 若为默认演示计划 PRSP001 且旧缓存尚未包含停用示例或历次变更，平滑补齐
+            if (plan.id === 'PRSP001' && def.items) {
+                const itemIdSet = new Set(items.map(function(i) { return i.id; }));
+                def.items.forEach(function(di) {
+                    if (!itemIdSet.has(di.id) && di.status === 'disabled') {
+                        items.push(JSON.parse(JSON.stringify(di)));
+                    }
+                });
+            }
+
+            let rawHist = plan.history || [];
+            if (plan.id === 'PRSP001' && rawHist.length <= 2 && def.history && def.history.length > 2) {
+                rawHist = def.history;
+            }
+            const hist = rawHist.map(function(h, idx) {
                 return {
                     id: h.id || ('HIS_' + plan.id + '_' + idx),
                     action: h.action || (h.updatedBy === '系统映射' ? '自动匹配' : '修改计划'),
                     updatedBy: h.updatedBy || '系统',
-                    updatedAt: h.updatedAt || plan.updatedAt || formatNow(),
+                    updatedAt: fallbackDtSec(h.updatedAt || plan.updatedAt),
                     summary: h.summary || ''
                 };
             });
@@ -2204,6 +2289,7 @@
         addDaysStr: addDaysStr,
         escapeHtml: escapeHtml,
         nextId: nextId,
+        nextInpatientNo: nextInpatientNo,
         getAdmissionDeptOptions: getAdmissionDeptOptions,
         getAdmissionWardOptions: getAdmissionWardOptions,
         getRoles: getRoles,

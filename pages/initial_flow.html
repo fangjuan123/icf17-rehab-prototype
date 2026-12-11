@@ -667,7 +667,7 @@
                 const wardBed = (p.bedNo && p.bedNo !== '-') ? `${p.wardName || '-'} / ${p.bedNo}` : (p.wardName || '-');
                 document.getElementById('patientStrip').innerHTML = `
                     <div class="flow-strip-item"><span class="flow-strip-label">患者：</span><span class="flow-strip-val">${RehabStore.escapeHtml(p.name)}（${RehabStore.escapeHtml(p.gender || '-')} / ${p.age || '-'}岁）</span></div>
-                    <div class="flow-strip-item"><span class="flow-strip-label">住院/门诊号：</span><span class="flow-strip-val">${RehabStore.escapeHtml(p.visitNo || '-')}</span></div>
+                    <div class="flow-strip-item"><span class="flow-strip-label">住院号：</span><span class="flow-strip-val">${RehabStore.escapeHtml(p.inpatientNo || p.visitNo || '-')}</span></div>
                     <div class="flow-strip-item"><span class="flow-strip-label">病区/床号：</span><span class="flow-strip-val">${RehabStore.escapeHtml(wardBed)}</span></div>
                     <div class="flow-strip-item"><span class="flow-strip-label">入院主诊断：</span><span class="flow-strip-val">${RehabStore.escapeHtml(p.mainDiagnosis || '-')}</span></div>
                 `;
