@@ -644,6 +644,7 @@
                 <div class="breadcrumb">
                     <i class="fas fa-home"></i>
                     <span>首页</span>
+                    <span>康复患者管理</span>
                     <a href="patients.html">患者管理</a>
                     <span>患者详情</span>
                 </div>
@@ -769,6 +770,10 @@
                         <select id="paFrequency" class="proto-select"></select>
                     </div>
                     <div class="proto-form-field">
+                        <label class="proto-field-label" for="paDefaultTherapist">默认治疗师</label>
+                        <select id="paDefaultTherapist" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full">
                         <label class="proto-field-label" for="paStartTime"><span class="required-mark">*</span>开始时间</label>
                         <input type="datetime-local" id="paStartTime" class="proto-input" step="1">
                     </div>
@@ -803,6 +808,10 @@
                         <select id="peFrequency" class="proto-select"></select>
                     </div>
                     <div class="proto-form-field">
+                        <label class="proto-field-label" for="peDefaultTherapist">默认治疗师</label>
+                        <select id="peDefaultTherapist" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full">
                         <label class="proto-field-label" for="peStartTime"><span class="required-mark">*</span>开始时间</label>
                         <input type="datetime-local" id="peStartTime" class="proto-input" step="1">
                     </div>
@@ -1675,7 +1684,7 @@
                 const historyCount = (currentPlan.history || []).length;
 
                 const rowsHtml = allItems.length === 0
-                    ? '<tr class="empty-row"><td colspan="11">当前暂无康复治疗项目</td></tr>'
+                    ? '<tr class="empty-row"><td colspan="12">当前暂无康复治疗项目</td></tr>'
                     : allItems.map(function(item, idx) {
                         const isDisabled = item.status === 'disabled';
                         const sourceTitle = item.sourceType === 'manual' ? '人工新增' : '自动匹配';
@@ -1701,6 +1710,7 @@
                                     <div class="pd-plan-src-meta">${RehabStore.escapeHtml(sourceMeta || '-')}</div>
                                 </td>
                                 <td>${RehabStore.escapeHtml(item.frequency || '-')}</td>
+                                <td>${RehabStore.escapeHtml(item.defaultTherapistName || '-')}</td>
                                 <td class="text-left wrap-cell">${RehabStore.escapeHtml(item.implementation || '-')}</td>
                                 <td class="pd-plan-time-cell">${RehabStore.escapeHtml(item.startTime || '-')}</td>
                                 <td>${RehabStore.escapeHtml(item.createdBy || '-')}</td>
@@ -1732,6 +1742,7 @@
                                     <th style="width:150px;">治疗项目</th>
                                     <th style="width:185px;" class="text-left">来源与映射依据</th>
                                     <th style="width:94px;">执行频率</th>
+                                    <th style="width:96px;">默认治疗师</th>
                                     <th style="min-width:220px;" class="text-left">具体实施内容</th>
                                     <th style="width:154px;">开始时间</th>
                                     <th style="width:82px;">创建人</th>
@@ -1897,7 +1908,7 @@
                                 <button type="button" class="pd-exec-tab${state.execStatusFilter === 'completed' ? ' is-active' : ''}" data-exec-filter="completed">已执行（${completedCount}）</button>
                             </div>
                         </div>
-                        <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='treatment.html'">前往治疗执行</button>
+                        <button type="button" class="ui-btn ui-btn-default ui-btn-sm" onclick="window.location.href='treatment.html'">前往康复任务执行</button>
                     </div>
                     ${renderDateFilterBar('任务/执行日期')}
                     <div class="table-wrapper">
@@ -2266,6 +2277,19 @@
                 });
             }
 
+            function getPlanTherapistList() {
+                return RehabStore.getStaffList().filter(function(s) {
+                    return RehabStore.getStaffRoleProfile(s).isTherapist;
+                });
+            }
+
+            function buildPlanTherapistOptionsHtml(selectedId) {
+                return '<option value="">未指定</option>' + getPlanTherapistList().map(function(t) {
+                    const sel = String(t.id) === String(selectedId || '') ? ' selected' : '';
+                    return `<option value="${t.id}"${sel}>${RehabStore.escapeHtml(t.name)}</option>`;
+                }).join('');
+            }
+
             function openPlanAddModal() {
                 const planCtx = getOrInitPatientPlan();
                 const activeItemIds = new Set(
@@ -2289,6 +2313,7 @@
                 selEl.value = available[0].id;
 
                 document.getElementById('paFrequency').innerHTML = buildFrequencyOptionsHtml(available[0].defaultFrequency || '');
+                document.getElementById('paDefaultTherapist').innerHTML = buildPlanTherapistOptionsHtml('');
                 document.getElementById('paStartTime').value = toDatetimeLocalSeconds(formatNowSeconds());
                 document.getElementById('paImplementation').value = available[0].description || '';
                 document.getElementById('planAddModal').classList.add('is-open');
@@ -2301,6 +2326,7 @@
                 state.operatingPlanItemId = itemId;
                 document.getElementById('peItemName').textContent = item.treatmentItemName || '-';
                 document.getElementById('peFrequency').innerHTML = buildFrequencyOptionsHtml(item.frequency || '');
+                document.getElementById('peDefaultTherapist').innerHTML = buildPlanTherapistOptionsHtml(item.defaultTherapistId || '');
                 document.getElementById('peStartTime').value = toDatetimeLocalSeconds(item.startTime || formatNowSeconds());
                 document.getElementById('peImplementation').value = item.implementation || '';
                 document.getElementById('planEditModal').classList.add('is-open');
@@ -2348,6 +2374,8 @@
             document.getElementById('confirmPlanAddBtn').addEventListener('click', function() {
                 const tid = document.getElementById('paTreatmentItem').value;
                 const freq = document.getElementById('paFrequency').value;
+                const defaultThIdRaw = document.getElementById('paDefaultTherapist').value;
+                const defaultTh = defaultThIdRaw ? getPlanTherapistList().find(function(x) { return String(x.id) === String(defaultThIdRaw); }) : null;
                 const startRaw = document.getElementById('paStartTime').value;
                 const impl = document.getElementById('paImplementation').value.trim();
 
@@ -2378,6 +2406,8 @@
                         sourceType: 'manual',
                         status: 'active',
                         frequency: freq,
+                        defaultTherapistId: defaultTh ? defaultTh.id : '',
+                        defaultTherapistName: defaultTh ? defaultTh.name : '',
                         sources: [],
                         implementation: impl,
                         startTime: startTime,
@@ -2393,7 +2423,7 @@
                         action: '新增项目',
                         updatedBy: actor.name,
                         updatedAt: nowSec,
-                        summary: `新增【${t.name}】（${freq}），开始时间：${startTime}。`
+                        summary: `新增【${t.name}】（${freq}${defaultTh ? ('，默认治疗师：' + defaultTh.name) : ''}），开始时间：${startTime}。`
                     });
                 });
 
@@ -2405,6 +2435,8 @@
 
             document.getElementById('confirmPlanEditBtn').addEventListener('click', function() {
                 const freq = document.getElementById('peFrequency').value;
+                const defaultThIdRaw = document.getElementById('peDefaultTherapist').value;
+                const defaultTh = defaultThIdRaw ? getPlanTherapistList().find(function(x) { return String(x.id) === String(defaultThIdRaw); }) : null;
                 const startRaw = document.getElementById('peStartTime').value;
                 const impl = document.getElementById('peImplementation').value.trim();
 
@@ -2426,11 +2458,16 @@
                     if (!item || item.status === 'disabled') return;
                     editedName = item.treatmentItemName;
                     const diffs = [];
+                    const nextThId = defaultTh ? defaultTh.id : '';
+                    const nextThName = defaultTh ? defaultTh.name : '';
                     if ((item.frequency || '') !== freq) diffs.push(`频率：${item.frequency || '未设'} → ${freq}`);
+                    if (String(item.defaultTherapistId || '') !== String(nextThId)) diffs.push(`默认治疗师：${item.defaultTherapistName || '未指定'} → ${nextThName || '未指定'}`);
                     if ((item.startTime || '') !== startTime) diffs.push(`开始时间：${item.startTime || '-'} → ${startTime}`);
                     if ((item.implementation || '').trim() !== impl) diffs.push('更新具体实施内容');
 
                     item.frequency = freq;
+                    item.defaultTherapistId = nextThId;
+                    item.defaultTherapistName = nextThName;
                     item.startTime = startTime;
                     item.implementation = impl;
                     target.updatedBy = actor.name;

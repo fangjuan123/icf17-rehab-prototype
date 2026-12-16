@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 病历与评估模板配置</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        /* 严格控制字号层级：20px / 16px / 14px / 12px */
+        .emr-designer-shell {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .emr-designer-shell.is-open {
+            display: flex;
+        }
+
+        .emr-meta-bar {
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .emr-meta-fields {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .emr-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+        .emr-meta-item input,
+        .emr-meta-item select {
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+        }
+        .emr-meta-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 类 Word 排版工具栏 */
+        .emr-toolbar {
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .emr-tool-sep {
+            width: 1px;
+            height: 20px;
+            background: #e4e7ed;
+            margin: 0 4px;
+        }
+        .emr-tool-btn {
+            height: 30px;
+            min-width: 30px;
+            padding: 0 8px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-primary);
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .emr-tool-btn:hover {
+            background: #f5f7fa;
+            border-color: #dcdfe6;
+        }
+        .emr-tool-select {
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+        }
+
+        /* 三栏工作区 */
+        .emr-workspace {
+            display: grid;
+            grid-template-columns: 224px minmax(0, 1fr) 304px;
+            gap: 12px;
+            align-items: start;
+        }
+
+        .emr-side-panel {
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            overflow: hidden;
+            position: sticky;
+            top: 12px;
+        }
+        .emr-panel-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid #ebeef5;
+            background: #f7f8fa;
+        }
+        .emr-panel-tab {
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-regular);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        .emr-panel-tab.active {
+            color: var(--primary-color);
+            font-weight: 600;
+            background: #fff;
+            border-bottom-color: var(--primary-color);
+        }
+        .emr-panel-head {
+            padding: 10px 14px;
+            border-bottom: 1px solid #ebeef5;
+            background: #f7f8fa;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .emr-panel-body {
+            padding: 12px;
+            max-height: calc(100vh - 240px);
+            overflow-y: auto;
+        }
+
+        .emr-palette-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+        .emr-palette-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-primary);
+            font-size: 14px;
+            cursor: pointer;
+            text-align: left;
+        }
+        .emr-palette-btn:hover {
+            border-color: var(--primary-color);
+            background: #f5f9ff;
+        }
+        .emr-palette-btn i {
+            width: 16px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* 中间 A4 纸张容器 */
+        .emr-canvas-stage {
+            background: #eef0f4;
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+            padding: 20px 16px;
+            min-height: 760px;
+            max-height: calc(100vh - 200px);
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .emr-a4-paper {
+            width: 794px;
+            min-height: 1020px;
+            background: #fff;
+            border: 1px solid #dcdfe6;
+            padding: 36px 42px;
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.7;
+            outline: none;
+        }
+        .emr-a4-paper:focus {
+            border-color: #c0c4cc;
+        }
+        .emr-a4-paper h2 {
+            font-size: 20px;
+            color: var(--text-primary);
+            margin: 0 0 12px 0;
+        }
+        .emr-a4-paper h3 {
+            font-size: 16px;
+            color: var(--text-primary);
+            margin: 12px 0 6px 0;
+        }
+        .emr-a4-paper p {
+            margin: 6px 0;
+            font-size: 14px;
+        }
+        .emr-a4-paper hr {
+            border: none;
+            border-top: 1px solid #dcdfe6;
+            margin: 12px 0;
+        }
+        .emr-a4-paper table,
+        .emr-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        .emr-a4-paper th,
+        .emr-a4-paper td,
+        .emr-table th,
+        .emr-table td {
+            border: 1px solid #c0c4cc;
+            padding: 7px 10px;
+            vertical-align: middle;
+        }
+        .emr-a4-paper th,
+        .emr-table th {
+            background: #f7f8fa;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        /* 嵌入文档内的结构化病历控件（朴素克制样式） */
+        .emr-field-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 7px;
+            margin: 1px 2px;
+            border: 1px solid #c0c4cc;
+            border-radius: 4px;
+            background: #f7f8fa;
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.5;
+            cursor: pointer;
+            user-select: none;
+            vertical-align: middle;
+        }
+        div.emr-field-chip {
+            display: flex;
+            width: 100%;
+            min-height: 44px;
+            align-items: flex-start;
+            padding: 6px 10px;
+            margin: 4px 0;
+        }
+        .emr-field-chip:hover {
+            border-color: var(--primary-color);
+            background: #f5f9ff;
+        }
+        .emr-field-chip.is-selected {
+            border-color: var(--primary-color);
+            background: #ecf5ff;
+            outline: 1px solid var(--primary-color);
+        }
+        .emr-chip-kind {
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding-right: 4px;
+            border-right: 1px solid #dcdfe6;
+        }
+        .emr-chip-label {
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        /* 右侧属性配置区 */
+        .prop-group {
+            margin-bottom: 12px;
+        }
+        .prop-label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-regular);
+            margin-bottom: 4px;
+        }
+        .prop-input,
+        .prop-select,
+        .prop-textarea {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+            font-family: inherit;
+        }
+        .prop-textarea {
+            min-height: 78px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+        .prop-empty {
+            padding: 28px 12px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        .prop-opt-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 68px 28px;
+            gap: 6px;
+            margin-bottom: 6px;
+            align-items: center;
+        }
+        .prop-opt-del {
+            height: 30px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .prop-opt-del:hover {
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        .formula-insert-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+        .formula-pill-btn {
+            padding: 2px 7px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            background: #f7f8fa;
+            color: var(--text-primary);
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .formula-pill-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background: #fff;
+        }
+        .prop-footer-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #ebeef5;
+        }
+        .prop-footer-actions .ui-btn {
+            flex: 1;
+        }
+        .prop-cross-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .prop-cross-row select {
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* 预览弹窗内的纸张样式 */
+        .preview-modal-body {
+            max-height: 74vh;
+            overflow: auto;
+            background: #eef0f4;
+            padding: 16px;
+        }
+        .preview-a4 {
+            width: 794px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid #dcdfe6;
+            padding: 32px 38px;
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        .preview-val-inline {
+            display: inline-block;
+            min-width: 56px;
+            padding: 0 6px;
+            border-bottom: 1px solid #909399;
+            color: var(--text-primary);
+        }
+        .preview-val-box {
+            display: block;
+            min-height: 44px;
+            padding: 6px 8px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            color: var(--text-secondary);
+            background: #fafbfc;
+        }
+        .preview-opt-group {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 10px 14px;
+            align-items: center;
+        }
+        .preview-opt-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+        }
+        .preview-calc-val {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .preview-source-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-left: 6px;
+        }
+
+        @media (max-width: 1360px) {
+            .emr-workspace {
+                grid-template-columns: 200px minmax(0, 1fr) 276px;
+            }
+            .emr-a4-paper {
+                width: 100%;
+                min-width: 640px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>基础数据管理</span>
+                    <span>病历与评估模板配置</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <!-- 列表视图 -->
+                <div id="templateListView">
+                    <h1 class="page-title">病历与评估模板配置</h1>
+
+                    <div class="panel-card filter-card">
+                        <div class="filter-bar">
+                            <div class="filter-fields">
+                                <div class="filter-item">
+                                    <label class="filter-label" for="kwFilter">模板名称/编码</label>
+                                    <input type="text" id="kwFilter" class="filter-input" placeholder="如 Barthel / TPL_CGA">
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label" for="catFilter">模板分类</label>
+                                    <select id="catFilter" class="filter-select">
+                                        <option value="">全部分类</option>
+                                        <option value="综合病历">综合病历</option>
+                                        <option value="功能评估">功能评估</option>
+                                        <option value="风险评估">风险评估</option>
+                                        <option value="护理文书">护理文书</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label" for="statusFilter">状态</label>
+                                    <select id="statusFilter" class="filter-select">
+                                        <option value="">全部状态</option>
+                                        <option value="active">已启用</option>
+                                        <option value="disabled">已停用</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="filter-actions">
+                                <button type="button" class="ui-btn ui-btn-primary" id="searchBtn">查询</button>
+                                <button type="button" class="ui-btn ui-btn-default" id="resetBtn">清空</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card list-card">
+                        <div class="table-toolbar">
+                            <div class="table-toolbar-left">
+                                <button type="button" class="ui-btn ui-btn-primary" id="newTemplateBtn">
+                                    <i class="fas fa-plus"></i> 新建病历/评估模板
+                                </button>
+                                <button type="button" class="ui-btn ui-btn-default" id="goFillPageBtn">
+                                    前往评估文书填报
+                                </button>
+                            </div>
+                            <div class="table-toolbar-right">
+                                <button type="button" class="ui-btn ui-btn-default" id="restoreDefaultBtn">恢复预置模板</button>
+                            </div>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:56px;">序号</th>
+                                        <th>模板名称</th>
+                                        <th>模板编码</th>
+                                        <th>模板分类</th>
+                                        <th>版本</th>
+                                        <th>字段数</th>
+                                        <th>公式/跨表项</th>
+                                        <th>状态</th>
+                                        <th>更新时间</th>
+                                        <th style="width:240px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="templateTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 自由排版设计器视图 -->
+                <div class="emr-designer-shell" id="designerView">
+                    <div class="emr-meta-bar">
+                        <div class="emr-meta-fields">
+                            <div class="emr-meta-item">
+                                <label for="tplNameInput">模板名称</label>
+                                <input type="text" id="tplNameInput" style="width:240px;" placeholder="请输入模板名称">
+                            </div>
+                            <div class="emr-meta-item">
+                                <label for="tplCodeInput">编码</label>
+                                <input type="text" id="tplCodeInput" style="width:130px;" placeholder="如 TPL_ADL">
+                            </div>
+                            <div class="emr-meta-item">
+                                <label for="tplCategoryInput">分类</label>
+                                <select id="tplCategoryInput">
+                                    <option value="综合病历">综合病历</option>
+                                    <option value="功能评估">功能评估</option>
+                                    <option value="风险评估">风险评估</option>
+                                    <option value="护理文书">护理文书</option>
+                                </select>
+                            </div>
+                            <div class="emr-meta-item">
+                                <label for="tplVersionInput">版本</label>
+                                <input type="text" id="tplVersionInput" style="width:72px;" value="V1.0">
+                            </div>
+                        </div>
+                        <div class="emr-meta-actions">
+                            <button type="button" class="ui-btn ui-btn-default" id="previewDesignBtn">预览效果</button>
+                            <button type="button" class="ui-btn ui-btn-primary" id="saveTemplateBtn">保存模板</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="backToListBtn">返回列表</button>
+                        </div>
+                    </div>
+
+                    <!-- 类 Word 排版工具栏 -->
+                    <div class="emr-toolbar">
+                        <select class="emr-tool-select" id="blockFormatSelect" title="段落格式">
+                            <option value="p">正文</option>
+                            <option value="h2">大标题</option>
+                            <option value="h3">二级标题</option>
+                        </select>
+                        <span class="emr-tool-sep"></span>
+                        <button type="button" class="emr-tool-btn" data-cmd="bold" title="加粗"><i class="fas fa-bold"></i></button>
+                        <button type="button" class="emr-tool-btn" data-cmd="italic" title="斜体"><i class="fas fa-italic"></i></button>
+                        <button type="button" class="emr-tool-btn" data-cmd="underline" title="下划线"><i class="fas fa-underline"></i></button>
+                        <span class="emr-tool-sep"></span>
+                        <button type="button" class="emr-tool-btn" data-cmd="justifyLeft" title="左对齐"><i class="fas fa-align-left"></i></button>
+                        <button type="button" class="emr-tool-btn" data-cmd="justifyCenter" title="居中"><i class="fas fa-align-center"></i></button>
+                        <button type="button" class="emr-tool-btn" data-cmd="justifyRight" title="右对齐"><i class="fas fa-align-right"></i></button>
+                        <span class="emr-tool-sep"></span>
+                        <button type="button" class="emr-tool-btn" data-cmd="insertUnorderedList" title="无序列表"><i class="fas fa-list-ul"></i></button>
+                        <button type="button" class="emr-tool-btn" data-cmd="insertOrderedList" title="有序列表"><i class="fas fa-list-ol"></i></button>
+                        <button type="button" class="emr-tool-btn" id="insertHrBtn" title="分割线"><i class="fas fa-minus"></i></button>
+                        <span class="emr-tool-sep"></span>
+                        <button type="button" class="emr-tool-btn" id="insertTableBtn"><i class="fas fa-table"></i> 插入表格</button>
+                        <button type="button" class="emr-tool-btn" id="addRowBtn">加行</button>
+                        <button type="button" class="emr-tool-btn" id="addColBtn">加列</button>
+                        <button type="button" class="emr-tool-btn" id="delRowBtn">删行</button>
+                        <button type="button" class="emr-tool-btn" id="delColBtn">删列</button>
+                        <span class="emr-tool-sep"></span>
+                        <button type="button" class="emr-tool-btn" data-cmd="undo" title="撤销"><i class="fas fa-undo"></i></button>
+                        <button type="button" class="emr-tool-btn" data-cmd="redo" title="重做"><i class="fas fa-redo"></i></button>
+                    </div>
+
+                    <div class="emr-workspace">
+                        <!-- 左侧控件与患者信息变量面板 -->
+                        <div class="emr-side-panel">
+                            <div class="emr-panel-tabs">
+                                <div class="emr-panel-tab active" data-side-tab="controls">结构控件</div>
+                                <div class="emr-panel-tab" data-side-tab="patient">患者变量</div>
+                            </div>
+                            <div class="emr-panel-body">
+                                <div class="emr-palette-grid" id="controlsPalette"></div>
+                                <div class="emr-palette-grid" id="patientPalette" style="display:none;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 中间 A4 自由排版画布 -->
+                        <div class="emr-canvas-stage">
+                            <div class="emr-a4-paper" id="editorCanvas" contenteditable="true" spellcheck="false"></div>
+                        </div>
+
+                        <!-- 右侧选中字段属性配置面板 -->
+                        <div class="emr-side-panel">
+                            <div class="emr-panel-head">
+                                <span>控件属性配置</span>
+                                <span id="selectedFieldTypeBadge" style="font-size:12px;font-weight:400;color:var(--text-secondary);">未选中</span>
+                            </div>
+                            <div class="emr-panel-body" id="propPanelBody">
+                                <div class="prop-empty">点击画布中的控件配置字段与公式</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 插入表格弹窗 -->
+    <div class="proto-modal-overlay" id="tableModalMask">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>插入表格</h3>
+                <button type="button" class="proto-modal-close" id="closeTableModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="prop-group">
+                    <label class="prop-label" for="tableRowsInput">行数</label>
+                    <input type="number" id="tableRowsInput" class="prop-input" value="3" min="1" max="30">
+                </div>
+                <div class="prop-group">
+                    <label class="prop-label" for="tableColsInput">列数</label>
+                    <input type="number" id="tableColsInput" class="prop-input" value="4" min="1" max="10">
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" id="cancelTableModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmTableModal">确定插入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时预览弹窗 -->
+    <div class="proto-modal-overlay" id="previewModalMask">
+        <div class="proto-modal-dialog is-lg">
+            <div class="proto-modal-header">
+                <h3 id="previewModalTitle">模板预览</h3>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <label style="font-size:14px;color:var(--text-regular);" for="previewPatientSelect">带入老人</label>
+                    <select id="previewPatientSelect" class="filter-select" style="height:30px;"></select>
+                    <button type="button" class="proto-modal-close" id="closePreviewModal">&times;</button>
+                </div>
+            </div>
+            <div class="preview-modal-body">
+                <div class="preview-a4" id="previewPaper"></div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" id="closePreviewBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261211_p16"></script>
+    <script src="../js/emrEngine.js?v=20261213_01"></script>
+    <script src="../js/sidebar.js?v=20261213_01"></script>
+    <script>
+        (function() {
+            initSidebar('emr_templates');
+
+            let editingTemplateId = null;
+            let selectedChipEl = null;
+            let savedRange = null;
+            let previewSourceHtml = '';
+            let previewSourceCode = '';
+
+            const listView = document.getElementById('templateListView');
+            const designerView = document.getElementById('designerView');
+            const editorCanvas = document.getElementById('editorCanvas');
+            const propPanelBody = document.getElementById('propPanelBody');
+            const selectedFieldTypeBadge = document.getElementById('selectedFieldTypeBadge');
+
+            function showToast(msg) {
+                const old = document.getElementById('emrToast');
+                if (old) old.remove();
+                const el = document.createElement('div');
+                el.id = 'emrToast';
+                el.textContent = msg;
+                el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#303133;color:#fff;padding:8px 18px;border-radius:4px;font-size:14px;z-index:9999;';
+                document.body.appendChild(el);
+                setTimeout(function() { el.remove(); }, 2000);
+            }
+
+            /* ================= 1. 列表视图 ================= */
+            function renderTemplateList() {
+                const kw = (document.getElementById('kwFilter').value || '').trim().toLowerCase();
+                const cat = document.getElementById('catFilter').value;
+                const st = document.getElementById('statusFilter').value;
+
+                const list = EmrEngine.getTemplates().filter(function(t) {
+                    if (kw && !t.name.toLowerCase().includes(kw) && !t.code.toLowerCase().includes(kw)) return false;
+                    if (cat && t.category !== cat) return false;
+                    if (st && t.status !== st) return false;
+                    return true;
+                });
+
+                const tbody = document.getElementById('templateTableBody');
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-secondary);padding:28px;">暂无匹配模板</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(function(t, idx) {
+                    const fields = EmrEngine.extractFieldsFromHtml(t.contentHtml);
+                    const calcCount = fields.filter(function(f) { return f.type === 'formula' || f.type === 'cross_ref'; }).length;
+                    const statusLabel = t.status === 'active' ? '已启用' : '已停用';
+                    const toggleText = t.status === 'active' ? '停用' : '启用';
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td style="font-weight:500;color:var(--text-primary);">${EmrEngine.escapeHtml(t.name)}</td>
+                            <td>${EmrEngine.escapeHtml(t.code)}</td>
+                            <td>${EmrEngine.escapeHtml(t.category)}</td>
+                            <td>${EmrEngine.escapeHtml(t.version || 'V1.0')}</td>
+                            <td>${fields.length}</td>
+                            <td>${calcCount}</td>
+                            <td>${statusLabel}</td>
+                            <td>${EmrEngine.escapeHtml(t.updatedAt || '-')}</td>
+                            <td>
+                                <div class="row-actions">
+                                    <button type="button" class="row-btn is-primary" data-act="edit" data-id="${t.id}">编辑</button>
+                                    <button type="button" class="row-btn" data-act="preview" data-id="${t.id}">预览</button>
+                                    <button type="button" class="row-btn" data-act="copy" data-id="${t.id}">复制</button>
+                                    <button type="button" class="row-btn" data-act="toggle" data-id="${t.id}">${toggleText}</button>
+                                    <button type="button" class="row-btn is-danger" data-act="delete" data-id="${t.id}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('templateTableBody').addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-act]');
+                if (!btn) return;
+                const act = btn.getAttribute('data-act');
+                const id = btn.getAttribute('data-id');
+                const templates = EmrEngine.getTemplates();
+                const target = templates.find(function(t) { return t.id === id; });
+                if (!target) return;
+
+                if (act === 'edit') {
+                    openDesigner(target);
+                } else if (act === 'preview') {
+                    openPreviewModal(target.name, target.code, target.contentHtml);
+                } else if (act === 'copy') {
+                    const copy = Object.assign({}, target, {
+                        id: EmrEngine.nextId('EMRT', templates),
+                        code: target.code + '_COPY',
+                        name: target.name + '（副本）',
+                        updatedAt: RehabStore.formatNow()
+                    });
+                    templates.unshift(copy);
+                    EmrEngine.saveTemplates(templates);
+                    renderTemplateList();
+                    showToast('已复制模板');
+                } else if (act === 'toggle') {
+                    target.status = target.status === 'active' ? 'disabled' : 'active';
+                    target.updatedAt = RehabStore.formatNow();
+                    EmrEngine.saveTemplates(templates);
+                    renderTemplateList();
+                    showToast(target.status === 'active' ? '模板已启用' : '模板已停用');
+                } else if (act === 'delete') {
+                    if (!confirm('确认删除模板「' + target.name + '」？')) return;
+                    EmrEngine.saveTemplates(templates.filter(function(t) { return t.id !== id; }));
+                    renderTemplateList();
+                    showToast('模板已删除');
+                }
+            });
+
+            document.getElementById('searchBtn').addEventListener('click', renderTemplateList);
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('kwFilter').value = '';
+                document.getElementById('catFilter').value = '';
+                document.getElementById('statusFilter').value = '';
+                renderTemplateList();
+            });
+            document.getElementById('newTemplateBtn').addEventListener('click', function() {
+                openDesigner(null);
+            });
+            document.getElementById('goFillPageBtn').addEventListener('click', function() {
+                window.location.href = 'emr_records.html';
+            });
+            document.getElementById('restoreDefaultBtn').addEventListener('click', function() {
+                if (!confirm('将恢复预置的 3 套演示模板及示例评估记录，是否继续？')) return;
+                EmrEngine.resetDemoData();
+                renderTemplateList();
+                showToast('已恢复预置模板与演示记录');
+            });
+
+            /* ================= 2. 设计器视图 ================= */
+            function initPalettes() {
+                document.getElementById('controlsPalette').innerHTML = EmrEngine.CONTROL_TYPES.map(function(c) {
+                    return `<button type="button" class="emr-palette-btn" data-insert-control="${c.type}"><i class="${c.icon}"></i><span>${c.label}</span></button>`;
+                }).join('');
+
+                document.getElementById('patientPalette').innerHTML = EmrEngine.PATIENT_FIELDS.map(function(p) {
+                    return `<button type="button" class="emr-palette-btn" data-insert-patient="${p.key}" data-label="${p.label}"><i class="fas fa-user"></i><span>${p.label}</span></button>`;
+                }).join('');
+            }
+
+            document.querySelectorAll('[data-side-tab]').forEach(function(tab) {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('[data-side-tab]').forEach(function(t) { t.classList.remove('active'); });
+                    tab.classList.add('active');
+                    const name = tab.getAttribute('data-side-tab');
+                    document.getElementById('controlsPalette').style.display = name === 'controls' ? 'grid' : 'none';
+                    document.getElementById('patientPalette').style.display = name === 'patient' ? 'grid' : 'none';
+                });
+            });
+
+            function openDesigner(tpl) {
+                editingTemplateId = tpl ? tpl.id : null;
+                document.getElementById('tplNameInput').value = tpl ? tpl.name : '';
+                document.getElementById('tplCodeInput').value = tpl ? tpl.code : ('TPL_' + String(Date.now()).slice(-4));
+                document.getElementById('tplCategoryInput').value = tpl ? tpl.category : '功能评估';
+                document.getElementById('tplVersionInput').value = tpl ? (tpl.version || 'V1.0') : 'V1.0';
+
+                if (tpl) {
+                    editorCanvas.innerHTML = tpl.contentHtml || '<p><br></p>';
+                } else {
+                    const pfName = EmrEngine.createFieldChipHtml({ type: 'patient', key: 'patient_name', patientKey: 'name', label: '姓名' });
+                    const pfGender = EmrEngine.createFieldChipHtml({ type: 'patient', key: 'patient_gender', patientKey: 'gender', label: '性别' });
+                    const pfAge = EmrEngine.createFieldChipHtml({ type: 'patient', key: 'patient_age', patientKey: 'age', label: '年龄' });
+                    const pfVisit = EmrEngine.createFieldChipHtml({ type: 'patient', key: 'patient_visitNo', patientKey: 'visitNo', label: '住院号' });
+                    editorCanvas.innerHTML = `
+                        <h2 style="text-align:center;">自定义评估单 / 电子病历</h2>
+                        <table class="emr-table">
+                            <tbody>
+                                <tr>
+                                    <td style="width:14%;background:#f7f8fa;">姓名</td>
+                                    <td style="width:19%;">${pfName}</td>
+                                    <td style="width:14%;background:#f7f8fa;">性别/年龄</td>
+                                    <td style="width:20%;">${pfGender} / ${pfAge}</td>
+                                    <td style="width:14%;background:#f7f8fa;">住院号</td>
+                                    <td style="width:19%;">${pfVisit}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p>一、评估内容</p>
+                        <p>在此自由输入病历正文，或点击左侧按钮插入结构化字段、计算公式与跨模板引用。</p>
+                    `.trim();
+                }
+
+                clearSelection();
+                listView.style.display = 'none';
+                designerView.classList.add('is-open');
+            }
+
+            function closeDesigner() {
+                designerView.classList.remove('is-open');
+                listView.style.display = 'block';
+                renderTemplateList();
+            }
+
+            document.getElementById('backToListBtn').addEventListener('click', closeDesigner);
+
+            /* 保存光标选区，防止点击左侧面板或工具栏后丢失插入点 */
+            function captureSelection() {
+                const sel = window.getSelection();
+                if (!sel || !sel.rangeCount) return;
+                const range = sel.getRangeAt(0);
+                if (editorCanvas.contains(range.commonAncestorContainer)) {
+                    savedRange = range.cloneRange();
+                }
+            }
+
+            editorCanvas.addEventListener('keyup', captureSelection);
+            editorCanvas.addEventListener('mouseup', captureSelection);
+
+            function insertHtmlAtCursor(html) {
+                editorCanvas.focus();
+                const sel = window.getSelection();
+                if (savedRange && editorCanvas.contains(savedRange.commonAncestorContainer)) {
+                    sel.removeAllRanges();
+                    sel.addRange(savedRange);
+                }
+                const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+                if (!range || !editorCanvas.contains(range.commonAncestorContainer)) {
+                    editorCanvas.insertAdjacentHTML('beforeend', html);
+                    return;
+                }
+                range.deleteContents();
+                const temp = document.createElement('div');
+                temp.innerHTML = html;
+                const frag = document.createDocumentFragment();
+                let lastNode = null;
+                while (temp.firstChild) {
+                    lastNode = frag.appendChild(temp.firstChild);
+                }
+                range.insertNode(frag);
+                if (lastNode) {
+                    const afterRange = document.createRange();
+                    afterRange.setStartAfter(lastNode);
+                    afterRange.collapse(true);
+                    sel.removeAllRanges();
+                    sel.addRange(afterRange);
+                    savedRange = afterRange.cloneRange();
+                }
+            }
+
+            /* 排版工具栏事件 */
+            document.querySelectorAll('.emr-tool-btn[data-cmd]').forEach(function(btn) {
+                btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
+                btn.addEventListener('click', function() {
+                    editorCanvas.focus();
+                    document.execCommand(btn.getAttribute('data-cmd'), false, null);
+                    captureSelection();
+                });
+            });
+
+            document.getElementById('blockFormatSelect').addEventListener('change', function() {
+                editorCanvas.focus();
+                document.execCommand('formatBlock', false, '<' + this.value + '>');
+                captureSelection();
+            });
+
+            document.getElementById('insertHrBtn').addEventListener('click', function() {
+                insertHtmlAtCursor('<hr><p><br></p>');
+            });
+
+            /* 表格插入与行列增删 */
+            const tableModalMask = document.getElementById('tableModalMask');
+            document.getElementById('insertTableBtn').addEventListener('click', function() {
+                tableModalMask.classList.add('is-open');
+            });
+            function closeTableModal() { tableModalMask.classList.remove('is-open'); }
+            document.getElementById('closeTableModal').addEventListener('click', closeTableModal);
+            document.getElementById('cancelTableModal').addEventListener('click', closeTableModal);
+            document.getElementById('confirmTableModal').addEventListener('click', function() {
+                const rows = Math.max(1, Math.min(30, parseInt(document.getElementById('tableRowsInput').value, 10) || 3));
+                const cols = Math.max(1, Math.min(10, parseInt(document.getElementById('tableColsInput').value, 10) || 4));
+                let trs = '';
+                for (let r = 0; r < rows; r++) {
+                    let tds = '';
+                    for (let c = 0; c < cols; c++) {
+                        tds += '<td>&nbsp;</td>';
+                    }
+                    trs += '<tr>' + tds + '</tr>';
+                }
+                closeTableModal();
+                insertHtmlAtCursor('<table class="emr-table"><tbody>' + trs + '</tbody></table><p><br></p>');
+            });
+
+            function getActiveTableCell() {
+                const sel = window.getSelection();
+                let node = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : (savedRange ? savedRange.startContainer : null);
+                if (!node) return null;
+                if (node.nodeType === 3) node = node.parentElement;
+                return node ? node.closest('td, th') : null;
+            }
+
+            document.getElementById('addRowBtn').addEventListener('click', function() {
+                const cell = getActiveTableCell();
+                if (!cell) { showToast('请先将光标定位在表格单元格内'); return; }
+                const tr = cell.closest('tr');
+                const newTr = document.createElement('tr');
+                for (let i = 0; i < tr.cells.length; i++) {
+                    const td = document.createElement('td');
+                    td.innerHTML = '&nbsp;';
+                    newTr.appendChild(td);
+                }
+                tr.parentNode.insertBefore(newTr, tr.nextSibling);
+            });
+
+            document.getElementById('delRowBtn').addEventListener('click', function() {
+                const cell = getActiveTableCell();
+                if (!cell) { showToast('请先将光标定位在表格单元格内'); return; }
+                const tr = cell.closest('tr');
+                const table = tr.closest('table');
+                if (table.rows.length <= 1) {
+                    table.remove();
+                } else {
+                    tr.remove();
+                }
+            });
+
+            document.getElementById('addColBtn').addEventListener('click', function() {
+                const cell = getActiveTableCell();
+                if (!cell) { showToast('请先将光标定位在表格单元格内'); return; }
+                const colIdx = cell.cellIndex;
+                const table = cell.closest('table');
+                Array.from(table.rows).forEach(function(row) {
+                    const newCell = document.createElement(row.cells[colIdx] && row.cells[colIdx].tagName === 'TH' ? 'th' : 'td');
+                    newCell.innerHTML = '&nbsp;';
+                    row.insertBefore(newCell, row.cells[colIdx + 1] || null);
+                });
+            });
+
+            document.getElementById('delColBtn').addEventListener('click', function() {
+                const cell = getActiveTableCell();
+                if (!cell) { showToast('请先将光标定位在表格单元格内'); return; }
+                const colIdx = cell.cellIndex;
+                const table = cell.closest('table');
+                Array.from(table.rows).forEach(function(row) {
+                    if (row.cells[colIdx]) row.deleteCell(colIdx);
+                });
+            });
+
+            /* 左侧面板：插入结构控件 / 患者变量 */
+            document.getElementById('controlsPalette').addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-insert-control]');
+                if (!btn) return;
+                const type = btn.getAttribute('data-insert-control');
+                const existingCount = editorCanvas.querySelectorAll('[data-emr-field]').length + 1;
+                const defMap = {
+                    text: { label: '文本项', placeholder: '请输入' },
+                    textarea: { label: '多行描述', placeholder: '请输入详细内容' },
+                    number: { label: '数值项', unit: '' },
+                    radio: { label: '评分项', options: [{ label: '正常', score: 0 }, { label: '轻度异常', score: 5 }, { label: '明显异常', score: 10 }] },
+                    checkbox: { label: '多选项', options: [{ label: '选项一', score: 0 }, { label: '选项二', score: 0 }] },
+                    select: { label: '下拉项', options: [{ label: '选项A', score: 0 }, { label: '选项B', score: 0 }] },
+                    date: { label: '日期' },
+                    formula: { label: '计算结果', formula: '', unit: '分' },
+                    cross_ref: { label: '跨模板引用', refTemplateCode: 'TPL_BARTHEL', refFieldKey: 'total_score', unit: '' },
+                    signature: { label: '签字' }
+                };
+                const base = defMap[type] || { label: '字段' };
+                const cfg = Object.assign({
+                    type: type,
+                    key: type + '_' + existingCount
+                }, base);
+                const chipHtml = EmrEngine.createFieldChipHtml(cfg) + (type === 'textarea' ? '' : '&nbsp;');
+                insertHtmlAtCursor(chipHtml);
+                const inserted = editorCanvas.querySelector('[data-emr-field*="' + cfg.key + '"]');
+                if (inserted) selectChip(inserted);
+            });
+
+            document.getElementById('patientPalette').addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-insert-patient]');
+                if (!btn) return;
+                const pKey = btn.getAttribute('data-insert-patient');
+                const label = btn.getAttribute('data-label');
+                const cfg = {
+                    type: 'patient',
+                    key: 'patient_' + pKey,
+                    patientKey: pKey,
+                    label: label
+                };
+                insertHtmlAtCursor(EmrEngine.createFieldChipHtml(cfg) + '&nbsp;');
+            });
+
+            /* ================= 3. 控件选中与右侧属性面板 ================= */
+            function clearSelection() {
+                if (selectedChipEl) {
+                    selectedChipEl.classList.remove('is-selected');
+                    selectedChipEl = null;
+                }
+                selectedFieldTypeBadge.textContent = '未选中';
+                propPanelBody.innerHTML = '<div class="prop-empty">点击画布中的控件配置字段与公式</div>';
+            }
+
+            editorCanvas.addEventListener('click', function(e) {
+                const chip = e.target.closest('[data-emr-field]');
+                if (chip && editorCanvas.contains(chip)) {
+                    e.preventDefault();
+                    selectChip(chip);
+                } else {
+                    clearSelection();
+                }
+            });
+
+            function selectChip(chipEl) {
+                if (selectedChipEl) selectedChipEl.classList.remove('is-selected');
+                selectedChipEl = chipEl;
+                selectedChipEl.classList.add('is-selected');
+                const cfg = EmrEngine.decodeAttr(chipEl.getAttribute('data-emr-field'));
+                renderPropertyPanel(cfg);
+            }
+
+            function renderPropertyPanel(cfg) {
+                const typeNames = {
+                    patient: '患者变量', text: '文本填空', textarea: '多行文本',
+                    number: '数值输入', radio: '单选/评分', checkbox: '多选框',
+                    select: '下拉选择', date: '日期选择', formula: '计算公式',
+                    cross_ref: '跨模板引用', signature: '签字域'
+                };
+                selectedFieldTypeBadge.textContent = typeNames[cfg.type] || cfg.type;
+
+                let html = `
+                    <div class="prop-group">
+                        <label class="prop-label">字段名称</label>
+                        <input type="text" id="propLabel" class="prop-input" value="${EmrEngine.escapeHtml(cfg.label || '')}">
+                    </div>
+                    <div class="prop-group">
+                        <label class="prop-label">字段编码</label>
+                        <input type="text" id="propKey" class="prop-input" value="${EmrEngine.escapeHtml(cfg.key || '')}">
+                    </div>
+                `;
+
+                if (cfg.type === 'patient') {
+                    const opts = EmrEngine.PATIENT_FIELDS.map(function(pf) {
+                        return `<option value="${pf.key}" ${cfg.patientKey === pf.key ? 'selected' : ''}>${pf.label}（${pf.key}）</option>`;
+                    }).join('');
+                    html += `
+                        <div class="prop-group">
+                            <label class="prop-label">绑定老人信息字段</label>
+                            <select id="propPatientKey" class="prop-select">${opts}</select>
+                        </div>
+                    `;
+                }
+
+                if (cfg.type === 'text' || cfg.type === 'textarea' || cfg.type === 'number') {
+                    html += `
+                        <div class="prop-group">
+                            <label class="prop-label">输入提示</label>
+                            <input type="text" id="propPlaceholder" class="prop-input" value="${EmrEngine.escapeHtml(cfg.placeholder || '')}">
+                        </div>
+                    `;
+                }
+
+                if (cfg.type === 'number' || cfg.type === 'formula' || cfg.type === 'cross_ref') {
+                    html += `
+                        <div class="prop-group">
+                            <label class="prop-label">显示单位</label>
+                            <input type="text" id="propUnit" class="prop-input" placeholder="如 分 / cm / kg" value="${EmrEngine.escapeHtml(cfg.unit || '')}">
+                        </div>
+                    `;
+                }
+
+                if (cfg.type === 'radio' || cfg.type === 'checkbox' || cfg.type === 'select') {
+                    const optRows = (cfg.options || []).map(function(opt, idx) {
+                        return `
+                            <div class="prop-opt-row" data-opt-row>
+                                <input type="text" class="prop-input opt-label-input" placeholder="选项文案" value="${EmrEngine.escapeHtml(opt.label || '')}">
+                                <input type="number" class="prop-input opt-score-input" placeholder="分值" value="${opt.score != null ? opt.score : 0}">
+                                <button type="button" class="prop-opt-del" data-del-opt>&times;</button>
+                            </div>
+                        `;
+                    }).join('');
+                    html += `
+                        <div class="prop-group">
+                            <label class="prop-label">选项与分值</label>
+                            <div id="propOptionsList">${optRows}</div>
+                            <button type="button" class="ui-btn ui-btn-default" id="addOptionBtn" style="width:100%;height:30px;margin-top:4px;">+ 添加选项</button>
+                        </div>
+                    `;
+                }
+
+                if (cfg.type === 'cross_ref') {
+                    const allTemplates = EmrEngine.getTemplates();
+                    const tplOpts = allTemplates.map(function(t) {
+                        return `<option value="${EmrEngine.escapeHtml(t.code)}" ${cfg.refTemplateCode === t.code ? 'selected' : ''}>${EmrEngine.escapeHtml(t.name)} (${EmrEngine.escapeHtml(t.code)})</option>`;
+                    }).join('');
+                    html += `
+                        <div class="prop-group">
+                            <label class="prop-label">引用目标模板</label>
+                            <select id="propRefTemplate" class="prop-select">${tplOpts}</select>
+                        </div>
+                        <div class="prop-group">
+                            <label class="prop-label">引用目标字段</label>
+                            <select id="propRefField" class="prop-select"></select>
+                        </div>
+                    `;
+                }
+
+                if (cfg.type === 'formula') {
+                    const localFields = EmrEngine.extractFieldsFromHtml(editorCanvas.innerHTML).filter(function(f) {
+                        return f.key && f.key !== cfg.key && f.type !== 'patient' && f.type !== 'signature';
+                    });
+                    const fieldBtns = localFields.map(function(f) {
+                        return `<button type="button" class="formula-pill-btn" data-insert-expr="${EmrEngine.escapeHtml(f.key)}">${EmrEngine.escapeHtml(f.label)} (${EmrEngine.escapeHtml(f.key)})</button>`;
+                    }).join('');
+
+                    const otherTpls = EmrEngine.getTemplates().map(function(t) {
+                        return `<option value="${EmrEngine.escapeHtml(t.code)}">${EmrEngine.escapeHtml(t.name)}</option>`;
+                    }).join('');
+
+                    html += `
+                        <div class="prop-group">
+                            <label class="prop-label">公式表达式</label>
+                            <textarea id="propFormula" class="prop-textarea" placeholder='如 SUM(a, b) 或 REF("TPL_BARTHEL", "total_score")'>${EmrEngine.escapeHtml(cfg.formula || '')}</textarea>
+                        </div>
+                        <div class="prop-group">
+                            <label class="prop-label">插入函数</label>
+                            <div class="formula-insert-wrap">
+                                <button type="button" class="formula-pill-btn" data-insert-expr="SUM()">SUM()</button>
+                                <button type="button" class="formula-pill-btn" data-insert-expr="AVG()">AVG()</button>
+                                <button type="button" class="formula-pill-btn" data-insert-expr="ROUND(, 1)">ROUND()</button>
+                                <button type="button" class="formula-pill-btn" data-insert-expr='IF(, "", "")'>IF()</button>
+                                <button type="button" class="formula-pill-btn" data-insert-expr="MAX()">MAX()</button>
+                                <button type="button" class="formula-pill-btn" data-insert-expr="MIN()">MIN()</button>
+                            </div>
+                        </div>
+                        <div class="prop-group">
+                            <label class="prop-label">插入本表字段</label>
+                            <div class="formula-insert-wrap">${fieldBtns || '<span style="font-size:12px;color:var(--text-secondary);">暂无可引用字段</span>'}</div>
+                        </div>
+                        <div class="prop-group">
+                            <label class="prop-label">插入跨模板引用</label>
+                            <div class="prop-cross-row">
+                                <select id="formulaCrossTpl" class="prop-select">${otherTpls}</select>
+                            </div>
+                            <div class="prop-cross-row">
+                                <select id="formulaCrossField" class="prop-select"></select>
+                                <button type="button" class="ui-btn ui-btn-default" id="insertCrossRefExprBtn" style="height:32px;white-space:nowrap;">插入REF</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div class="prop-footer-actions">
+                        <button type="button" class="ui-btn ui-btn-primary" id="applyPropBtn">应用修改</button>
+                        <button type="button" class="ui-btn ui-btn-default" id="deleteChipBtn">删除控件</button>
+                    </div>
+                `;
+
+                propPanelBody.innerHTML = html;
+
+                /* 绑定联动事件 */
+                if (cfg.type === 'patient') {
+                    document.getElementById('propPatientKey').addEventListener('change', function() {
+                        const found = EmrEngine.PATIENT_FIELDS.find(function(p) { return p.key === document.getElementById('propPatientKey').value; });
+                        if (found) {
+                            document.getElementById('propLabel').value = found.label;
+                            document.getElementById('propKey').value = 'patient_' + found.key;
+                        }
+                    });
+                }
+
+                if (cfg.type === 'radio' || cfg.type === 'checkbox' || cfg.type === 'select') {
+                    document.getElementById('addOptionBtn').addEventListener('click', function() {
+                        const row = document.createElement('div');
+                        row.className = 'prop-opt-row';
+                        row.setAttribute('data-opt-row', '');
+                        row.innerHTML = '<input type="text" class="prop-input opt-label-input" placeholder="选项文案"><input type="number" class="prop-input opt-score-input" value="0"><button type="button" class="prop-opt-del" data-del-opt>&times;</button>';
+                        document.getElementById('propOptionsList').appendChild(row);
+                    });
+                    document.getElementById('propOptionsList').addEventListener('click', function(e) {
+                        if (e.target.closest('[data-del-opt]')) {
+                            e.target.closest('[data-opt-row]').remove();
+                        }
+                    });
+                }
+
+                function populateTargetFields(tplSelectId, fieldSelectId, selectedKey) {
+                    const tplCode = document.getElementById(tplSelectId).value;
+                    const tpl = EmrEngine.getTemplateByCode(tplCode);
+                    const fields = tpl ? EmrEngine.extractFieldsFromHtml(tpl.contentHtml).filter(function(f) {
+                        return f.type !== 'patient' && f.type !== 'signature';
+                    }) : [];
+                    const sel = document.getElementById(fieldSelectId);
+                    sel.innerHTML = fields.map(function(f) {
+                        return `<option value="${EmrEngine.escapeHtml(f.key)}" ${selectedKey === f.key ? 'selected' : ''}>${EmrEngine.escapeHtml(f.label)} (${EmrEngine.escapeHtml(f.key)})</option>`;
+                    }).join('') || '<option value="">无可用字段</option>';
+                }
+
+                if (cfg.type === 'cross_ref') {
+                    populateTargetFields('propRefTemplate', 'propRefField', cfg.refFieldKey);
+                    document.getElementById('propRefTemplate').addEventListener('change', function() {
+                        populateTargetFields('propRefTemplate', 'propRefField', '');
+                    });
+                }
+
+                if (cfg.type === 'formula') {
+                    populateTargetFields('formulaCrossTpl', 'formulaCrossField', '');
+                    document.getElementById('formulaCrossTpl').addEventListener('change', function() {
+                        populateTargetFields('formulaCrossTpl', 'formulaCrossField', '');
+                    });
+                    propPanelBody.querySelectorAll('[data-insert-expr]').forEach(function(btn) {
+                        btn.addEventListener('click', function() {
+                            insertAtFormulaCursor(btn.getAttribute('data-insert-expr'));
+                        });
+                    });
+                    document.getElementById('insertCrossRefExprBtn').addEventListener('click', function() {
+                        const tc = document.getElementById('formulaCrossTpl').value;
+                        const fk = document.getElementById('formulaCrossField').value;
+                        if (!tc || !fk) return;
+                        insertAtFormulaCursor(`REF("${tc}", "${fk}")`);
+                    });
+                }
+
+                document.getElementById('applyPropBtn').addEventListener('click', function() {
+                    if (!selectedChipEl) return;
+                    const nextCfg = Object.assign({}, cfg, {
+                        label: (document.getElementById('propLabel').value || '').trim() || cfg.label,
+                        key: (document.getElementById('propKey').value || '').trim() || cfg.key
+                    });
+                    if (document.getElementById('propPlaceholder')) {
+                        nextCfg.placeholder = document.getElementById('propPlaceholder').value;
+                    }
+                    if (document.getElementById('propUnit')) {
+                        nextCfg.unit = document.getElementById('propUnit').value.trim();
+                    }
+                    if (document.getElementById('propPatientKey')) {
+                        nextCfg.patientKey = document.getElementById('propPatientKey').value;
+                    }
+                    if (document.getElementById('propOptionsList')) {
+                        const opts = [];
+                        document.querySelectorAll('#propOptionsList [data-opt-row]').forEach(function(row) {
+                            const lbl = row.querySelector('.opt-label-input').value.trim();
+                            const sc = parseFloat(row.querySelector('.opt-score-input').value);
+                            if (lbl) opts.push({ label: lbl, score: isNaN(sc) ? 0 : sc });
+                        });
+                        nextCfg.options = opts;
+                    }
+                    if (document.getElementById('propRefTemplate')) {
+                        nextCfg.refTemplateCode = document.getElementById('propRefTemplate').value;
+                        nextCfg.refFieldKey = document.getElementById('propRefField').value;
+                    }
+                    if (document.getElementById('propFormula')) {
+                        nextCfg.formula = document.getElementById('propFormula').value.trim();
+                    }
+
+                    const temp = document.createElement('div');
+                    temp.innerHTML = EmrEngine.createFieldChipHtml(nextCfg);
+                    const newChip = temp.firstElementChild;
+                    selectedChipEl.replaceWith(newChip);
+                    selectChip(newChip);
+                    showToast('控件属性已更新');
+                });
+
+                document.getElementById('deleteChipBtn').addEventListener('click', function() {
+                    if (!selectedChipEl) return;
+                    selectedChipEl.remove();
+                    clearSelection();
+                });
+            }
+
+            function insertAtFormulaCursor(snippet) {
+                const ta = document.getElementById('propFormula');
+                if (!ta) return;
+                const start = ta.selectionStart || 0;
+                const end = ta.selectionEnd || 0;
+                ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+                ta.focus();
+                ta.selectionStart = ta.selectionEnd = start + snippet.length;
+            }
+
+            /* 保存模板 */
+            document.getElementById('saveTemplateBtn').addEventListener('click', function() {
+                const name = document.getElementById('tplNameInput').value.trim();
+                const code = document.getElementById('tplCodeInput').value.trim();
+                const category = document.getElementById('tplCategoryInput').value;
+                const version = document.getElementById('tplVersionInput').value.trim() || 'V1.0';
+
+                if (!name || !code) {
+                    showToast('请填写模板名称和编码');
+                    return;
+                }
+
+                // 清理选中态 class 后再存储
+                editorCanvas.querySelectorAll('.emr-field-chip.is-selected').forEach(function(el) {
+                    el.classList.remove('is-selected');
+                });
+                const html = editorCanvas.innerHTML.trim();
+                const templates = EmrEngine.getTemplates();
+                const actor = RehabStore.getCurrentActor();
+
+                const dup = templates.find(function(t) { return t.code === code && t.id !== editingTemplateId; });
+                if (dup) {
+                    showToast('模板编码已存在，请修改');
+                    return;
+                }
+
+                if (editingTemplateId) {
+                    const idx = templates.findIndex(function(t) { return t.id === editingTemplateId; });
+                    if (idx !== -1) {
+                        templates[idx] = Object.assign({}, templates[idx], {
+                            name: name,
+                            code: code,
+                            category: category,
+                            version: version,
+                            updatedBy: actor ? actor.name : '管理员',
+                            updatedAt: RehabStore.formatNow(),
+                            contentHtml: html
+                        });
+                    }
+                } else {
+                    const newTpl = {
+                        id: EmrEngine.nextId('EMRT', templates),
+                        code: code,
+                        name: name,
+                        category: category,
+                        version: version,
+                        status: 'active',
+                        updatedBy: actor ? actor.name : '管理员',
+                        updatedAt: RehabStore.formatNow(),
+                        contentHtml: html
+                    };
+                    templates.unshift(newTpl);
+                    editingTemplateId = newTpl.id;
+                }
+
+                EmrEngine.saveTemplates(templates);
+                showToast('模板已保存');
+            });
+
+            /* ================= 4. 实时预览弹窗 ================= */
+            const previewModalMask = document.getElementById('previewModalMask');
+            const previewPatientSelect = document.getElementById('previewPatientSelect');
+
+            function initPreviewPatients() {
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                previewPatientSelect.innerHTML = patients.map(function(p) {
+                    return `<option value="${p.id}" ${p.id === 'RP001' ? 'selected' : ''}>${EmrEngine.escapeHtml(p.name)}（${EmrEngine.escapeHtml(p.wardName)} ${EmrEngine.escapeHtml(p.bedNo)}）</option>`;
+                }).join('');
+            }
+
+            function renderPreviewPaper() {
+                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                const patient = patients.find(function(p) { return p.id === previewPatientSelect.value; }) || patients[0];
+                const paper = document.getElementById('previewPaper');
+                paper.innerHTML = previewSourceHtml;
+
+                const vars = {};
+                // 第一轮：先替换非公式控件，建立预览变量上下文
+                paper.querySelectorAll('[data-emr-field]').forEach(function(el) {
+                    const cfg = EmrEngine.decodeAttr(el.getAttribute('data-emr-field'));
+                    if (cfg.type === 'patient') {
+                        el.outerHTML = `<span class="preview-val-inline">${EmrEngine.escapeHtml(EmrEngine.getPatientFieldValue(patient, cfg.patientKey))}</span>`;
+                    } else if (cfg.type === 'cross_ref') {
+                        const res = EmrEngine.resolveCrossRef(patient ? patient.id : '', cfg.refTemplateCode, cfg.refFieldKey);
+                        vars[cfg.key] = res.found ? (isNaN(parseFloat(res.value)) ? res.value : res.numValue) : 0;
+                        const text = res.found ? (res.value + (cfg.unit || '')) : '未找到源记录';
+                        const src = res.found ? `来源：${res.record.templateName}` : `待填报：${cfg.refTemplateCode}`;
+                        el.outerHTML = `<span class="preview-calc-val">${EmrEngine.escapeHtml(text)}</span><span class="preview-source-meta">${EmrEngine.escapeHtml(src)}</span>`;
+                    } else if (cfg.type === 'radio' || cfg.type === 'checkbox') {
+                        const inputType = cfg.type === 'radio' ? 'radio' : 'checkbox';
+                        const items = (cfg.options || []).map(function(o) {
+                            const scText = o.score ? `（${o.score}分）` : '';
+                            return `<label class="preview-opt-item"><input type="${inputType}" disabled>${EmrEngine.escapeHtml(o.label + scText)}</label>`;
+                        }).join('');
+                        el.outerHTML = `<span class="preview-opt-group">${items}</span>`;
+                    } else if (cfg.type === 'textarea') {
+                        el.outerHTML = `<div class="preview-val-box">${EmrEngine.escapeHtml(cfg.placeholder || '')}</div>`;
+                    } else if (cfg.type !== 'formula') {
+                        const unit = cfg.unit ? (' ' + cfg.unit) : '';
+                        el.outerHTML = `<span class="preview-val-inline">${EmrEngine.escapeHtml(cfg.placeholder || '')}</span>${EmrEngine.escapeHtml(unit)}`;
+                    }
+                });
+
+                // 第二轮：处理公式（多轮求值支持链式依赖）
+                for (let pass = 0; pass < 3; pass++) {
+                    paper.querySelectorAll('[data-emr-field]').forEach(function(el) {
+                        const cfg = EmrEngine.decodeAttr(el.getAttribute('data-emr-field'));
+                        if (cfg.type !== 'formula') return;
+                        const val = EmrEngine.evaluateFormula(cfg.formula, {
+                            vars: vars,
+                            ref: function(tplCode, fieldKey) {
+                                const r = EmrEngine.resolveCrossRef(patient ? patient.id : '', tplCode, fieldKey);
+                                return r.found ? (isNaN(parseFloat(r.value)) ? r.value : r.numValue) : 0;
+                            }
+                        });
+                        vars[cfg.key] = val;
+                    });
+                }
+                paper.querySelectorAll('[data-emr-field]').forEach(function(el) {
+                    const cfg = EmrEngine.decodeAttr(el.getAttribute('data-emr-field'));
+                    if (cfg.type === 'formula') {
+                        const val = vars[cfg.key];
+                        const display = (val === '' || val === undefined) ? '-' : (String(val) + (cfg.unit || ''));
+                        el.outerHTML = `<span class="preview-calc-val">${EmrEngine.escapeHtml(display)}</span>`;
+                    }
+                });
+            }
+
+            function openPreviewModal(name, code, html) {
+                previewSourceHtml = html;
+                previewSourceCode = code;
+                document.getElementById('previewModalTitle').textContent = '模板预览 - ' + (name || '未命名模板');
+                initPreviewPatients();
+                renderPreviewPaper();
+                previewModalMask.classList.add('is-open');
+            }
+
+            document.getElementById('previewDesignBtn').addEventListener('click', function() {
+                openPreviewModal(
+                    document.getElementById('tplNameInput').value.trim(),
+                    document.getElementById('tplCodeInput').value.trim(),
+                    editorCanvas.innerHTML
+                );
+            });
+            previewPatientSelect.addEventListener('change', renderPreviewPaper);
+            function closePreview() { previewModalMask.classList.remove('is-open'); }
+            document.getElementById('closePreviewModal').addEventListener('click', closePreview);
+            document.getElementById('closePreviewBtn').addEventListener('click', closePreview);
+
+            initPalettes();
+            renderTemplateList();
+        })();
+    </script>
+</body>
+</html>

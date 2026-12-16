@@ -54,6 +54,7 @@
                                     <option value="言语吞咽">言语吞咽</option>
                                     <option value="专科护理">专科护理</option>
                                     <option value="心理治疗">心理治疗</option>
+                                    <option value="中医理疗">中医理疗</option>
                                 </select>
                             </div>
                         </div>
@@ -82,6 +83,7 @@
                                     <th>项目名称</th>
                                     <th>项目编码</th>
                                     <th>分类</th>
+                                    <th>默认排班模式</th>
                                     <th>单价(元)</th>
                                     <th>计费单位</th>
                                     <th>默认时长(分)</th>
@@ -142,6 +144,14 @@
                             <option value="言语吞咽">言语吞咽</option>
                             <option value="专科护理">专科护理</option>
                             <option value="心理治疗">心理治疗</option>
+                            <option value="中医理疗">中医理疗</option>
+                        </select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="tiScheduleMode"><span class="required-mark">*</span>默认排班模式</label>
+                        <select id="tiScheduleMode" class="proto-select">
+                            <option value="exclusive">一对一独占</option>
+                            <option value="batch">一对多班次</option>
                         </select>
                     </div>
                     <div class="proto-form-field">
@@ -229,15 +239,17 @@
                 const items = list.slice(start, start + state.pageSize);
 
                 if (items.length === 0) {
-                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="12">暂无匹配数据</td></tr>';
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="13">暂无匹配数据</td></tr>';
                 } else {
                     tableBody.innerHTML = items.map(function(it, idx) {
+                        const modeLabel = (RehabStore.SCHEDULE_MODE_LABELS && RehabStore.SCHEDULE_MODE_LABELS[it.scheduleMode]) || (it.scheduleMode === 'batch' ? '一对多班次' : '一对一独占');
                         return `
                             <tr data-id="${it.id}">
                                 <td>${start + idx + 1}</td>
                                 <td>${RehabStore.escapeHtml(it.name)}</td>
                                 <td>${RehabStore.escapeHtml(it.code)}</td>
                                 <td><span class="plain-tag">${RehabStore.escapeHtml(it.category)}</span></td>
+                                <td><span class="plain-tag${it.scheduleMode === 'batch' ? ' is-primary' : ''}">${RehabStore.escapeHtml(modeLabel)}</span></td>
                                 <td>¥${Number(it.price || 0).toFixed(2)}</td>
                                 <td>${RehabStore.escapeHtml(it.billingUnit || '次')}</td>
                                 <td>${it.duration || 30}</td>
@@ -280,6 +292,7 @@
                 document.getElementById('tiName').value = item ? item.name : '';
                 document.getElementById('tiCode').value = item ? item.code : '';
                 document.getElementById('tiCategory').value = item ? item.category : '运动治疗';
+                document.getElementById('tiScheduleMode').value = item ? (item.scheduleMode || 'exclusive') : 'exclusive';
                 document.getElementById('tiPrice').value = item ? item.price : '';
                 document.getElementById('tiUnit').value = item ? (item.billingUnit || '次') : '次';
                 document.getElementById('tiDuration').value = item ? (item.duration || 30) : 30;
@@ -305,6 +318,7 @@
                 const payload = {
                     name, code,
                     category: document.getElementById('tiCategory').value,
+                    scheduleMode: document.getElementById('tiScheduleMode').value || 'exclusive',
                     price,
                     billingUnit: document.getElementById('tiUnit').value,
                     duration: Number(document.getElementById('tiDuration').value) || 30,

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康复管理系统 - 统计报表</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p22">
     <style>
         .kpi-grid {
             display: grid;
@@ -31,6 +31,7 @@
             font-size: 20px;
             font-weight: 600;
             color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
         }
 
         .sub-mode-bar {
@@ -55,6 +56,12 @@
             color: #fff;
         }
 
+        .data-table tr.summary-row td {
+            background-color: #f7f8fa;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
         @media screen and (max-width: 900px) {
             .kpi-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -72,6 +79,7 @@
                     <i class="fas fa-home"></i>
                     <span>首页</span>
                     <span>统计报表</span>
+                    <span id="breadcrumbLeaf">个人工作量统计</span>
                 </div>
 
                 <div class="user-info">
@@ -85,15 +93,8 @@
 
             <div class="content">
                 <div class="page-header-row">
-                    <h1 class="page-title">统计报表</h1>
+                    <h1 class="page-title" id="pageTitleEl">个人工作量统计</h1>
                     <button type="button" class="ui-btn ui-btn-default" id="exportPreviewBtn">导出 / 打印预览</button>
-                </div>
-
-                <div class="tab-bar" id="reportTabs">
-                    <div class="tab-item active" data-tab="workload">工作量统计</div>
-                    <div class="tab-item" data-tab="billing">计费统计</div>
-                    <div class="tab-item" data-tab="patient_tasks">患者任务统计</div>
-                    <div class="tab-item" data-tab="icf_analysis">ICF-17 疗效与改善率</div>
                 </div>
 
                 <!-- 筛选条件栏 -->
@@ -112,12 +113,9 @@
 
                 <!-- 报表数据区 -->
                 <div class="panel-card list-card">
-                    <div class="table-toolbar" id="icfModeToolbar" style="display:none;">
+                    <div class="table-toolbar" id="subModeToolbar" style="display:none;">
                         <div class="table-toolbar-left">
-                            <div class="sub-mode-bar" id="icfSubModeBar">
-                                <button type="button" class="sub-mode-btn active" data-mode="longitudinal">纵向对比（同患者多次评估）</button>
-                                <button type="button" class="sub-mode-btn" data-mode="horizontal">横向汇总（多患者同期对比）</button>
-                            </div>
+                            <div class="sub-mode-bar" id="subModeBar"></div>
                         </div>
                     </div>
 
@@ -142,72 +140,184 @@
             <div class="proto-modal-body" id="exportModalBody"></div>
             <div class="proto-modal-footer">
                 <button type="button" class="ui-btn ui-btn-default" data-close="exportModal">关闭</button>
-                <button type="button" class="ui-btn ui-btn-primary" id="mockExportBtn">导出 Excel / PDF（原型示意）</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="mockExportBtn">导出 Excel / PDF</button>
             </div>
         </div>
     </div>
 
-    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/rehabStore.js?v=20261215_p20"></script>
     <script src="../js/main.js"></script>
-    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/sidebar.js?v=20261216_p22"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            initSidebar('report');
+            const REPORT_META = {
+                personal_workload: { title: '个人工作量统计', menuId: 'report_personal' },
+                dept_workload: { title: '科室工作量统计', menuId: 'report_dept' },
+                patient_billing: { title: '患者任务及计费统计', menuId: 'report_patient_billing' },
+                icf_analysis: { title: 'ICF-17 疗效与改善率', menuId: 'report_icf' }
+            };
+
+            const params = new URLSearchParams(window.location.search);
+            const rawType = params.get('type') || 'personal_workload';
+            const reportType = REPORT_META[rawType] ? rawType : 'personal_workload';
+            const meta = REPORT_META[reportType];
+
+            document.title = '康复管理系统 - ' + meta.title;
+            document.getElementById('breadcrumbLeaf').textContent = meta.title;
+            document.getElementById('pageTitleEl').textContent = meta.title;
+            initSidebar(meta.menuId);
+
+            /* 独立演示统计数据（按统计周期系数自动折算） */
+            const PERIOD_FACTOR = { month: 1, week: 0.25, quarter: 2.8 };
+            const PERIOD_LABELS = { month: '本月', week: '本周', quarter: '近90天' };
+
+            const DEMO_PERSONAL_BASE = [
+                { name: '周治疗师', roleName: '治疗师', department: '康复部', assessCount: 14, exclusiveCount: 72, batchCount: 16, totalMin: 2640, amount: 7480.00 },
+                { name: '郑治疗师', roleName: '治疗师', department: '康复部', assessCount: 12, exclusiveCount: 38, batchCount: 94, totalMin: 3420, amount: 9120.00 },
+                { name: '王师长', roleName: '治疗师长', department: '康复部', assessCount: 18, exclusiveCount: 46, batchCount: 12, totalMin: 1740, amount: 4960.00 },
+                { name: '张主任', roleName: '科主任（上级医师）', department: '康复部', assessCount: 24, exclusiveCount: 0, batchCount: 0, totalMin: 0, amount: 0 },
+                { name: '李医生', roleName: '主管医生', department: '康复部', assessCount: 31, exclusiveCount: 0, batchCount: 0, totalMin: 0, amount: 0 },
+                { name: '赵护长', roleName: '护士长', department: '护理部', assessCount: 16, exclusiveCount: 14, batchCount: 8, totalMin: 560, amount: 1540.00 },
+                { name: '吴护士', roleName: '护士', department: '护理部', assessCount: 22, exclusiveCount: 18, batchCount: 10, totalMin: 710, amount: 1960.00 }
+            ];
+
+            const DEMO_DEPT_BASE = [
+                { deptName: '神经内科', wardName: '神经一/二病区', patientCount: 18, assessCount: 34, exclusiveCount: 92, batchCount: 68, totalMin: 4460, amount: 12680.00 },
+                { deptName: '骨科', wardName: '骨科一病区', patientCount: 14, assessCount: 26, exclusiveCount: 74, batchCount: 42, totalMin: 3320, amount: 9420.00 },
+                { deptName: '康复医学科', wardName: '康复一病区', patientCount: 12, assessCount: 28, exclusiveCount: 66, batchCount: 48, totalMin: 3240, amount: 9180.00 },
+                { deptName: '心肺康复科', wardName: '康复二病区', patientCount: 9, assessCount: 16, exclusiveCount: 38, batchCount: 26, totalMin: 1840, amount: 5260.00 },
+                { deptName: '老年医学科', wardName: '康复二病区', patientCount: 7, assessCount: 14, exclusiveCount: 28, batchCount: 22, totalMin: 1420, amount: 3980.00 }
+            ];
+
+            const DEMO_PATIENT_BILLING_BASE = [
+                { name: '王建国', visitNo: '10100001', wardName: '康复一病区', insurance: '职工医保', assessSummary: '初评 / 中评', totalTasks: 28, doneTasks: 22, pendingTasks: 5, cancelledTasks: 1, gross: 2360.00, voided: 80.00 },
+                { name: '李秀芬', visitNo: '10100003', wardName: '骨科一病区', insurance: '职工医保', assessSummary: '初评', totalTasks: 20, doneTasks: 16, pendingTasks: 4, cancelledTasks: 0, gross: 1640.00, voided: 0 },
+                { name: '陈明德', visitNo: '10100002', wardName: '神经一病区', insurance: '居民医保', assessSummary: '初评 / 中评', totalTasks: 24, doneTasks: 18, pendingTasks: 5, cancelledTasks: 1, gross: 1890.00, voided: 75.00 },
+                { name: '赵文博', visitNo: '10100005', wardName: '神经一病区', insurance: '职工医保', assessSummary: '初评', totalTasks: 18, doneTasks: 12, pendingTasks: 6, cancelledTasks: 0, gross: 1120.00, voided: 0 },
+                { name: '吴海涛', visitNo: '10100004', wardName: '骨科一病区', insurance: '职工医保', assessSummary: '初评', totalTasks: 15, doneTasks: 11, pendingTasks: 4, cancelledTasks: 0, gross: 960.00, voided: 0 },
+                { name: '刘梅芳', visitNo: '10100000', wardName: '康复二病区', insurance: '居民医保', assessSummary: '初评 / 中评 / 末评', totalTasks: 30, doneTasks: 28, pendingTasks: 0, cancelledTasks: 2, gross: 2540.00, voided: 160.00 },
+                { name: '孙丽华', visitNo: '10100007', wardName: '骨科一病区', insurance: '居民医保', assessSummary: '初评', totalTasks: 16, doneTasks: 13, pendingTasks: 3, cancelledTasks: 0, gross: 1210.00, voided: 0 }
+            ];
+
+            const DEMO_ITEM_BILLING_BASE = [
+                { name: '运动功能训练', category: '运动治疗', hisCode: 'HIS-340100001', count: 68, unitPrice: 80, gross: 5440.00, voided: 80.00 },
+                { name: '中医推拿治疗', category: '中医理疗', hisCode: 'HIS-340100009', count: 52, unitPrice: 90, gross: 4680.00, voided: 90.00 },
+                { name: '针灸治疗', category: '中医理疗', hisCode: 'HIS-340100010', count: 76, unitPrice: 75, gross: 5700.00, voided: 75.00 },
+                { name: '作业治疗（ADL训练）', category: '作业治疗', hisCode: 'HIS-340100004', count: 36, unitPrice: 100, gross: 3600.00, voided: 0 },
+                { name: '步行功能训练', category: '运动治疗', hisCode: 'HIS-340100003', count: 32, unitPrice: 90, gross: 2880.00, voided: 0 },
+                { name: '中频脉冲电治疗', category: '物理因子', hisCode: 'HIS-340100005', count: 64, unitPrice: 50, gross: 3200.00, voided: 50.00 },
+                { name: '关节松动训练', category: '物理治疗', hisCode: 'HIS-340100002', count: 34, unitPrice: 60, gross: 2040.00, voided: 0 },
+                { name: '吞咽功能障碍训练', category: '言语吞咽', hisCode: 'HIS-340100007', count: 22, unitPrice: 85, gross: 1870.00, voided: 0 }
+            ];
 
             const state = {
-                activeTab: 'workload',
-                icfMode: 'longitudinal',
-                dept: '',
+                period: 'month',
                 kw: '',
-                billingGroupBy: 'item',
+                dept: '',
+                role: '',
+                ward: '',
+                pbMode: 'patient',       // patient | item
+                icfMode: 'longitudinal', // longitudinal | horizontal
                 selectedPatientId: '',
                 selectedTimepoint: 'initial'
             };
 
             const filterFields = document.getElementById('filterFields');
             const kpiGrid = document.getElementById('kpiGrid');
-            const icfModeToolbar = document.getElementById('icfModeToolbar');
+            const subModeToolbar = document.getElementById('subModeToolbar');
+            const subModeBar = document.getElementById('subModeBar');
             const tableHead = document.getElementById('tableHead');
             const tableBody = document.getElementById('tableBody');
 
+            function scaleInt(val, factor) {
+                if (!val) return 0;
+                return Math.max(1, Math.round(val * factor));
+            }
+            function scaleMoney(val, factor) {
+                if (!val) return 0;
+                return Math.round(val * factor * 100) / 100;
+            }
+
+            function buildPeriodSelectHtml() {
+                return `
+                    <div class="filter-item">
+                        <label class="filter-label" for="fPeriod">统计周期</label>
+                        <select id="fPeriod" class="filter-select">
+                            <option value="month"${state.period === 'month' ? ' selected' : ''}>本月</option>
+                            <option value="week"${state.period === 'week' ? ' selected' : ''}>本周</option>
+                            <option value="quarter"${state.period === 'quarter' ? ' selected' : ''}>近90天</option>
+                        </select>
+                    </div>
+                `;
+            }
+
             function renderFilters() {
-                if (state.activeTab === 'workload') {
+                if (reportType === 'personal_workload') {
                     filterFields.innerHTML = `
                         <div class="filter-item">
                             <label class="filter-label" for="fKw">人员姓名</label>
                             <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="请输入姓名">
                         </div>
                         <div class="filter-item">
-                            <label class="filter-label" for="fDept">部门</label>
+                            <label class="filter-label" for="fDept">所属部门</label>
                             <select id="fDept" class="filter-select">
                                 <option value="">全部部门</option>
                                 <option value="康复部"${state.dept === '康复部' ? ' selected' : ''}>康复部</option>
                                 <option value="护理部"${state.dept === '护理部' ? ' selected' : ''}>护理部</option>
                             </select>
                         </div>
-                    `;
-                } else if (state.activeTab === 'billing') {
-                    filterFields.innerHTML = `
                         <div class="filter-item">
-                            <label class="filter-label" for="fGroupBy">汇总维度</label>
-                            <select id="fGroupBy" class="filter-select">
-                                <option value="item"${state.billingGroupBy === 'item' ? ' selected' : ''}>按治疗项目汇总</option>
-                                <option value="patient"${state.billingGroupBy === 'patient' ? ' selected' : ''}>按患者汇总</option>
-                                <option value="therapist"${state.billingGroupBy === 'therapist' ? ' selected' : ''}>按执行治疗师汇总</option>
+                            <label class="filter-label" for="fRole">岗位类型</label>
+                            <select id="fRole" class="filter-select">
+                                <option value="">全部岗位</option>
+                                <option value="治疗师"${state.role === '治疗师' ? ' selected' : ''}>治疗师</option>
+                                <option value="医生"${state.role === '医生' ? ' selected' : ''}>医生</option>
+                                <option value="护士"${state.role === '护士' ? ' selected' : ''}>护士</option>
                             </select>
                         </div>
-                        <div class="filter-item">
-                            <label class="filter-label" for="fKw">关键词</label>
-                            <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="名称过滤">
-                        </div>
+                        ${buildPeriodSelectHtml()}
                     `;
-                } else if (state.activeTab === 'patient_tasks') {
+                } else if (reportType === 'dept_workload') {
                     filterFields.innerHTML = `
                         <div class="filter-item">
-                            <label class="filter-label" for="fKw">患者姓名/单号</label>
-                            <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="请输入姓名或单号">
+                            <label class="filter-label" for="fDept">临床科室</label>
+                            <select id="fDept" class="filter-select">
+                                <option value="">全部科室</option>
+                                ${DEMO_DEPT_BASE.map(function(d) {
+                                    return `<option value="${d.deptName}"${state.dept === d.deptName ? ' selected' : ''}>${d.deptName}</option>`;
+                                }).join('')}
+                            </select>
                         </div>
+                        ${buildPeriodSelectHtml()}
                     `;
+                } else if (reportType === 'patient_billing') {
+                    if (state.pbMode === 'patient') {
+                        filterFields.innerHTML = `
+                            <div class="filter-item">
+                                <label class="filter-label" for="fKw">患者姓名/住院号</label>
+                                <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="请输入姓名或住院号">
+                            </div>
+                            <div class="filter-item">
+                                <label class="filter-label" for="fWard">病区</label>
+                                <select id="fWard" class="filter-select">
+                                    <option value="">全部病区</option>
+                                    <option value="康复一病区"${state.ward === '康复一病区' ? ' selected' : ''}>康复一病区</option>
+                                    <option value="康复二病区"${state.ward === '康复二病区' ? ' selected' : ''}>康复二病区</option>
+                                    <option value="神经一病区"${state.ward === '神经一病区' ? ' selected' : ''}>神经一病区</option>
+                                    <option value="骨科一病区"${state.ward === '骨科一病区' ? ' selected' : ''}>骨科一病区</option>
+                                </select>
+                            </div>
+                            ${buildPeriodSelectHtml()}
+                        `;
+                    } else {
+                        filterFields.innerHTML = `
+                            <div class="filter-item">
+                                <label class="filter-label" for="fKw">治疗项目</label>
+                                <input type="text" id="fKw" class="filter-input" value="${RehabStore.escapeHtml(state.kw)}" placeholder="请输入项目名称">
+                            </div>
+                            ${buildPeriodSelectHtml()}
+                        `;
+                    }
                 } else {
                     const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
                     if (!state.selectedPatientId && patients.length > 0) {
@@ -240,246 +350,369 @@
                 }
             }
 
-            function renderWorkload() {
-                icfModeToolbar.style.display = 'none';
-                const staffList = RehabStore.getStaffList().filter(function(s) {
-                    const prof = RehabStore.getStaffRoleProfile(s);
-                    return !prof.isAdmin;
-                });
-                const tasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
-                const records = RehabStore.read(RehabStore.KEYS.EXECUTION_RECORDS, []);
-                const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []).filter(function(b) { return b.status !== 'voided'; });
-
+            /* 1. 个人工作量统计 */
+            function renderPersonalWorkload() {
+                subModeToolbar.style.display = 'none';
+                const factor = PERIOD_FACTOR[state.period] || 1;
                 const kw = state.kw.trim().toLowerCase();
-                const rows = staffList.filter(function(s) {
-                    const mKw = !kw || s.name.toLowerCase().includes(kw);
-                    const mDept = !state.dept || s.department === state.dept;
-                    return mKw && mDept;
-                }).map(function(s) {
-                    const prof = RehabStore.getStaffRoleProfile(s);
-                    const assessCount = tasks.filter(function(t) {
-                        return t.status === 'submitted' && (
-                            Number(t.assignees.doctor) === Number(s.id) ||
-                            Number(t.assignees.therapist) === Number(s.id) ||
-                            Number(t.assignees.nurse) === Number(s.id)
-                        );
-                    }).length;
-                    const myRecs = records.filter(function(r) { return Number(r.therapistId) === Number(s.id); });
-                    const totalMin = myRecs.reduce(function(sum, r) { return sum + (Number(r.durationMin) || 0); }, 0);
-                    const myAmount = bills.filter(function(b) { return Number(b.therapistId) === Number(s.id); })
-                        .reduce(function(sum, b) { return sum + (Number(b.amount) || 0); }, 0);
 
+                const rows = DEMO_PERSONAL_BASE.filter(function(r) {
+                    if (kw && !r.name.toLowerCase().includes(kw)) return false;
+                    if (state.dept && r.department !== state.dept) return false;
+                    if (state.role && r.roleName.indexOf(state.role) === -1 && !(state.role === '医生' && r.roleName.indexOf('医师') !== -1) && !(state.role === '护士' && r.roleName.indexOf('护') !== -1)) return false;
+                    return true;
+                }).map(function(r) {
+                    const ex = scaleInt(r.exclusiveCount, factor);
+                    const ba = scaleInt(r.batchCount, factor);
                     return {
-                        name: s.name,
-                        roleName: prof.primaryRole.name,
-                        department: s.department,
-                        assessCount: assessCount,
-                        execCount: myRecs.length,
-                        totalMin: totalMin,
-                        amount: myAmount
+                        name: r.name,
+                        roleName: r.roleName,
+                        department: r.department,
+                        assessCount: scaleInt(r.assessCount, factor),
+                        exclusiveCount: ex,
+                        batchCount: ba,
+                        totalExec: ex + ba,
+                        totalMin: scaleInt(r.totalMin, factor),
+                        amount: scaleMoney(r.amount, factor)
                     };
                 });
 
-                const sumExec = rows.reduce(function(a, b) { return a + b.execCount; }, 0);
-                const sumMin = rows.reduce(function(a, b) { return a + b.totalMin; }, 0);
-                const sumAmt = rows.reduce(function(a, b) { return a + b.amount; }, 0);
-                const sumAssess = tasks.filter(function(t) { return t.status === 'submitted'; }).length;
+                const sumAssess = rows.reduce(function(s, r) { return s + r.assessCount; }, 0);
+                const sumEx = rows.reduce(function(s, r) { return s + r.exclusiveCount; }, 0);
+                const sumBa = rows.reduce(function(s, r) { return s + r.batchCount; }, 0);
+                const sumExec = sumEx + sumBa;
+                const sumMin = rows.reduce(function(s, r) { return s + r.totalMin; }, 0);
+                const sumAmt = rows.reduce(function(s, r) { return s + r.amount; }, 0);
 
                 kpiGrid.innerHTML = `
-                    <div class="kpi-box"><div class="kpi-label">已完成评估单</div><div class="kpi-value">${sumAssess} 份</div></div>
-                    <div class="kpi-box"><div class="kpi-label">累计执行治疗人次</div><div class="kpi-value">${sumExec} 次</div></div>
-                    <div class="kpi-box"><div class="kpi-label">累计治疗总时长</div><div class="kpi-value">${sumMin} 分钟</div></div>
-                    <div class="kpi-box"><div class="kpi-label">累计有效内部产值</div><div class="kpi-value">¥${sumAmt.toFixed(2)}</div></div>
+                    <div class="kpi-box"><div class="kpi-label">统计人数（${PERIOD_LABELS[state.period]}）</div><div class="kpi-value">${rows.length} 人</div></div>
+                    <div class="kpi-box"><div class="kpi-label">完成评估单</div><div class="kpi-value">${sumAssess} 份</div></div>
+                    <div class="kpi-box"><div class="kpi-label">执行治疗人次</div><div class="kpi-value">${sumExec} 次</div></div>
+                    <div class="kpi-box"><div class="kpi-label">累计有效产值</div><div class="kpi-value">¥${sumAmt.toFixed(2)}</div></div>
                 `;
 
                 tableHead.innerHTML = `
                     <tr>
-                        <th style="width: 60px;">序号</th>
+                        <th style="width: 56px;">序号</th>
                         <th>员工姓名</th>
                         <th>岗位角色</th>
-                        <th>部门</th>
-                        <th>完成评估次数</th>
-                        <th>执行治疗人次</th>
-                        <th>累计治疗时长(分)</th>
-                        <th>对应有效计费(元)</th>
+                        <th>所属部门</th>
+                        <th class="text-right">完成评估数</th>
+                        <th class="text-right">一对一治疗</th>
+                        <th class="text-right">一对多队列</th>
+                        <th class="text-right">治疗总人次</th>
+                        <th class="text-right">累计时长(分)</th>
+                        <th class="text-right">有效计费产值(元)</th>
                     </tr>
                 `;
 
-                tableBody.innerHTML = rows.length === 0
-                    ? '<tr class="empty-row"><td colspan="8">暂无统计数据</td></tr>'
-                    : rows.map(function(r, idx) {
-                        return `<tr>
-                            <td>${idx + 1}</td>
-                            <td>${RehabStore.escapeHtml(r.name)}</td>
-                            <td><span class="plain-tag">${RehabStore.escapeHtml(r.roleName)}</span></td>
-                            <td>${RehabStore.escapeHtml(r.department)}</td>
-                            <td>${r.assessCount}</td>
-                            <td>${r.execCount}</td>
-                            <td>${r.totalMin}</td>
-                            <td>¥${r.amount.toFixed(2)}</td>
-                        </tr>`;
-                    }).join('');
-            }
+                if (rows.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="10">暂无统计数据</td></tr>';
+                    return;
+                }
 
-            function renderBilling() {
-                icfModeToolbar.style.display = 'none';
-                const bills = RehabStore.read(RehabStore.KEYS.BILLING_LEDGER, []);
-                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
-                const pMap = {};
-                patients.forEach(function(p) { pMap[p.id] = p; });
-
-                const groupMap = {};
-                bills.forEach(function(b) {
-                    let key, label, sub;
-                    if (state.billingGroupBy === 'patient') {
-                        const pat = pMap[b.patientId] || {};
-                        key = b.patientId;
-                        label = pat.name || b.patientId;
-                        sub = pat.insuranceType || '-';
-                    } else if (state.billingGroupBy === 'therapist') {
-                        key = String(b.therapistId);
-                        label = b.therapistName;
-                        sub = '执行治疗师';
-                    } else {
-                        key = b.treatmentItemId;
-                        label = b.treatmentItemName;
-                        sub = b.hisItemCode || '-';
-                    }
-                    if (!groupMap[key]) {
-                        groupMap[key] = { label: label, sub: sub, count: 0, gross: 0, voided: 0, net: 0 };
-                    }
-                    groupMap[key].count += Number(b.quantity) || 1;
-                    groupMap[key].gross += Number(b.amount) || 0;
-                    if (b.status === 'voided') {
-                        groupMap[key].voided += Number(b.amount) || 0;
-                    } else {
-                        groupMap[key].net += Number(b.amount) || 0;
-                    }
-                });
-
-                const kw = state.kw.trim().toLowerCase();
-                const rows = Object.values(groupMap).filter(function(r) {
-                    return !kw || r.label.toLowerCase().includes(kw);
-                });
-
-                const totCount = rows.reduce(function(s, r) { return s + r.count; }, 0);
-                const totGross = rows.reduce(function(s, r) { return s + r.gross; }, 0);
-                const totVoid = rows.reduce(function(s, r) { return s + r.voided; }, 0);
-                const totNet = rows.reduce(function(s, r) { return s + r.net; }, 0);
-
-                kpiGrid.innerHTML = `
-                    <div class="kpi-box"><div class="kpi-label">总计费次数量</div><div class="kpi-value">${totCount} 次</div></div>
-                    <div class="kpi-box"><div class="kpi-label">应收计费总额</div><div class="kpi-value">¥${totGross.toFixed(2)}</div></div>
-                    <div class="kpi-box"><div class="kpi-label">作废冲销金额</div><div class="kpi-value">¥${totVoid.toFixed(2)}</div></div>
-                    <div class="kpi-box"><div class="kpi-label">净有效计费额</div><div class="kpi-value">¥${totNet.toFixed(2)}</div></div>
-                `;
-
-                const dimName = state.billingGroupBy === 'patient' ? '患者姓名' : (state.billingGroupBy === 'therapist' ? '执行治疗师' : '治疗项目');
-                const subName = state.billingGroupBy === 'patient' ? '费别' : (state.billingGroupBy === 'therapist' ? '角色' : 'HIS编码');
-                tableHead.innerHTML = `
-                    <tr>
-                        <th style="width: 60px;">序号</th>
-                        <th>${dimName}</th>
-                        <th>${subName}</th>
-                        <th>计费数量</th>
-                        <th>应收总额(元)</th>
-                        <th>冲销金额(元)</th>
-                        <th>净计费金额(元)</th>
-                        <th>HIS对账状态</th>
+                tableBody.innerHTML = rows.map(function(r, idx) {
+                    return `<tr>
+                        <td>${idx + 1}</td>
+                        <td>${RehabStore.escapeHtml(r.name)}</td>
+                        <td><span class="plain-tag">${RehabStore.escapeHtml(r.roleName)}</span></td>
+                        <td>${RehabStore.escapeHtml(r.department)}</td>
+                        <td class="text-right">${r.assessCount}</td>
+                        <td class="text-right">${r.exclusiveCount}</td>
+                        <td class="text-right">${r.batchCount}</td>
+                        <td class="text-right"><strong>${r.totalExec}</strong></td>
+                        <td class="text-right">${r.totalMin}</td>
+                        <td class="text-right">¥${r.amount.toFixed(2)}</td>
+                    </tr>`;
+                }).join('') + `
+                    <tr class="summary-row">
+                        <td colspan="4">合计</td>
+                        <td class="text-right">${sumAssess}</td>
+                        <td class="text-right">${sumEx}</td>
+                        <td class="text-right">${sumBa}</td>
+                        <td class="text-right">${sumExec}</td>
+                        <td class="text-right">${sumMin}</td>
+                        <td class="text-right">¥${sumAmt.toFixed(2)}</td>
                     </tr>
                 `;
-
-                tableBody.innerHTML = rows.length === 0
-                    ? '<tr class="empty-row"><td colspan="8">暂无计费数据</td></tr>'
-                    : rows.map(function(r, idx) {
-                        return `<tr>
-                            <td>${idx + 1}</td>
-                            <td>${RehabStore.escapeHtml(r.label)}</td>
-                            <td>${RehabStore.escapeHtml(r.sub)}</td>
-                            <td>${r.count}</td>
-                            <td>¥${r.gross.toFixed(2)}</td>
-                            <td>¥${r.voided.toFixed(2)}</td>
-                            <td><strong>¥${r.net.toFixed(2)}</strong></td>
-                            <td><span class="plain-tag">一期本地核算</span></td>
-                        </tr>`;
-                    }).join('');
             }
 
-            function renderPatientTasks() {
-                icfModeToolbar.style.display = 'none';
-                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
-                const assessTasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []);
-                const rehabTasks = RehabStore.read(RehabStore.KEYS.REHAB_TASKS, []);
+            /* 2. 科室工作量统计 */
+            function renderDeptWorkload() {
+                subModeToolbar.style.display = 'none';
+                const factor = PERIOD_FACTOR[state.period] || 1;
 
-                const kw = state.kw.trim().toLowerCase();
-                const rows = patients.filter(function(p) {
-                    return !kw || p.name.toLowerCase().includes(kw) || p.visitNo.toLowerCase().includes(kw);
-                }).map(function(p) {
-                    const pAssess = assessTasks.filter(function(a) { return a.patientId === p.id && a.status === 'submitted'; });
-                    const assessSummary = pAssess.length > 0
-                        ? pAssess.map(function(a) { return RehabStore.TIMEPOINT_LABELS[a.timepoint]; }).join(' / ')
-                        : '未完成';
-                    const pTasks = rehabTasks.filter(function(t) { return t.patientId === p.id; });
-                    const done = pTasks.filter(function(t) { return t.status === 'completed'; }).length;
-                    const cancelled = pTasks.filter(function(t) { return t.status === 'cancelled'; }).length;
-                    const pending = pTasks.length - done - cancelled;
-                    const rate = pTasks.length > 0 ? ((done / pTasks.length) * 100).toFixed(2) + '%' : '-';
-
+                const rows = DEMO_DEPT_BASE.filter(function(d) {
+                    return !state.dept || d.deptName === state.dept;
+                }).map(function(d) {
+                    const ex = scaleInt(d.exclusiveCount, factor);
+                    const ba = scaleInt(d.batchCount, factor);
                     return {
-                        name: p.name, visitType: p.visitType, visitNo: p.visitNo, wardName: p.wardName,
-                        assessSummary: assessSummary, total: pTasks.length, done: done, pending: pending, cancelled: cancelled, rate: rate
+                        deptName: d.deptName,
+                        wardName: d.wardName,
+                        patientCount: Math.max(1, Math.round(d.patientCount * (state.period === 'week' ? 0.6 : (state.period === 'quarter' ? 1.8 : 1)))),
+                        assessCount: scaleInt(d.assessCount, factor),
+                        exclusiveCount: ex,
+                        batchCount: ba,
+                        totalExec: ex + ba,
+                        totalMin: scaleInt(d.totalMin, factor),
+                        amount: scaleMoney(d.amount, factor)
                     };
                 });
 
-                const sumTotal = rows.reduce(function(s, r) { return s + r.total; }, 0);
-                const sumDone = rows.reduce(function(s, r) { return s + r.done; }, 0);
-                const sumPending = rows.reduce(function(s, r) { return s + r.pending; }, 0);
-                const overallRate = sumTotal > 0 ? ((sumDone / sumTotal) * 100).toFixed(2) + '%' : '-';
+                const sumPat = rows.reduce(function(s, r) { return s + r.patientCount; }, 0);
+                const sumAssess = rows.reduce(function(s, r) { return s + r.assessCount; }, 0);
+                const sumEx = rows.reduce(function(s, r) { return s + r.exclusiveCount; }, 0);
+                const sumBa = rows.reduce(function(s, r) { return s + r.batchCount; }, 0);
+                const sumExec = sumEx + sumBa;
+                const sumMin = rows.reduce(function(s, r) { return s + r.totalMin; }, 0);
+                const sumAmt = rows.reduce(function(s, r) { return s + r.amount; }, 0);
 
                 kpiGrid.innerHTML = `
-                    <div class="kpi-box"><div class="kpi-label">在管患者数</div><div class="kpi-value">${rows.length} 人</div></div>
-                    <div class="kpi-box"><div class="kpi-label">计划总任务数</div><div class="kpi-value">${sumTotal} 次</div></div>
-                    <div class="kpi-box"><div class="kpi-label">已完成 / 待执行</div><div class="kpi-value">${sumDone} / ${sumPending}</div></div>
-                    <div class="kpi-box"><div class="kpi-label">整体任务完成率</div><div class="kpi-value">${overallRate}</div></div>
+                    <div class="kpi-box"><div class="kpi-label">统计科室（${PERIOD_LABELS[state.period]}）</div><div class="kpi-value">${rows.length} 个</div></div>
+                    <div class="kpi-box"><div class="kpi-label">纳入康复患者</div><div class="kpi-value">${sumPat} 人</div></div>
+                    <div class="kpi-box"><div class="kpi-label">科室执行总人次</div><div class="kpi-value">${sumExec} 次</div></div>
+                    <div class="kpi-box"><div class="kpi-label">科室有效总产值</div><div class="kpi-value">¥${sumAmt.toFixed(2)}</div></div>
                 `;
 
                 tableHead.innerHTML = `
                     <tr>
-                        <th style="width: 60px;">序号</th>
-                        <th>患者姓名</th>
-                        <th>就诊类型</th>
-                        <th>住院号</th>
-                        <th>病区</th>
-                        <th>已完成评估</th>
-                        <th>总任务数</th>
-                        <th>已完成</th>
-                        <th>待执行</th>
-                        <th>已取消</th>
-                        <th>任务完成率</th>
+                        <th style="width: 56px;">序号</th>
+                        <th>临床科室</th>
+                        <th>对应病区</th>
+                        <th class="text-right">纳入患者数</th>
+                        <th class="text-right">完成评估数</th>
+                        <th class="text-right">一对一治疗</th>
+                        <th class="text-right">一对多队列</th>
+                        <th class="text-right">治疗总人次</th>
+                        <th class="text-right">累计时长(分)</th>
+                        <th class="text-right">有效产值(元)</th>
+                        <th class="text-right">产值占比</th>
                     </tr>
                 `;
 
-                tableBody.innerHTML = rows.length === 0
-                    ? '<tr class="empty-row"><td colspan="11">暂无患者数据</td></tr>'
-                    : rows.map(function(r, idx) {
+                if (rows.length === 0) {
+                    tableBody.innerHTML = '<tr class="empty-row"><td colspan="11">暂无科室统计数据</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = rows.map(function(r, idx) {
+                    const ratio = sumAmt > 0 ? ((r.amount / sumAmt) * 100).toFixed(1) + '%' : '-';
+                    return `<tr>
+                        <td>${idx + 1}</td>
+                        <td><strong>${RehabStore.escapeHtml(r.deptName)}</strong></td>
+                        <td>${RehabStore.escapeHtml(r.wardName)}</td>
+                        <td class="text-right">${r.patientCount}</td>
+                        <td class="text-right">${r.assessCount}</td>
+                        <td class="text-right">${r.exclusiveCount}</td>
+                        <td class="text-right">${r.batchCount}</td>
+                        <td class="text-right"><strong>${r.totalExec}</strong></td>
+                        <td class="text-right">${r.totalMin}</td>
+                        <td class="text-right">¥${r.amount.toFixed(2)}</td>
+                        <td class="text-right">${ratio}</td>
+                    </tr>`;
+                }).join('') + `
+                    <tr class="summary-row">
+                        <td colspan="3">合计</td>
+                        <td class="text-right">${sumPat}</td>
+                        <td class="text-right">${sumAssess}</td>
+                        <td class="text-right">${sumEx}</td>
+                        <td class="text-right">${sumBa}</td>
+                        <td class="text-right">${sumExec}</td>
+                        <td class="text-right">${sumMin}</td>
+                        <td class="text-right">¥${sumAmt.toFixed(2)}</td>
+                        <td class="text-right">100.0%</td>
+                    </tr>
+                `;
+            }
+
+            /* 3. 患者任务及计费统计 */
+            function renderPatientBilling() {
+                subModeToolbar.style.display = 'flex';
+                subModeBar.innerHTML = `
+                    <button type="button" class="sub-mode-btn${state.pbMode === 'patient' ? ' active' : ''}" data-sub-mode="patient">按患者统计</button>
+                    <button type="button" class="sub-mode-btn${state.pbMode === 'item' ? ' active' : ''}" data-sub-mode="item">按治疗项目汇总</button>
+                `;
+
+                const factor = PERIOD_FACTOR[state.period] || 1;
+                const kw = state.kw.trim().toLowerCase();
+
+                if (state.pbMode === 'patient') {
+                    const rows = DEMO_PATIENT_BILLING_BASE.filter(function(r) {
+                        if (kw && !r.name.toLowerCase().includes(kw) && !r.visitNo.includes(kw)) return false;
+                        if (state.ward && r.wardName !== state.ward) return false;
+                        return true;
+                    }).map(function(r) {
+                        const done = scaleInt(r.doneTasks, factor);
+                        const pending = r.pendingTasks ? scaleInt(r.pendingTasks, factor) : 0;
+                        const cancelled = r.cancelledTasks ? scaleInt(r.cancelledTasks, factor) : 0;
+                        const total = done + pending + cancelled;
+                        const gross = scaleMoney(r.gross, factor);
+                        const voided = scaleMoney(r.voided, factor);
+                        return {
+                            name: r.name,
+                            visitNo: r.visitNo,
+                            wardName: r.wardName,
+                            insurance: r.insurance,
+                            assessSummary: r.assessSummary,
+                            total: total,
+                            done: done,
+                            pending: pending,
+                            rate: total > 0 ? ((done / total) * 100).toFixed(1) + '%' : '-',
+                            gross: gross,
+                            voided: voided,
+                            net: Math.max(0, Math.round((gross - voided) * 100) / 100)
+                        };
+                    });
+
+                    const sumTotal = rows.reduce(function(s, r) { return s + r.total; }, 0);
+                    const sumDone = rows.reduce(function(s, r) { return s + r.done; }, 0);
+                    const sumPending = rows.reduce(function(s, r) { return s + r.pending; }, 0);
+                    const sumGross = rows.reduce(function(s, r) { return s + r.gross; }, 0);
+                    const sumVoid = rows.reduce(function(s, r) { return s + r.voided; }, 0);
+                    const sumNet = rows.reduce(function(s, r) { return s + r.net; }, 0);
+                    const avgRate = sumTotal > 0 ? ((sumDone / sumTotal) * 100).toFixed(1) + '%' : '-';
+
+                    kpiGrid.innerHTML = `
+                        <div class="kpi-box"><div class="kpi-label">在管患者数</div><div class="kpi-value">${rows.length} 人</div></div>
+                        <div class="kpi-box"><div class="kpi-label">已完成 / 总任务数</div><div class="kpi-value">${sumDone} / ${sumTotal}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">整体任务完成率</div><div class="kpi-value">${avgRate}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">净有效计费总额</div><div class="kpi-value">¥${sumNet.toFixed(2)}</div></div>
+                    `;
+
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th style="width: 56px;">序号</th>
+                            <th>患者姓名</th>
+                            <th>住院号</th>
+                            <th>病区</th>
+                            <th>医保类别</th>
+                            <th>已完成评估</th>
+                            <th class="text-right">总任务</th>
+                            <th class="text-right">已完成</th>
+                            <th class="text-right">待执行</th>
+                            <th class="text-right">完成率</th>
+                            <th class="text-right">应收(元)</th>
+                            <th class="text-right">冲销(元)</th>
+                            <th class="text-right">净计费(元)</th>
+                        </tr>
+                    `;
+
+                    if (rows.length === 0) {
+                        tableBody.innerHTML = '<tr class="empty-row"><td colspan="13">暂无患者任务及计费数据</td></tr>';
+                        return;
+                    }
+
+                    tableBody.innerHTML = rows.map(function(r, idx) {
                         return `<tr>
                             <td>${idx + 1}</td>
                             <td>${RehabStore.escapeHtml(r.name)}</td>
-                            <td><span class="plain-tag">${RehabStore.escapeHtml(r.visitType)}</span></td>
                             <td>${RehabStore.escapeHtml(r.visitNo)}</td>
                             <td>${RehabStore.escapeHtml(r.wardName)}</td>
+                            <td><span class="plain-tag">${RehabStore.escapeHtml(r.insurance)}</span></td>
                             <td>${RehabStore.escapeHtml(r.assessSummary)}</td>
-                            <td>${r.total}</td>
-                            <td>${r.done}</td>
-                            <td>${r.pending}</td>
-                            <td>${r.cancelled}</td>
-                            <td><strong>${r.rate}</strong></td>
+                            <td class="text-right">${r.total}</td>
+                            <td class="text-right">${r.done}</td>
+                            <td class="text-right">${r.pending}</td>
+                            <td class="text-right">${r.rate}</td>
+                            <td class="text-right">¥${r.gross.toFixed(2)}</td>
+                            <td class="text-right">¥${r.voided.toFixed(2)}</td>
+                            <td class="text-right"><strong>¥${r.net.toFixed(2)}</strong></td>
                         </tr>`;
-                    }).join('');
+                    }).join('') + `
+                        <tr class="summary-row">
+                            <td colspan="6">合计</td>
+                            <td class="text-right">${sumTotal}</td>
+                            <td class="text-right">${sumDone}</td>
+                            <td class="text-right">${sumPending}</td>
+                            <td class="text-right">${avgRate}</td>
+                            <td class="text-right">¥${sumGross.toFixed(2)}</td>
+                            <td class="text-right">¥${sumVoid.toFixed(2)}</td>
+                            <td class="text-right">¥${sumNet.toFixed(2)}</td>
+                        </tr>
+                    `;
+                } else {
+                    const rows = DEMO_ITEM_BILLING_BASE.filter(function(r) {
+                        return !kw || r.name.toLowerCase().includes(kw) || r.hisCode.toLowerCase().includes(kw);
+                    }).map(function(r) {
+                        const cnt = scaleInt(r.count, factor);
+                        const gross = Math.round(cnt * r.unitPrice * 100) / 100;
+                        const voided = scaleMoney(r.voided, factor);
+                        return {
+                            name: r.name,
+                            category: r.category,
+                            hisCode: r.hisCode,
+                            count: cnt,
+                            unitPrice: r.unitPrice,
+                            gross: gross,
+                            voided: voided,
+                            net: Math.max(0, Math.round((gross - voided) * 100) / 100)
+                        };
+                    });
+
+                    const sumCnt = rows.reduce(function(s, r) { return s + r.count; }, 0);
+                    const sumGross = rows.reduce(function(s, r) { return s + r.gross; }, 0);
+                    const sumVoid = rows.reduce(function(s, r) { return s + r.voided; }, 0);
+                    const sumNet = rows.reduce(function(s, r) { return s + r.net; }, 0);
+
+                    kpiGrid.innerHTML = `
+                        <div class="kpi-box"><div class="kpi-label">涉及治疗项目</div><div class="kpi-value">${rows.length} 项</div></div>
+                        <div class="kpi-box"><div class="kpi-label">累计计费次数</div><div class="kpi-value">${sumCnt} 次</div></div>
+                        <div class="kpi-box"><div class="kpi-label">作废冲销金额</div><div class="kpi-value">¥${sumVoid.toFixed(2)}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">净有效计费额</div><div class="kpi-value">¥${sumNet.toFixed(2)}</div></div>
+                    `;
+
+                    tableHead.innerHTML = `
+                        <tr>
+                            <th style="width: 56px;">序号</th>
+                            <th>治疗项目</th>
+                            <th>分类</th>
+                            <th>HIS 编码</th>
+                            <th class="text-right">单价(元)</th>
+                            <th class="text-right">计费次数</th>
+                            <th class="text-right">应收总额(元)</th>
+                            <th class="text-right">冲销金额(元)</th>
+                            <th class="text-right">净计费金额(元)</th>
+                        </tr>
+                    `;
+
+                    if (rows.length === 0) {
+                        tableBody.innerHTML = '<tr class="empty-row"><td colspan="9">暂无项目计费数据</td></tr>';
+                        return;
+                    }
+
+                    tableBody.innerHTML = rows.map(function(r, idx) {
+                        return `<tr>
+                            <td>${idx + 1}</td>
+                            <td>${RehabStore.escapeHtml(r.name)}</td>
+                            <td><span class="plain-tag">${RehabStore.escapeHtml(r.category)}</span></td>
+                            <td>${RehabStore.escapeHtml(r.hisCode)}</td>
+                            <td class="text-right">¥${r.unitPrice.toFixed(2)}</td>
+                            <td class="text-right">${r.count}</td>
+                            <td class="text-right">¥${r.gross.toFixed(2)}</td>
+                            <td class="text-right">¥${r.voided.toFixed(2)}</td>
+                            <td class="text-right"><strong>¥${r.net.toFixed(2)}</strong></td>
+                        </tr>`;
+                    }).join('') + `
+                        <tr class="summary-row">
+                            <td colspan="5">合计</td>
+                            <td class="text-right">${sumCnt}</td>
+                            <td class="text-right">¥${sumGross.toFixed(2)}</td>
+                            <td class="text-right">¥${sumVoid.toFixed(2)}</td>
+                            <td class="text-right">¥${sumNet.toFixed(2)}</td>
+                        </tr>
+                    `;
+                }
             }
 
+            /* 4. ICF-17 疗效与改善率 */
             function renderIcfAnalysis() {
-                icfModeToolbar.style.display = 'flex';
+                subModeToolbar.style.display = 'flex';
+                subModeBar.innerHTML = `
+                    <button type="button" class="sub-mode-btn${state.icfMode === 'longitudinal' ? ' active' : ''}" data-sub-mode="longitudinal">纵向对比（同患者多次评估）</button>
+                    <button type="button" class="sub-mode-btn${state.icfMode === 'horizontal' ? ' active' : ''}" data-sub-mode="horizontal">横向汇总（多患者同期对比）</button>
+                `;
+
                 const icfItems = RehabStore.read(RehabStore.KEYS.ICF_ITEMS, []);
                 const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
                 const assessments = RehabStore.read(RehabStore.KEYS.ICF_ASSESSMENTS, []).filter(function(a) {
@@ -546,7 +779,7 @@
 
                     kpiGrid.innerHTML = `
                         <div class="kpi-box"><div class="kpi-label">当前时点已评患者数</div><div class="kpi-value">${tpAssess.length} 人</div></div>
-                        <div class="kpi-box"><div class="kpi-label">总分均值（整数）</div><div class="kpi-value">${avg}</div></div>
+                        <div class="kpi-box"><div class="kpi-label">总分均值</div><div class="kpi-value">${avg}</div></div>
                         <div class="kpi-box"><div class="kpi-label">最高总得分</div><div class="kpi-value">${max}</div></div>
                         <div class="kpi-box"><div class="kpi-label">最低总得分</div><div class="kpi-value">${min}</div></div>
                     `;
@@ -586,43 +819,38 @@
 
             function render() {
                 renderFilters();
-                if (state.activeTab === 'workload') renderWorkload();
-                else if (state.activeTab === 'billing') renderBilling();
-                else if (state.activeTab === 'patient_tasks') renderPatientTasks();
+                if (reportType === 'personal_workload') renderPersonalWorkload();
+                else if (reportType === 'dept_workload') renderDeptWorkload();
+                else if (reportType === 'patient_billing') renderPatientBilling();
                 else renderIcfAnalysis();
             }
 
-            document.getElementById('reportTabs').addEventListener('click', function(e) {
-                const tab = e.target.closest('.tab-item');
-                if (!tab) return;
-                state.activeTab = tab.getAttribute('data-tab');
-                state.kw = '';
-                state.dept = '';
-                document.querySelectorAll('#reportTabs .tab-item').forEach(function(t) {
-                    t.classList.toggle('active', t === tab);
-                });
-                render();
-            });
-
-            document.getElementById('icfSubModeBar').addEventListener('click', function(e) {
-                const btn = e.target.closest('[data-mode]');
+            subModeBar.addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-sub-mode]');
                 if (!btn) return;
-                state.icfMode = btn.getAttribute('data-mode');
-                document.querySelectorAll('#icfSubModeBar .sub-mode-btn').forEach(function(b) {
-                    b.classList.toggle('active', b === btn);
-                });
+                const mode = btn.getAttribute('data-sub-mode');
+                if (reportType === 'patient_billing') {
+                    state.pbMode = mode;
+                    state.kw = '';
+                } else if (reportType === 'icf_analysis') {
+                    state.icfMode = mode;
+                }
                 render();
             });
 
             document.getElementById('searchBtn').addEventListener('click', function() {
                 const fKw = document.getElementById('fKw');
                 const fDept = document.getElementById('fDept');
-                const fGroupBy = document.getElementById('fGroupBy');
+                const fRole = document.getElementById('fRole');
+                const fWard = document.getElementById('fWard');
+                const fPeriod = document.getElementById('fPeriod');
                 const fPatient = document.getElementById('fPatient');
                 const fTp = document.getElementById('fTp');
                 if (fKw) state.kw = fKw.value;
                 if (fDept) state.dept = fDept.value;
-                if (fGroupBy) state.billingGroupBy = fGroupBy.value;
+                if (fRole) state.role = fRole.value;
+                if (fWard) state.ward = fWard.value;
+                if (fPeriod) state.period = fPeriod.value;
                 if (fPatient) state.selectedPatientId = fPatient.value;
                 if (fTp) state.selectedTimepoint = fTp.value;
                 render();
@@ -631,27 +859,22 @@
             document.getElementById('resetBtn').addEventListener('click', function() {
                 state.kw = '';
                 state.dept = '';
-                state.billingGroupBy = 'item';
+                state.role = '';
+                state.ward = '';
+                state.period = 'month';
                 state.selectedTimepoint = 'initial';
                 render();
             });
 
             document.getElementById('exportPreviewBtn').addEventListener('click', function() {
-                const tabNames = {
-                    workload: '工作量统计报表',
-                    billing: '内部计费统计报表',
-                    patient_tasks: '患者康复任务统计报表',
-                    icf_analysis: 'ICF-17 疗效与改善率分析报表'
-                };
-                const title = tabNames[state.activeTab] || '统计报表';
-                document.getElementById('exportModalTitle').textContent = `${title} - 导出 / 打印预览`;
+                document.getElementById('exportModalTitle').textContent = `${meta.title} - 导出 / 打印预览`;
                 document.getElementById('exportModalBody').innerHTML = `
                     <div class="print-sheet">
-                        <div class="print-sheet-title">${title}</div>
+                        <div class="print-sheet-title">${meta.title}</div>
                         <div class="print-meta-grid">
                             <div>生成日期：${RehabStore.formatNow()}</div>
                             <div>制表人：${RehabStore.escapeHtml(RehabStore.getCurrentActor().name)}</div>
-                            <div>水印标识：内部临床数据·严禁外传</div>
+                            <div>统计周期：${PERIOD_LABELS[state.period] || '本月'}</div>
                         </div>
                         <table class="print-table">
                             <thead>${tableHead.innerHTML}</thead>
@@ -663,7 +886,7 @@
             });
 
             document.getElementById('mockExportBtn').addEventListener('click', function() {
-                showMessage('已触发带水印报表文件导出（前端原型示意）', 'success');
+                showMessage('已导出报表文件', 'success');
             });
 
             document.querySelectorAll('[data-close]').forEach(function(btn) {

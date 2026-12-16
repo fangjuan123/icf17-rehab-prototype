@@ -136,7 +136,7 @@ ul {
 }
 
 .submenu.active {
-    max-height: 200px;
+    max-height: 480px;
 }
 
 .submenu-item {

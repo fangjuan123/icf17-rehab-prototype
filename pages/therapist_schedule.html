@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 治疗师排班查询</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p21">
+    <style>
+        /* 严格控制字号层级：20px / 16px / 14px / 12px，朴素克制配色 */
+        .ts-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .ts-bar-left,
+        .ts-bar-right {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .ts-week-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 0 4px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ts-stat-strip {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 14px;
+            color: var(--text-regular);
+            margin-bottom: 12px;
+        }
+        .ts-stat-strip strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* 本人一周排班看板（上午班 / 下午班 × 周一至周日） */
+        .ts-board-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 14px;
+        }
+        .ts-board-table th,
+        .ts-board-table td {
+            border: 1px solid #ebeef5;
+            vertical-align: top;
+        }
+        .ts-board-table thead th {
+            background: #f7f8fa;
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .ts-board-table thead th.col-shift {
+            width: 104px;
+            text-align: left;
+            padding-left: 12px;
+        }
+        .ts-board-table thead th.is-today {
+            background: #f4f9ff;
+            color: var(--primary-color);
+        }
+        .ts-th-date {
+            display: block;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ts-board-table thead th.is-today .ts-th-date {
+            color: var(--primary-color);
+        }
+
+        .ts-shift-label-cell {
+            padding: 12px;
+            background: #fafbfc;
+        }
+        .ts-shift-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        .ts-shift-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ts-day-cell {
+            padding: 8px;
+            background: #fff;
+            min-height: 210px;
+        }
+        .ts-day-cell.is-today {
+            background: #fcfdff;
+        }
+        .ts-cell-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 170px;
+        }
+
+        /* 一对一独占卡片（克制细边白底） */
+        .ts-ex-card {
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+            background: #fff;
+            padding: 6px 8px;
+        }
+        .ts-ex-card.is-done {
+            background: #fafbfc;
+            color: var(--text-secondary);
+        }
+        .ts-ex-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            margin-bottom: 3px;
+        }
+        .ts-ex-time {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+        .ts-ex-card.is-done .ts-ex-time {
+            color: var(--text-secondary);
+        }
+        .ts-ex-main {
+            font-size: 12px;
+            color: var(--text-primary);
+            line-height: 1.45;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ts-ex-card.is-done .ts-ex-main {
+            color: var(--text-secondary);
+        }
+        .ts-ex-ops {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px solid #f2f4f7;
+            font-size: 12px;
+        }
+
+        /* 一对多班次队列卡片 */
+        .ts-batch-card {
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            background: #f5f7fa;
+            padding: 6px 8px;
+        }
+        .ts-batch-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            margin-bottom: 5px;
+        }
+        .ts-batch-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .ts-batch-cnt {
+            font-size: 12px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        .ts-batch-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .ts-batch-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 2px 6px;
+            border: 1px solid #dcdfe6;
+            border-radius: 3px;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+        .ts-batch-chip.is-done {
+            color: var(--text-secondary);
+            background: #fafbfc;
+        }
+        .ts-chip-del {
+            border: none;
+            background: none;
+            padding: 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            line-height: 1;
+        }
+        .ts-chip-del:hover {
+            color: var(--danger-color);
+        }
+        .ts-batch-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 5px;
+            padding-top: 4px;
+            border-top: 1px solid #e4e7ed;
+            font-size: 12px;
+        }
+
+        .ts-link-btn {
+            border: none;
+            background: none;
+            padding: 0;
+            font-size: 12px;
+            color: var(--primary-color);
+            cursor: pointer;
+        }
+        .ts-link-btn:hover {
+            text-decoration: underline;
+        }
+        .ts-link-btn.is-muted {
+            color: var(--text-secondary);
+        }
+        .ts-link-btn.is-muted:hover {
+            color: var(--danger-color);
+        }
+        .ts-done-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .ts-cell-foot {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed #ebeef5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .ts-empty {
+            font-size: 12px;
+            color: #c0c4cc;
+            padding: 18px 0;
+            text-align: center;
+        }
+
+        /* 弹窗控件 */
+        .mode-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .mode-option {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text-regular);
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .mode-option.active {
+            border-color: var(--primary-color);
+            background: #ecf5ff;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        .patient-check-box {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 8px 10px;
+            max-height: 156px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 12px;
+            background: #fff;
+        }
+        .patient-check-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .patient-check-item input {
+            accent-color: var(--primary-color);
+        }
+        .conflict-box {
+            display: none;
+            margin-top: 10px;
+            padding: 8px 10px;
+            border: 1px solid #fbc4c4;
+            border-radius: 4px;
+            background: #fef0f0;
+            color: #c45656;
+            font-size: 12px;
+        }
+        .conflict-box.is-show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>康复患者管理</span>
+                    <span>治疗师排班查询</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <h1 class="page-title">治疗师排班查询</h1>
+
+                <div class="panel-card filter-card">
+                    <div class="ts-bar">
+                        <div class="ts-bar-left">
+                            <select id="demoTherapistSelect" class="filter-select" aria-label="治疗师">
+                                <option value="周治疗师">周治疗师</option>
+                                <option value="郑治疗师">郑治疗师</option>
+                                <option value="王师长">王师长</option>
+                            </select>
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="prevWeekBtn">上一周</button>
+                            <span class="ts-week-label" id="weekRangeLabel">-</span>
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="thisWeekBtn">本周</button>
+                            <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="nextWeekBtn">下一周</button>
+                            <select id="modeFilter" class="filter-select">
+                                <option value="">全部排班模式</option>
+                                <option value="exclusive">一对一独占</option>
+                                <option value="batch">一对多班次</option>
+                            </select>
+                        </div>
+                        <div class="ts-bar-right">
+                            <button type="button" class="ui-btn ui-btn-default" id="resetDemoBtn">恢复演示数据</button>
+                            <button type="button" class="ui-btn ui-btn-primary" id="addMyScheduleBtn">
+                                <i class="fas fa-plus"></i> 新增本人排班
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card list-card">
+                    <div class="ts-stat-strip" id="statStrip"></div>
+                    <div class="table-wrapper">
+                        <table class="ts-board-table">
+                            <thead id="boardHead"></thead>
+                            <tbody id="boardBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 调整本人排班弹窗 -->
+    <div class="proto-modal-overlay" id="editModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>调整本人排班</h3>
+                <button type="button" class="proto-modal-close" data-close="editModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label">患者与项目</label>
+                        <input type="text" id="edSummary" class="proto-input" disabled>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="edDate"><span class="required-mark">*</span>排班日期</label>
+                        <input type="date" id="edDate" class="proto-input">
+                    </div>
+                    <div class="proto-form-field is-full" id="edSlotWrap">
+                        <label class="proto-field-label" for="edSlot"><span class="required-mark">*</span>预约时段</label>
+                        <select id="edSlot" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full" id="edShiftWrap" style="display: none;">
+                        <label class="proto-field-label" for="edShift"><span class="required-mark">*</span>排班班次</label>
+                        <select id="edShift" class="proto-select">
+                            <option value="morning">上午班（08:00-12:00）</option>
+                            <option value="afternoon">下午班（14:00-17:30）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="conflict-box" id="edConflictBox"></div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="editModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="saveEditBtn">保存调整</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增本人排班弹窗 -->
+    <div class="proto-modal-overlay" id="addModal">
+        <div class="proto-modal-dialog">
+            <div class="proto-modal-header">
+                <h3 id="addModalTitle">新增本人排班</h3>
+                <button type="button" class="proto-modal-close" data-close="addModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label"><span class="required-mark">*</span>排班模式</label>
+                        <div class="mode-switch" id="addModeSwitch">
+                            <button type="button" class="mode-option active" data-mode="exclusive">一对一独占</button>
+                            <button type="button" class="mode-option" data-mode="batch">一对多班次</button>
+                        </div>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="adItem"><span class="required-mark">*</span>治疗项目</label>
+                        <select id="adItem" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field">
+                        <label class="proto-field-label" for="adDate"><span class="required-mark">*</span>排班日期</label>
+                        <input type="date" id="adDate" class="proto-input">
+                    </div>
+                    <div class="proto-form-field is-full" id="adSinglePatWrap">
+                        <label class="proto-field-label" for="adPatient"><span class="required-mark">*</span>患者</label>
+                        <select id="adPatient" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full" id="adMultiPatWrap" style="display: none;">
+                        <label class="proto-field-label"><span class="required-mark">*</span>排入患者</label>
+                        <div class="patient-check-box" id="adMultiPatients"></div>
+                    </div>
+                    <div class="proto-form-field is-full" id="adSlotWrap">
+                        <label class="proto-field-label" for="adSlot"><span class="required-mark">*</span>预约时段</label>
+                        <select id="adSlot" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full" id="adShiftWrap" style="display: none;">
+                        <label class="proto-field-label" for="adShift"><span class="required-mark">*</span>排班班次</label>
+                        <select id="adShift" class="proto-select">
+                            <option value="morning">上午班（08:00-12:00）</option>
+                            <option value="afternoon">下午班（14:00-17:30）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="conflict-box" id="adConflictBox"></div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="addModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmAddBtn">确认排入</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261215_p20"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/sidebar.js?v=20261216_p21"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initSidebar('therapist_schedule');
+
+            const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            const TIME_SLOTS = [
+                { value: '08:00-08:30', shift: 'morning' },
+                { value: '08:30-09:00', shift: 'morning' },
+                { value: '09:00-09:30', shift: 'morning' },
+                { value: '09:30-10:00', shift: 'morning' },
+                { value: '10:00-10:30', shift: 'morning' },
+                { value: '10:30-11:00', shift: 'morning' },
+                { value: '11:00-11:30', shift: 'morning' },
+                { value: '11:30-12:00', shift: 'morning' },
+                { value: '14:00-14:30', shift: 'afternoon' },
+                { value: '14:30-15:00', shift: 'afternoon' },
+                { value: '15:00-15:30', shift: 'afternoon' },
+                { value: '15:30-16:00', shift: 'afternoon' },
+                { value: '16:00-16:30', shift: 'afternoon' },
+                { value: '16:30-17:00', shift: 'afternoon' },
+                { value: '17:00-17:30', shift: 'afternoon' }
+            ];
+
+            const DEMO_PATIENTS = [
+                { name: '王建国', bed: '101床' },
+                { name: '李秀芬', bed: '106床' },
+                { name: '陈明德', bed: '209床' },
+                { name: '赵文博', bed: '203床' },
+                { name: '吴海涛', bed: '115床' },
+                { name: '刘梅芳', bed: '202床' },
+                { name: '孙丽华', bed: '108床' }
+            ];
+
+            const DEMO_ITEMS = [
+                { name: '运动功能训练', shortName: '运动', mode: 'exclusive' },
+                { name: '中医推拿治疗', shortName: '推拿', mode: 'exclusive' },
+                { name: '作业治疗（ADL）', shortName: '作业', mode: 'exclusive' },
+                { name: '关节松动训练', shortName: '松动', mode: 'exclusive' },
+                { name: '步行功能训练', shortName: '步行', mode: 'exclusive' },
+                { name: '吞咽功能训练', shortName: '吞咽', mode: 'exclusive' },
+                { name: '针灸治疗', shortName: '针灸', mode: 'batch' },
+                { name: '中频脉冲电治疗', shortName: '中频', mode: 'batch' }
+            ];
+
+            function fmtDate(d) {
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            function todayStr() { return fmtDate(new Date()); }
+            function getMonday(dateStr) {
+                const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+                const day = d.getDay();
+                d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+                return fmtDate(d);
+            }
+            function addDays(dateStr, n) {
+                const d = new Date(dateStr + 'T00:00:00');
+                d.setDate(d.getDate() + n);
+                return fmtDate(d);
+            }
+
+            /* 独立演示数据工厂（覆盖本周周一至周六，包含一对一与一对多两种模式） */
+            function buildMockData() {
+                const mon = getMonday(todayStr());
+                const d = function(offset) { return addDays(mon, offset); };
+                let seq = 1;
+                const mk = function(therapist, dayOffset, mode, shift, slot, patient, bed, item, shortName, done) {
+                    return {
+                        id: 'MS' + String(seq++).padStart(3, '0'),
+                        therapist: therapist,
+                        date: d(dayOffset),
+                        mode: mode,
+                        shift: shift,
+                        slot: slot || '',
+                        patient: patient,
+                        bed: bed,
+                        item: item,
+                        shortName: shortName,
+                        done: Boolean(done)
+                    };
+                };
+
+                return [
+                    // 周治疗师（以一对一推拿/运动/作业为主，穿插少量中频队列）
+                    mk('周治疗师', 0, 'exclusive', 'morning', '08:30-09:00', '王建国', '101床', '运动功能训练', '运动', true),
+                    mk('周治疗师', 0, 'exclusive', 'morning', '09:00-09:30', '李秀芬', '106床', '中医推拿治疗', '推拿', true),
+                    mk('周治疗师', 0, 'exclusive', 'morning', '10:00-10:30', '王建国', '101床', '作业治疗（ADL）', '作业', true),
+                    mk('周治疗师', 0, 'exclusive', 'afternoon', '14:30-15:00', '赵文博', '203床', '中医推拿治疗', '推拿', true),
+                    mk('周治疗师', 0, 'exclusive', 'afternoon', '15:30-16:00', '刘梅芳', '202床', '运动功能训练', '运动', true),
+
+                    mk('周治疗师', 1, 'exclusive', 'morning', '08:30-09:00', '王建国', '101床', '运动功能训练', '运动', false),
+                    mk('周治疗师', 1, 'exclusive', 'morning', '09:00-09:30', '李秀芬', '106床', '中医推拿治疗', '推拿', false),
+                    mk('周治疗师', 1, 'exclusive', 'morning', '10:00-10:30', '王建国', '101床', '作业治疗（ADL）', '作业', false),
+                    mk('周治疗师', 1, 'exclusive', 'afternoon', '14:30-15:00', '赵文博', '203床', '中医推拿治疗', '推拿', false),
+                    mk('周治疗师', 1, 'batch', 'afternoon', '', '孙丽华', '108床', '中频脉冲电治疗', '中频', false),
+                    mk('周治疗师', 1, 'batch', 'afternoon', '', '吴海涛', '115床', '中频脉冲电治疗', '中频', false),
+
+                    mk('周治疗师', 2, 'exclusive', 'morning', '08:30-09:00', '王建国', '101床', '运动功能训练', '运动', false),
+                    mk('周治疗师', 2, 'exclusive', 'morning', '09:30-10:00', '李秀芬', '106床', '中医推拿治疗', '推拿', false),
+                    mk('周治疗师', 2, 'exclusive', 'morning', '10:30-11:00', '孙丽华', '108床', '关节松动训练', '松动', false),
+                    mk('周治疗师', 2, 'exclusive', 'afternoon', '14:30-15:00', '赵文博', '203床', '中医推拿治疗', '推拿', false),
+
+                    mk('周治疗师', 3, 'exclusive', 'morning', '08:30-09:00', '王建国', '101床', '运动功能训练', '运动', false),
+                    mk('周治疗师', 3, 'exclusive', 'morning', '09:00-09:30', '李秀芬', '106床', '中医推拿治疗', '推拿', false),
+                    mk('周治疗师', 3, 'exclusive', 'afternoon', '15:00-15:30', '刘梅芳', '202床', '运动功能训练', '运动', false),
+
+                    mk('周治疗师', 4, 'exclusive', 'morning', '08:30-09:00', '王建国', '101床', '运动功能训练', '运动', false),
+                    mk('周治疗师', 4, 'exclusive', 'morning', '10:00-10:30', '王建国', '101床', '作业治疗（ADL）', '作业', false),
+                    mk('周治疗师', 4, 'exclusive', 'afternoon', '14:30-15:00', '赵文博', '203床', '中医推拿治疗', '推拿', false),
+
+                    mk('周治疗师', 5, 'exclusive', 'morning', '09:00-09:30', '李秀芬', '106床', '中医推拿治疗', '推拿', false),
+
+                    // 郑治疗师（以一对多针灸/中频班次队列为主 + 下午一对一步行）
+                    mk('郑治疗师', 0, 'batch', 'morning', '', '王建国', '101床', '针灸治疗', '针灸', true),
+                    mk('郑治疗师', 0, 'batch', 'morning', '', '李秀芬', '106床', '针灸治疗', '针灸', true),
+                    mk('郑治疗师', 0, 'batch', 'morning', '', '陈明德', '209床', '针灸治疗', '针灸', true),
+                    mk('郑治疗师', 0, 'exclusive', 'afternoon', '14:00-14:30', '王建国', '101床', '步行功能训练', '步行', true),
+
+                    mk('郑治疗师', 1, 'batch', 'morning', '', '王建国', '101床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 1, 'batch', 'morning', '', '李秀芬', '106床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 1, 'batch', 'morning', '', '陈明德', '209床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 1, 'batch', 'morning', '', '吴海涛', '115床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 1, 'exclusive', 'afternoon', '14:00-14:30', '王建国', '101床', '步行功能训练', '步行', false),
+                    mk('郑治疗师', 1, 'batch', 'afternoon', '', '陈明德', '209床', '中频脉冲电治疗', '中频', false),
+                    mk('郑治疗师', 1, 'batch', 'afternoon', '', '赵文博', '203床', '中频脉冲电治疗', '中频', false),
+
+                    mk('郑治疗师', 2, 'batch', 'morning', '', '王建国', '101床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 2, 'batch', 'morning', '', '陈明德', '209床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 2, 'batch', 'morning', '', '吴海涛', '115床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 2, 'exclusive', 'afternoon', '14:00-14:30', '王建国', '101床', '步行功能训练', '步行', false),
+
+                    mk('郑治疗师', 3, 'batch', 'morning', '', '李秀芬', '106床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 3, 'batch', 'morning', '', '陈明德', '209床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 3, 'batch', 'afternoon', '', '赵文博', '203床', '中频脉冲电治疗', '中频', false),
+                    mk('郑治疗师', 3, 'batch', 'afternoon', '', '孙丽华', '108床', '中频脉冲电治疗', '中频', false),
+
+                    mk('郑治疗师', 4, 'batch', 'morning', '', '王建国', '101床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 4, 'batch', 'morning', '', '吴海涛', '115床', '针灸治疗', '针灸', false),
+                    mk('郑治疗师', 4, 'exclusive', 'afternoon', '14:00-14:30', '王建国', '101床', '步行功能训练', '步行', false),
+
+                    // 王师长
+                    mk('王师长', 1, 'exclusive', 'morning', '09:00-09:30', '陈明德', '209床', '吞咽功能训练', '吞咽', false),
+                    mk('王师长', 1, 'exclusive', 'morning', '10:00-10:30', '吴海涛', '115床', '关节松动训练', '松动', false),
+                    mk('王师长', 1, 'exclusive', 'afternoon', '15:00-15:30', '赵文博', '203床', '运动功能训练', '运动', false),
+                    mk('王师长', 2, 'exclusive', 'morning', '09:00-09:30', '陈明德', '209床', '吞咽功能训练', '吞咽', false),
+                    mk('王师长', 3, 'exclusive', 'morning', '10:00-10:30', '吴海涛', '115床', '关节松动训练', '松动', false),
+                    mk('王师长', 4, 'exclusive', 'morning', '09:00-09:30', '陈明德', '209床', '吞咽功能训练', '吞咽', false)
+                ];
+            }
+
+            let demoRecords = buildMockData();
+
+            const state = {
+                therapist: '周治疗师',
+                weekStart: getMonday(todayStr()),
+                modeFilter: '',
+                editingId: null,
+                addMode: 'exclusive'
+            };
+
+            function getWeekDays() {
+                const list = [];
+                for (let i = 0; i < 7; i++) {
+                    const ds = addDays(state.weekStart, i);
+                    list.push({ date: ds, shortDate: ds.slice(5), weekday: WEEKDAYS[i] });
+                }
+                return list;
+            }
+
+            function checkConflict(candidate, ignoreId) {
+                const sameDay = demoRecords.filter(function(r) {
+                    if (ignoreId && r.id === ignoreId) return false;
+                    return r.therapist === candidate.therapist && r.date === candidate.date;
+                });
+                if (candidate.mode === 'exclusive') {
+                    const hit = sameDay.find(function(r) { return r.mode === 'exclusive' && r.slot === candidate.slot; });
+                    if (hit) return `${candidate.date} ${candidate.slot} 已有「${hit.patient}·${hit.shortName}」`;
+                    return '';
+                }
+                const dup = sameDay.find(function(r) {
+                    return r.mode === 'batch' && r.shift === candidate.shift && r.patient === candidate.patient && r.item === candidate.item;
+                });
+                if (dup) return `${candidate.date} ${candidate.shift === 'afternoon' ? '下午班' : '上午班'} 已排入「${candidate.patient}·${candidate.shortName}」`;
+                return '';
+            }
+
+            function renderSlotSelect(selectEl, dateStr, currentVal, ignoreId) {
+                let firstFree = '';
+                const buildGroup = function(shiftKey, label) {
+                    const opts = TIME_SLOTS.filter(function(s) { return s.shift === shiftKey; }).map(function(s) {
+                        const occupied = demoRecords.some(function(r) {
+                            if (ignoreId && r.id === ignoreId) return false;
+                            return r.therapist === state.therapist && r.date === dateStr && r.mode === 'exclusive' && r.slot === s.value;
+                        });
+                        if (!occupied && !firstFree) firstFree = s.value;
+                        const dis = occupied && s.value !== currentVal ? ' disabled' : '';
+                        return `<option value="${s.value}"${dis}>${s.value}${occupied ? '（已占）' : ''}</option>`;
+                    }).join('');
+                    return `<optgroup label="${label}">${opts}</optgroup>`;
+                };
+                selectEl.innerHTML = buildGroup('morning', '上午时段') + buildGroup('afternoon', '下午时段');
+                if (currentVal && Array.from(selectEl.options).some(function(o) { return o.value === currentVal && !o.disabled; })) {
+                    selectEl.value = currentVal;
+                } else if (firstFree) {
+                    selectEl.value = firstFree;
+                }
+            }
+
+            function renderCell(dateStr, shiftKey, myWeekList) {
+                const cellItems = myWeekList.filter(function(r) {
+                    return r.date === dateStr && r.shift === shiftKey && (!state.modeFilter || r.mode === state.modeFilter);
+                });
+
+                const exList = cellItems
+                    .filter(function(r) { return r.mode === 'exclusive'; })
+                    .sort(function(a, b) { return a.slot.localeCompare(b.slot); });
+                const baList = cellItems
+                    .filter(function(r) { return r.mode === 'batch'; });
+
+                const cards = [];
+
+                exList.forEach(function(r) {
+                    cards.push(`
+                        <div class="ts-ex-card${r.done ? ' is-done' : ''}">
+                            <div class="ts-ex-top">
+                                <span class="ts-ex-time">${r.slot}</span>
+                                <span class="plain-tag">一对一</span>
+                            </div>
+                            <div class="ts-ex-main" title="${RehabStore.escapeHtml(r.patient + '（' + r.bed + '）· ' + r.item)}">${RehabStore.escapeHtml(r.patient)} · ${RehabStore.escapeHtml(r.shortName)}</div>
+                            <div class="ts-ex-ops">
+                                ${r.done
+                                    ? '<span class="ts-done-label">已完成</span><span></span>'
+                                    : `<button type="button" class="ts-link-btn action-edit" data-id="${r.id}">调整</button>
+                                       <button type="button" class="ts-link-btn is-muted action-del" data-id="${r.id}">移除</button>`}
+                            </div>
+                        </div>
+                    `);
+                });
+
+                const baGroupMap = {};
+                baList.forEach(function(r) {
+                    if (!baGroupMap[r.item]) baGroupMap[r.item] = { item: r.item, shortName: r.shortName, rows: [] };
+                    baGroupMap[r.item].rows.push(r);
+                });
+
+                Object.keys(baGroupMap).forEach(function(k) {
+                    const g = baGroupMap[k];
+                    const chips = g.rows.map(function(r) {
+                        return `
+                            <span class="ts-batch-chip${r.done ? ' is-done' : ''}" title="${RehabStore.escapeHtml(r.patient + ' ' + r.bed)}">
+                                <span>${RehabStore.escapeHtml(r.patient)}</span>
+                                ${r.done ? '' : `<button type="button" class="ts-chip-del action-del" data-id="${r.id}" title="移出">&times;</button>`}
+                            </span>
+                        `;
+                    }).join('');
+
+                    cards.push(`
+                        <div class="ts-batch-card">
+                            <div class="ts-batch-head">
+                                <span class="ts-batch-title">${RehabStore.escapeHtml(g.shortName)}队列</span>
+                                <span class="ts-batch-cnt">${g.rows.length}人</span>
+                            </div>
+                            <div class="ts-batch-chips">${chips}</div>
+                            <div class="ts-batch-foot">
+                                <button type="button" class="ts-link-btn action-quick-add" data-mode="batch" data-date="${dateStr}" data-shift="${shiftKey}" data-item="${RehabStore.escapeHtml(g.item)}">+ 加患者</button>
+                                <span style="color:var(--text-secondary);">一对多</span>
+                            </div>
+                        </div>
+                    `);
+                });
+
+                const stackHtml = cards.length > 0
+                    ? `<div class="ts-cell-stack">${cards.join('')}</div>`
+                    : `<div class="ts-cell-stack"><div class="ts-empty">无排班</div></div>`;
+
+                return `
+                    ${stackHtml}
+                    <div class="ts-cell-foot">
+                        <span>${cellItems.length > 0 ? (cellItems.length + '人次') : '-'}</span>
+                        <button type="button" class="ts-link-btn action-quick-add" data-mode="exclusive" data-date="${dateStr}" data-shift="${shiftKey}">+ 排班</button>
+                    </div>
+                `;
+            }
+
+            function render() {
+                const days = getWeekDays();
+                const today = todayStr();
+                const dateSet = new Set(days.map(function(d) { return d.date; }));
+
+                document.getElementById('weekRangeLabel').textContent = days[0].date + ' 至 ' + days[6].date;
+
+                const myWeek = demoRecords.filter(function(r) {
+                    return r.therapist === state.therapist && dateSet.has(r.date);
+                });
+                const exCnt = myWeek.filter(function(r) { return r.mode === 'exclusive'; }).length;
+                const baCnt = myWeek.filter(function(r) { return r.mode === 'batch'; }).length;
+                const patCnt = new Set(myWeek.map(function(r) { return r.patient; })).size;
+
+                document.getElementById('statStrip').innerHTML = `
+                    <span>当前治疗师：<strong>${RehabStore.escapeHtml(state.therapist)}</strong></span>
+                    <span>本周排班：<strong>${myWeek.length}</strong> 人次</span>
+                    <span>一对一：<strong>${exCnt}</strong> 次</span>
+                    <span>一对多队列：<strong>${baCnt}</strong> 人次</span>
+                    <span>涉及患者：<strong>${patCnt}</strong> 人</span>
+                `;
+
+                document.getElementById('boardHead').innerHTML = `
+                    <tr>
+                        <th class="col-shift">班次</th>
+                        ${days.map(function(d) {
+                            const isT = d.date === today;
+                            return `<th class="${isT ? 'is-today' : ''}">${d.weekday}<span class="ts-th-date">${d.shortDate}${isT ? ' 今日' : ''}</span></th>`;
+                        }).join('')}
+                    </tr>
+                `;
+
+                const shifts = [
+                    { key: 'morning', name: '上午班', time: '08:00-12:00' },
+                    { key: 'afternoon', name: '下午班', time: '14:00-17:30' }
+                ];
+
+                document.getElementById('boardBody').innerHTML = shifts.map(function(sh) {
+                    return `
+                        <tr>
+                            <td class="ts-shift-label-cell">
+                                <div class="ts-shift-name">${sh.name}</div>
+                                <div class="ts-shift-time">${sh.time}</div>
+                            </td>
+                            ${days.map(function(d) {
+                                const isT = d.date === today;
+                                return `<td class="ts-day-cell${isT ? ' is-today' : ''}">${renderCell(d.date, sh.key, myWeek)}</td>`;
+                            }).join('')}
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            /* ================= 调整本人排班弹窗 ================= */
+            function openEditModal(id) {
+                const rec = demoRecords.find(function(r) { return r.id === id; });
+                if (!rec || rec.done) return;
+                state.editingId = id;
+                document.getElementById('edSummary').value = `${rec.patient}（${rec.bed}）· ${rec.item}`;
+                document.getElementById('edDate').value = rec.date;
+                document.getElementById('edShift').value = rec.shift;
+                document.getElementById('edSlotWrap').style.display = rec.mode === 'exclusive' ? 'flex' : 'none';
+                document.getElementById('edShiftWrap').style.display = rec.mode === 'batch' ? 'flex' : 'none';
+                if (rec.mode === 'exclusive') {
+                    renderSlotSelect(document.getElementById('edSlot'), rec.date, rec.slot, rec.id);
+                }
+                const box = document.getElementById('edConflictBox');
+                box.classList.remove('is-show');
+                box.textContent = '';
+                document.getElementById('editModal').classList.add('is-open');
+            }
+
+            document.getElementById('edDate').addEventListener('change', function() {
+                const rec = demoRecords.find(function(r) { return r.id === state.editingId; });
+                if (rec && rec.mode === 'exclusive') {
+                    renderSlotSelect(document.getElementById('edSlot'), this.value, rec.slot, rec.id);
+                }
+            });
+
+            document.getElementById('saveEditBtn').addEventListener('click', function() {
+                const rec = demoRecords.find(function(r) { return r.id === state.editingId; });
+                if (!rec) return;
+                const newDate = document.getElementById('edDate').value;
+                const newSlot = rec.mode === 'exclusive' ? document.getElementById('edSlot').value : '';
+                const newShift = rec.mode === 'batch'
+                    ? document.getElementById('edShift').value
+                    : (newSlot >= '13:00' ? 'afternoon' : 'morning');
+
+                const err = checkConflict({
+                    therapist: rec.therapist,
+                    date: newDate,
+                    mode: rec.mode,
+                    shift: newShift,
+                    slot: newSlot,
+                    patient: rec.patient,
+                    item: rec.item,
+                    shortName: rec.shortName
+                }, rec.id);
+
+                const box = document.getElementById('edConflictBox');
+                if (err) {
+                    box.textContent = err;
+                    box.classList.add('is-show');
+                    return;
+                }
+                rec.date = newDate;
+                rec.slot = newSlot;
+                rec.shift = newShift;
+                document.getElementById('editModal').classList.remove('is-open');
+                render();
+                showMessage('本人排班已调整', 'success');
+            });
+
+            /* ================= 新增本人排班弹窗 ================= */
+            function setAddMode(mode) {
+                state.addMode = mode === 'batch' ? 'batch' : 'exclusive';
+                document.querySelectorAll('#addModeSwitch .mode-option').forEach(function(b) {
+                    b.classList.toggle('active', b.getAttribute('data-mode') === state.addMode);
+                });
+                const isBatch = state.addMode === 'batch';
+                document.getElementById('adSinglePatWrap').style.display = isBatch ? 'none' : 'flex';
+                document.getElementById('adMultiPatWrap').style.display = isBatch ? 'flex' : 'none';
+                document.getElementById('adSlotWrap').style.display = isBatch ? 'none' : 'flex';
+                document.getElementById('adShiftWrap').style.display = isBatch ? 'flex' : 'none';
+                const box = document.getElementById('adConflictBox');
+                box.classList.remove('is-show');
+                box.textContent = '';
+            }
+
+            function openAddModal(preset) {
+                const opts = preset || {};
+                document.getElementById('addModalTitle').textContent = `新增排班（${state.therapist}）`;
+                document.getElementById('adItem').innerHTML = DEMO_ITEMS.map(function(it) {
+                    return `<option value="${RehabStore.escapeHtml(it.name)}">${RehabStore.escapeHtml(it.name)}（${it.mode === 'batch' ? '一对多' : '一对一'}）</option>`;
+                }).join('');
+                document.getElementById('adPatient').innerHTML = DEMO_PATIENTS.map(function(p) {
+                    return `<option value="${RehabStore.escapeHtml(p.name)}">${RehabStore.escapeHtml(p.name)}（${p.bed}）</option>`;
+                }).join('');
+                document.getElementById('adMultiPatients').innerHTML = DEMO_PATIENTS.map(function(p) {
+                    return `<label class="patient-check-item"><input type="checkbox" value="${RehabStore.escapeHtml(p.name)}"><span>${RehabStore.escapeHtml(p.name)}（${p.bed}）</span></label>`;
+                }).join('');
+
+                let chosenItem = DEMO_ITEMS.find(function(i) { return i.name === opts.item; });
+                if (!chosenItem && opts.mode) {
+                    chosenItem = DEMO_ITEMS.find(function(i) { return i.mode === opts.mode; });
+                }
+                if (chosenItem) document.getElementById('adItem').value = chosenItem.name;
+
+                const initMode = opts.mode || (chosenItem ? chosenItem.mode : 'exclusive');
+                setAddMode(initMode);
+
+                const targetDate = opts.date || todayStr();
+                const targetShift = opts.shift || 'morning';
+                document.getElementById('adDate').value = targetDate;
+                document.getElementById('adShift').value = targetShift;
+                renderSlotSelect(document.getElementById('adSlot'), targetDate, targetShift === 'afternoon' ? '14:00-14:30' : '', null);
+
+                document.getElementById('addModal').classList.add('is-open');
+            }
+
+            document.querySelectorAll('#addModeSwitch .mode-option').forEach(function(b) {
+                b.addEventListener('click', function() { setAddMode(b.getAttribute('data-mode')); });
+            });
+            document.getElementById('adItem').addEventListener('change', function() {
+                const it = DEMO_ITEMS.find(function(x) { return x.name === this.value; }, this);
+                if (it) setAddMode(it.mode);
+            });
+            document.getElementById('adDate').addEventListener('change', function() {
+                renderSlotSelect(document.getElementById('adSlot'), this.value, '', null);
+            });
+
+            document.getElementById('confirmAddBtn').addEventListener('click', function() {
+                const box = document.getElementById('adConflictBox');
+                box.classList.remove('is-show');
+                box.textContent = '';
+
+                const itemName = document.getElementById('adItem').value;
+                const itemMeta = DEMO_ITEMS.find(function(i) { return i.name === itemName; }) || DEMO_ITEMS[0];
+                const dateStr = document.getElementById('adDate').value;
+                const mode = state.addMode;
+
+                let patNames = [];
+                if (mode === 'exclusive') {
+                    patNames = [document.getElementById('adPatient').value];
+                } else {
+                    document.querySelectorAll('#adMultiPatients input[type="checkbox"]:checked').forEach(function(cb) {
+                        patNames.push(cb.value);
+                    });
+                }
+                if (patNames.length === 0) {
+                    box.textContent = '请至少选择一位患者';
+                    box.classList.add('is-show');
+                    return;
+                }
+
+                const slot = mode === 'exclusive' ? document.getElementById('adSlot').value : '';
+                const shift = mode === 'batch' ? document.getElementById('adShift').value : (slot >= '13:00' ? 'afternoon' : 'morning');
+
+                for (let i = 0; i < patNames.length; i++) {
+                    const err = checkConflict({
+                        therapist: state.therapist, date: dateStr, mode: mode, shift: shift,
+                        slot: slot, patient: patNames[i], item: itemMeta.name, shortName: itemMeta.shortName
+                    });
+                    if (err) {
+                        box.textContent = err;
+                        box.classList.add('is-show');
+                        return;
+                    }
+                }
+
+                patNames.forEach(function(pn) {
+                    const pObj = DEMO_PATIENTS.find(function(p) { return p.name === pn; }) || { bed: '-' };
+                    demoRecords.push({
+                        id: 'MS_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                        therapist: state.therapist,
+                        date: dateStr,
+                        mode: mode,
+                        shift: shift,
+                        slot: slot,
+                        patient: pn,
+                        bed: pObj.bed,
+                        item: itemMeta.name,
+                        shortName: itemMeta.shortName,
+                        done: false
+                    });
+                });
+
+                document.getElementById('addModal').classList.remove('is-open');
+                render();
+                showMessage(`已排入 ${patNames.length} 条排班`, 'success');
+            });
+
+            /* ================= 页面事件 ================= */
+            document.getElementById('demoTherapistSelect').addEventListener('change', function() {
+                state.therapist = this.value;
+                render();
+            });
+            document.getElementById('prevWeekBtn').addEventListener('click', function() {
+                state.weekStart = addDays(state.weekStart, -7);
+                render();
+            });
+            document.getElementById('thisWeekBtn').addEventListener('click', function() {
+                state.weekStart = getMonday(todayStr());
+                render();
+            });
+            document.getElementById('nextWeekBtn').addEventListener('click', function() {
+                state.weekStart = addDays(state.weekStart, 7);
+                render();
+            });
+            document.getElementById('modeFilter').addEventListener('change', function() {
+                state.modeFilter = this.value;
+                render();
+            });
+            document.getElementById('addMyScheduleBtn').addEventListener('click', function() {
+                openAddModal({ date: todayStr() });
+            });
+            document.getElementById('resetDemoBtn').addEventListener('click', function() {
+                demoRecords = buildMockData();
+                state.weekStart = getMonday(todayStr());
+                render();
+                showMessage('已恢复演示数据', 'success');
+            });
+
+            document.getElementById('boardBody').addEventListener('click', function(e) {
+                const editBtn = e.target.closest('.action-edit');
+                if (editBtn) {
+                    openEditModal(editBtn.getAttribute('data-id'));
+                    return;
+                }
+                const delBtn = e.target.closest('.action-del');
+                if (delBtn) {
+                    const id = delBtn.getAttribute('data-id');
+                    demoRecords = demoRecords.filter(function(r) { return r.id !== id; });
+                    render();
+                    showMessage('已移出该排班', 'success');
+                    return;
+                }
+                const addBtn = e.target.closest('.action-quick-add');
+                if (addBtn) {
+                    openAddModal({
+                        mode: addBtn.getAttribute('data-mode'),
+                        date: addBtn.getAttribute('data-date'),
+                        shift: addBtn.getAttribute('data-shift'),
+                        item: addBtn.getAttribute('data-item') || ''
+                    });
+                }
+            });
+
+            document.querySelectorAll('[data-close]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById(this.getAttribute('data-close')).classList.remove('is-open');
+                });
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>

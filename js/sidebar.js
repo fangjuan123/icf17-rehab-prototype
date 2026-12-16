@@ -11,23 +11,29 @@ const menuItems = [
         path: '../pages/dashboard.html'
     },
     {
-        id: 'patients',
+        id: 'rehab_patients',
         icon: 'fas fa-user-injured',
-        text: '患者管理',
-        path: '../pages/patients.html'
-    },
-    {
-        id: 'assessment_tasks',
-        icon: 'fas fa-clipboard-check',
-        text: '康复评估',
-        path: '../pages/assessment_tasks.html'
-    },
-    {
-        id: 'plan_dispatch',
-        icon: 'fas fa-project-diagram',
-        text: '康复计划与派单',
+        text: '康复患者管理',
         path: '#',
         subMenu: [
+            {
+                id: 'patients',
+                icon: 'fas fa-address-book',
+                text: '患者管理',
+                path: '../pages/patients.html'
+            },
+            {
+                id: 'assessment_tasks',
+                icon: 'fas fa-clipboard-check',
+                text: '康复评估',
+                path: '../pages/assessment_tasks.html'
+            },
+            {
+                id: 'emr_records',
+                icon: 'fas fa-file-medical',
+                text: '评估文书',
+                path: '../pages/emr_records.html'
+            },
             {
                 id: 'prsp_plans',
                 icon: 'fas fa-notes-medical',
@@ -36,29 +42,61 @@ const menuItems = [
             },
             {
                 id: 'schedule',
-                icon: 'fas fa-share-square',
-                text: '派单任务管理',
+                icon: 'fas fa-calendar-alt',
+                text: '康复任务排班',
                 path: '../pages/schedule.html'
+            },
+            {
+                id: 'therapist_schedule',
+                icon: 'fas fa-user-clock',
+                text: '治疗师排班查询',
+                path: '../pages/therapist_schedule.html'
+            },
+            {
+                id: 'treatment',
+                icon: 'fas fa-procedures',
+                text: '康复任务执行',
+                path: '../pages/treatment.html'
+            },
+            {
+                id: 'billing',
+                icon: 'fas fa-file-invoice-dollar',
+                text: '计费管理',
+                path: '../pages/billing.html'
             }
         ]
-    },
-    {
-        id: 'treatment',
-        icon: 'fas fa-procedures',
-        text: '治疗执行',
-        path: '../pages/treatment.html'
-    },
-    {
-        id: 'billing',
-        icon: 'fas fa-file-invoice-dollar',
-        text: '计费管理',
-        path: '../pages/billing.html'
     },
     {
         id: 'report',
         icon: 'fas fa-chart-bar',
         text: '统计报表',
-        path: '../pages/report.html'
+        path: '#',
+        subMenu: [
+            {
+                id: 'report_personal',
+                icon: 'fas fa-user-check',
+                text: '个人工作量统计',
+                path: '../pages/report.html?type=personal_workload'
+            },
+            {
+                id: 'report_dept',
+                icon: 'fas fa-hospital',
+                text: '科室工作量统计',
+                path: '../pages/report.html?type=dept_workload'
+            },
+            {
+                id: 'report_patient_billing',
+                icon: 'fas fa-file-invoice-dollar',
+                text: '患者任务及计费统计',
+                path: '../pages/report.html?type=patient_billing'
+            },
+            {
+                id: 'report_icf',
+                icon: 'fas fa-chart-line',
+                text: 'ICF-17 疗效与改善率',
+                path: '../pages/report.html?type=icf_analysis'
+            }
+        ]
     },
     {
         id: 'basedata',
@@ -71,6 +109,12 @@ const menuItems = [
                 icon: 'fas fa-sliders-h',
                 text: 'ICF量表与映射配置',
                 path: '../pages/icf_config.html'
+            },
+            {
+                id: 'emr_templates',
+                icon: 'fas fa-file-signature',
+                text: '病历与评估模板配置',
+                path: '../pages/emr_templates.html'
             },
             {
                 id: 'treatment_items',

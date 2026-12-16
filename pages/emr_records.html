@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康复管理系统 - 评估文书（电子病历）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <style>
+        /* 严格控制字号层级：20px / 16px / 14px / 12px */
+        .emr-fill-shell {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .emr-fill-shell.is-open {
+            display: flex;
+        }
+
+        .emr-fill-bar {
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-radius: 4px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .emr-fill-summary {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+        .emr-fill-summary strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .emr-fill-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emr-paper-stage {
+            background: #eef0f4;
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+            padding: 24px 16px;
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+        }
+        .emr-paper-doc {
+            width: 794px;
+            flex-shrink: 0;
+            min-height: 1020px;
+            background: #fff;
+            border: 1px solid #dcdfe6;
+            padding: 36px 42px;
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.75;
+        }
+        .emr-paper-doc h2 {
+            font-size: 20px;
+            color: var(--text-primary);
+            margin: 0 0 12px 0;
+        }
+        .emr-paper-doc h3 {
+            font-size: 16px;
+            color: var(--text-primary);
+            margin: 12px 0 6px 0;
+        }
+        .emr-paper-doc p {
+            margin: 6px 0;
+            font-size: 14px;
+        }
+        .emr-paper-doc table,
+        .emr-paper-doc .emr-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        .emr-paper-doc th,
+        .emr-paper-doc td {
+            border: 1px solid #c0c4cc;
+            padding: 7px 10px;
+            vertical-align: middle;
+        }
+        .emr-paper-doc th {
+            background: #f7f8fa;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        /* 填报态内联控件（模拟真实电子病历纸张） */
+        .emr-live-patient {
+            display: inline-block;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .emr-live-input {
+            border: none;
+            border-bottom: 1px solid #909399;
+            background: transparent;
+            padding: 2px 6px;
+            font-size: 14px;
+            color: var(--text-primary);
+            min-width: 120px;
+            outline: none;
+            font-family: inherit;
+        }
+        .emr-live-input:focus {
+            border-bottom-color: var(--primary-color);
+            background: #f5f9ff;
+        }
+        .emr-live-input.is-num {
+            min-width: 68px;
+            width: 78px;
+            text-align: center;
+        }
+        .emr-live-input.is-date {
+            min-width: 132px;
+        }
+        .emr-live-input.is-sign {
+            min-width: 110px;
+            width: 120px;
+        }
+        .emr-live-select {
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+            min-width: 150px;
+        }
+        .emr-live-textarea {
+            width: 100%;
+            min-height: 62px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+            font-family: inherit;
+            line-height: 1.5;
+            resize: vertical;
+        }
+        .emr-live-textarea:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+        .emr-live-choice-group {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            align-items: center;
+        }
+        .emr-live-choice {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+        .emr-live-choice input {
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+        .emr-live-calc {
+            display: inline-block;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 1px 6px;
+            background: #f5f7fa;
+            border: 1px solid #e4e7ed;
+            border-radius: 4px;
+        }
+        .emr-live-ref-wrap {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .emr-live-ref-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .emr-live-ref-link {
+            font-size: 12px;
+            color: var(--primary-color);
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 0;
+            text-decoration: underline;
+        }
+        .emr-unit-text {
+            margin-left: 4px;
+            color: var(--text-regular);
+            font-size: 14px;
+        }
+
+        .new-doc-field {
+            margin-bottom: 14px;
+        }
+        .new-doc-field label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+        .new-doc-field select {
+            width: 100%;
+            height: 36px;
+            padding: 0 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            color: var(--text-primary);
+            background: #fff;
+        }
+
+        @media print {
+            .sidebar,
+            .header,
+            .emr-fill-bar,
+            #recordsListView,
+            .proto-modal-overlay {
+                display: none !important;
+            }
+            .main-content,
+            .content,
+            .emr-paper-stage {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                border: none !important;
+            }
+            .emr-paper-doc {
+                width: 100% !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+            .emr-live-ref-link {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="sidebar"></div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="breadcrumb">
+                    <i class="fas fa-home"></i>
+                    <span>首页</span>
+                    <span>康复患者管理</span>
+                    <span>评估文书</span>
+                </div>
+
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <!-- 文书列表视图 -->
+                <div id="recordsListView">
+                    <h1 class="page-title">评估文书与电子病历</h1>
+
+                    <div class="panel-card filter-card">
+                        <div class="filter-bar">
+                            <div class="filter-fields">
+                                <div class="filter-item">
+                                    <label class="filter-label" for="patientFilter">老人姓名</label>
+                                    <input type="text" id="patientFilter" class="filter-input" placeholder="请输入姓名">
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label" for="tplFilter">评估模板</label>
+                                    <select id="tplFilter" class="filter-select">
+                                        <option value="">全部模板</option>
+                                    </select>
+                                </div>
+                                <div class="filter-item">
+                                    <label class="filter-label" for="recStatusFilter">状态</label>
+                                    <select id="recStatusFilter" class="filter-select">
+                                        <option value="">全部状态</option>
+                                        <option value="draft">草稿</option>
+                                        <option value="submitted">已提交</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="filter-actions">
+                                <button type="button" class="ui-btn ui-btn-primary" id="searchRecBtn">查询</button>
+                                <button type="button" class="ui-btn ui-btn-default" id="resetRecBtn">清空</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-card list-card">
+                        <div class="table-toolbar">
+                            <div class="table-toolbar-left">
+                                <button type="button" class="ui-btn ui-btn-primary" id="openNewDocModalBtn">
+                                    <i class="fas fa-plus"></i> 新建评估文书
+                                </button>
+                                <button type="button" class="ui-btn ui-btn-default" id="goTemplateConfigBtn">
+                                    模板配置中心
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:56px;">序号</th>
+                                        <th>老人姓名</th>
+                                        <th>住院号 / 床号</th>
+                                        <th>引用模板</th>
+                                        <th>分类</th>
+                                        <th>评估时点</th>
+                                        <th>核心计算结果</th>
+                                        <th>状态</th>
+                                        <th>填报人 / 更新时间</th>
+                                        <th style="width:170px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recordsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 文书填报视图 -->
+                <div class="emr-fill-shell" id="recordFillView">
+                    <div class="emr-fill-bar">
+                        <div class="emr-fill-summary" id="fillSummaryBar"></div>
+                        <div class="emr-fill-actions">
+                            <button type="button" class="ui-btn ui-btn-default" id="refreshLinkageBtn">刷新患者与跨表数据</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="printDocBtn">打印</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="saveDraftBtn">保存草稿</button>
+                            <button type="button" class="ui-btn ui-btn-primary" id="submitDocBtn">提交归档</button>
+                            <button type="button" class="ui-btn ui-btn-default" id="backRecListBtn">返回列表</button>
+                        </div>
+                    </div>
+
+                    <div class="emr-paper-stage">
+                        <div class="emr-paper-doc" id="fillPaperDoc"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建评估文书弹窗 -->
+    <div class="proto-modal-overlay" id="newDocModalMask">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>新建评估文书</h3>
+                <button type="button" class="proto-modal-close" id="closeNewDocModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="new-doc-field">
+                    <label for="newDocPatientSelect">选择评估老人</label>
+                    <select id="newDocPatientSelect"></select>
+                </div>
+                <div class="new-doc-field">
+                    <label for="newDocTemplateSelect">引用病历/评估模板</label>
+                    <select id="newDocTemplateSelect"></select>
+                </div>
+                <div class="new-doc-field">
+                    <label for="newDocTimepointSelect">评估时点</label>
+                    <select id="newDocTimepointSelect">
+                        <option value="初评">初评</option>
+                        <option value="中评">中评</option>
+                        <option value="末评">末评</option>
+                        <option value="日常评估">日常评估</option>
+                    </select>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" id="cancelNewDocBtn">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmNewDocBtn">开始填写</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261211_p16"></script>
+    <script src="../js/emrEngine.js?v=20261213_01"></script>
+    <script src="../js/sidebar.js?v=20261213_01"></script>
+    <script>
+        (function() {
+            initSidebar('emr_records');
+
+            let activeRecord = null;
+            let activePatient = null;
+            let activeTemplate = null;
+            let activeFieldConfigs = [];
+            let activeValues = {};
+            let activeComputed = {};
+
+            const listView = document.getElementById('recordsListView');
+            const fillView = document.getElementById('recordFillView');
+            const fillPaperDoc = document.getElementById('fillPaperDoc');
+            const newDocModalMask = document.getElementById('newDocModalMask');
+
+            function showToast(msg) {
+                const old = document.getElementById('emrRecToast');
+                if (old) old.remove();
+                const el = document.createElement('div');
+                el.id = 'emrRecToast';
+                el.textContent = msg;
+                el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#303133;color:#fff;padding:8px 18px;border-radius:4px;font-size:14px;z-index:9999;';
+                document.body.appendChild(el);
+                setTimeout(function() { el.remove(); }, 2000);
+            }
+
+            function getPatients() {
+                return RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+            }
+
+            function initFilterOptions() {
+                const tpls = EmrEngine.getTemplates();
+                document.getElementById('tplFilter').innerHTML = '<option value="">全部模板</option>' + tpls.map(function(t) {
+                    return `<option value="${EmrEngine.escapeHtml(t.code)}">${EmrEngine.escapeHtml(t.name)}</option>`;
+                }).join('');
+            }
+
+            /* ================= 1. 列表视图 ================= */
+            function renderRecordsList() {
+                const kw = (document.getElementById('patientFilter').value || '').trim().toLowerCase();
+                const tplCode = document.getElementById('tplFilter').value;
+                const st = document.getElementById('recStatusFilter').value;
+
+                const list = EmrEngine.getRecords().filter(function(r) {
+                    if (kw && !String(r.patientName || '').toLowerCase().includes(kw) && !String(r.visitNo || '').includes(kw)) return false;
+                    if (tplCode && r.templateCode !== tplCode) return false;
+                    if (st && r.status !== st) return false;
+                    return true;
+                }).sort(function(a, b) {
+                    return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+                });
+
+                const tbody = document.getElementById('recordsTableBody');
+                if (!list.length) {
+                    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text-secondary);padding:28px;">暂无评估文书记录</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(function(r, idx) {
+                    const statusText = r.status === 'submitted' ? '已提交' : '草稿';
+                    const editBtnText = r.status === 'submitted' ? '查看/修改' : '继续填写';
+                    return `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td style="font-weight:500;color:var(--text-primary);">${EmrEngine.escapeHtml(r.patientName)}</td>
+                            <td>${EmrEngine.escapeHtml(r.visitNo || '-')} / ${EmrEngine.escapeHtml(r.bedNo || '-')}</td>
+                            <td>${EmrEngine.escapeHtml(r.templateName)}</td>
+                            <td>${EmrEngine.escapeHtml(r.category || '-')}</td>
+                            <td>${EmrEngine.escapeHtml(r.timepoint || '-')}</td>
+                            <td>${EmrEngine.escapeHtml(r.summaryScore || '-')}</td>
+                            <td>${statusText}</td>
+                            <td>${EmrEngine.escapeHtml(r.createdBy || '-')} / ${EmrEngine.escapeHtml(r.updatedAt || '-')}</td>
+                            <td>
+                                <div class="row-actions">
+                                    <button type="button" class="row-btn is-primary" data-act="open" data-id="${r.id}">${editBtnText}</button>
+                                    <button type="button" class="row-btn is-danger" data-act="delete" data-id="${r.id}">删除</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('recordsTableBody').addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-act]');
+                if (!btn) return;
+                const act = btn.getAttribute('data-act');
+                const id = btn.getAttribute('data-id');
+                if (act === 'open') {
+                    const rec = EmrEngine.getRecordById(id);
+                    if (rec) openRecordEditor(rec);
+                } else if (act === 'delete') {
+                    if (!confirm('确认删除该条评估文书记录？')) return;
+                    const rest = EmrEngine.getRecords().filter(function(r) { return r.id !== id; });
+                    EmrEngine.saveRecords(rest);
+                    renderRecordsList();
+                    showToast('已删除');
+                }
+            });
+
+            document.getElementById('searchRecBtn').addEventListener('click', renderRecordsList);
+            document.getElementById('resetRecBtn').addEventListener('click', function() {
+                document.getElementById('patientFilter').value = '';
+                document.getElementById('tplFilter').value = '';
+                document.getElementById('recStatusFilter').value = '';
+                renderRecordsList();
+            });
+            document.getElementById('goTemplateConfigBtn').addEventListener('click', function() {
+                window.location.href = 'emr_templates.html';
+            });
+
+            /* ================= 2. 新建文书弹窗 ================= */
+            function openNewDocModal(defaultPatientId, defaultTplCode) {
+                const patients = getPatients();
+                const templates = EmrEngine.getTemplates().filter(function(t) { return t.status === 'active'; });
+
+                const pSel = document.getElementById('newDocPatientSelect');
+                pSel.innerHTML = patients.map(function(p) {
+                    const selected = defaultPatientId ? (p.id === defaultPatientId) : (p.id === 'RP001');
+                    return `<option value="${p.id}" ${selected ? 'selected' : ''}>${EmrEngine.escapeHtml(p.name)}（${EmrEngine.escapeHtml(p.wardName)} ${EmrEngine.escapeHtml(p.bedNo)} · ${EmrEngine.escapeHtml(p.mainDiagnosis)}）</option>`;
+                }).join('');
+
+                const tSel = document.getElementById('newDocTemplateSelect');
+                tSel.innerHTML = templates.map(function(t) {
+                    const selected = defaultTplCode ? (t.code === defaultTplCode) : (t.code === 'TPL_CGA');
+                    return `<option value="${t.id}" ${selected ? 'selected' : ''}>[${EmrEngine.escapeHtml(t.category)}] ${EmrEngine.escapeHtml(t.name)}</option>`;
+                }).join('');
+
+                newDocModalMask.classList.add('is-open');
+            }
+
+            function closeNewDocModal() {
+                newDocModalMask.classList.remove('is-open');
+            }
+
+            document.getElementById('openNewDocModalBtn').addEventListener('click', function() {
+                openNewDocModal();
+            });
+            document.getElementById('closeNewDocModal').addEventListener('click', closeNewDocModal);
+            document.getElementById('cancelNewDocBtn').addEventListener('click', closeNewDocModal);
+
+            document.getElementById('confirmNewDocBtn').addEventListener('click', function() {
+                const patientId = document.getElementById('newDocPatientSelect').value;
+                const templateId = document.getElementById('newDocTemplateSelect').value;
+                const timepoint = document.getElementById('newDocTimepointSelect').value;
+
+                const patient = getPatients().find(function(p) { return p.id === patientId; });
+                const tpl = EmrEngine.getTemplateById(templateId);
+                if (!patient || !tpl) {
+                    showToast('请选择老人和模板');
+                    return;
+                }
+
+                const actor = RehabStore.getCurrentActor();
+                const draft = {
+                    id: null,
+                    patientId: patient.id,
+                    patientName: patient.name,
+                    visitNo: patient.visitNo,
+                    wardName: patient.wardName,
+                    bedNo: patient.bedNo,
+                    templateId: tpl.id,
+                    templateCode: tpl.code,
+                    templateName: tpl.name,
+                    templateVersion: tpl.version || 'V1.0',
+                    category: tpl.category,
+                    timepoint: timepoint,
+                    status: 'draft',
+                    createdBy: actor ? actor.name : '李医生',
+                    createdAt: RehabStore.formatNow(),
+                    updatedAt: RehabStore.formatNow(),
+                    values: {},
+                    computed: {},
+                    summaryScore: '',
+                    contentHtmlSnapshot: tpl.contentHtml
+                };
+                closeNewDocModal();
+                openRecordEditor(draft);
+            });
+
+            /* ================= 3. 文书填报与实时计算 ================= */
+            function openRecordEditor(rec) {
+                activeRecord = JSON.parse(JSON.stringify(rec));
+                activePatient = getPatients().find(function(p) { return p.id === rec.patientId; }) || {
+                    id: rec.patientId, name: rec.patientName, visitNo: rec.visitNo, wardName: rec.wardName, bedNo: rec.bedNo
+                };
+                activeTemplate = EmrEngine.getTemplateById(rec.templateId) || EmrEngine.getTemplateByCode(rec.templateCode);
+                activeValues = Object.assign({}, rec.values || {});
+                activeComputed = Object.assign({}, rec.computed || {});
+
+                renderFillSummary();
+                renderLiveDocument();
+
+                listView.style.display = 'none';
+                fillView.classList.add('is-open');
+            }
+
+            function renderFillSummary() {
+                const statusText = activeRecord.status === 'submitted' ? '已提交' : '草稿';
+                document.getElementById('fillSummaryBar').innerHTML = `
+                    <span>老人：<strong>${EmrEngine.escapeHtml(activePatient.name)}</strong>（${EmrEngine.escapeHtml(activePatient.wardName || '-')} ${EmrEngine.escapeHtml(activePatient.bedNo || '-')}）</span>
+                    <span>模板：<strong>${EmrEngine.escapeHtml(activeRecord.templateName)}</strong></span>
+                    <span>时点：${EmrEngine.escapeHtml(activeRecord.timepoint || '-')}</span>
+                    <span>状态：${statusText}</span>
+                `;
+            }
+
+            function renderLiveDocument() {
+                const html = activeRecord.contentHtmlSnapshot || (activeTemplate ? activeTemplate.contentHtml : '');
+                fillPaperDoc.innerHTML = html;
+                activeFieldConfigs = [];
+
+                const today = RehabStore.formatToday();
+                const actor = RehabStore.getCurrentActor();
+
+                fillPaperDoc.querySelectorAll('[data-emr-field]').forEach(function(chip, index) {
+                    const cfg = EmrEngine.decodeAttr(chip.getAttribute('data-emr-field'));
+                    activeFieldConfigs.push(cfg);
+                    const key = cfg.key;
+                    const savedVal = activeValues[key];
+
+                    if (cfg.type === 'patient') {
+                        const val = EmrEngine.getPatientFieldValue(activePatient, cfg.patientKey);
+                        chip.outerHTML = `<span class="emr-live-patient" data-live-patient="${EmrEngine.escapeHtml(cfg.patientKey)}">${EmrEngine.escapeHtml(val)}</span>`;
+                    } else if (cfg.type === 'text') {
+                        const v = savedVal != null ? String(savedVal) : '';
+                        chip.outerHTML = `<input type="text" class="emr-live-input" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="text" placeholder="${EmrEngine.escapeHtml(cfg.placeholder || '')}" value="${EmrEngine.escapeHtml(v)}">`;
+                    } else if (cfg.type === 'number') {
+                        const v = savedVal != null ? String(savedVal) : '';
+                        const unitHtml = cfg.unit ? `<span class="emr-unit-text">${EmrEngine.escapeHtml(cfg.unit)}</span>` : '';
+                        chip.outerHTML = `<input type="number" step="any" class="emr-live-input is-num" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="number" placeholder="${EmrEngine.escapeHtml(cfg.placeholder || '')}" value="${EmrEngine.escapeHtml(v)}">${unitHtml}`;
+                    } else if (cfg.type === 'date') {
+                        const v = savedVal || today;
+                        activeValues[key] = v;
+                        chip.outerHTML = `<input type="date" class="emr-live-input is-date" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="date" value="${EmrEngine.escapeHtml(v)}">`;
+                    } else if (cfg.type === 'signature') {
+                        const v = savedVal || (actor ? actor.name : '');
+                        activeValues[key] = v;
+                        chip.outerHTML = `<input type="text" class="emr-live-input is-sign" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="signature" placeholder="签字" value="${EmrEngine.escapeHtml(v)}">`;
+                    } else if (cfg.type === 'textarea') {
+                        const v = savedVal != null ? String(savedVal) : '';
+                        chip.outerHTML = `<textarea class="emr-live-textarea" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="textarea" placeholder="${EmrEngine.escapeHtml(cfg.placeholder || '')}">${EmrEngine.escapeHtml(v)}</textarea>`;
+                    } else if (cfg.type === 'select') {
+                        const curLabel = (savedVal && typeof savedVal === 'object') ? savedVal.label : (savedVal || '');
+                        const opts = '<option value="">请选择</option>' + (cfg.options || []).map(function(o) {
+                            const scText = o.score ? `（${o.score}分）` : '';
+                            return `<option value="${EmrEngine.escapeHtml(o.label)}" data-score="${o.score || 0}" ${curLabel === o.label ? 'selected' : ''}>${EmrEngine.escapeHtml(o.label + scText)}</option>`;
+                        }).join('');
+                        chip.outerHTML = `<select class="emr-live-select" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="select">${opts}</select>`;
+                    } else if (cfg.type === 'radio') {
+                        const curLabel = (savedVal && typeof savedVal === 'object') ? savedVal.label : (savedVal || '');
+                        const groupName = 'emr_radio_' + key + '_' + index;
+                        const opts = (cfg.options || []).map(function(o) {
+                            const scText = o.score != null ? `（${o.score}分）` : '';
+                            const checked = curLabel === o.label ? 'checked' : '';
+                            return `<label class="emr-live-choice"><input type="radio" name="${EmrEngine.escapeHtml(groupName)}" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="radio" data-label="${EmrEngine.escapeHtml(o.label)}" data-score="${o.score || 0}" ${checked}><span>${EmrEngine.escapeHtml(o.label + scText)}</span></label>`;
+                        }).join('');
+                        chip.outerHTML = `<span class="emr-live-choice-group">${opts}</span>`;
+                    } else if (cfg.type === 'checkbox') {
+                        const arr = Array.isArray(savedVal) ? savedVal : [];
+                        const opts = (cfg.options || []).map(function(o) {
+                            const checked = arr.indexOf(o.label) !== -1 ? 'checked' : '';
+                            return `<label class="emr-live-choice"><input type="checkbox" data-live-key="${EmrEngine.escapeHtml(key)}" data-live-type="checkbox" data-label="${EmrEngine.escapeHtml(o.label)}" data-score="${o.score || 0}" ${checked}><span>${EmrEngine.escapeHtml(o.label)}</span></label>`;
+                        }).join('');
+                        chip.outerHTML = `<span class="emr-live-choice-group">${opts}</span>`;
+                    } else if (cfg.type === 'cross_ref') {
+                        chip.outerHTML = `<span class="emr-live-ref-wrap" data-live-crossref="${EmrEngine.escapeHtml(key)}" data-ref-tpl="${EmrEngine.escapeHtml(cfg.refTemplateCode || '')}" data-ref-field="${EmrEngine.escapeHtml(cfg.refFieldKey || '')}" data-unit="${EmrEngine.escapeHtml(cfg.unit || '')}"></span>`;
+                    } else if (cfg.type === 'formula') {
+                        chip.outerHTML = `<span class="emr-live-calc" data-live-formula="${EmrEngine.escapeHtml(key)}" data-unit="${EmrEngine.escapeHtml(cfg.unit || '')}">-</span>`;
+                    }
+                });
+
+                recalculateAll();
+            }
+
+            function collectInputValuesFromDom() {
+                const checkboxMap = {};
+                fillPaperDoc.querySelectorAll('[data-live-key]').forEach(function(el) {
+                    const key = el.getAttribute('data-live-key');
+                    const type = el.getAttribute('data-live-type');
+                    if (type === 'radio') {
+                        if (el.checked) {
+                            activeValues[key] = {
+                                label: el.getAttribute('data-label'),
+                                score: parseFloat(el.getAttribute('data-score')) || 0
+                            };
+                        }
+                    } else if (type === 'checkbox') {
+                        if (!checkboxMap[key]) checkboxMap[key] = [];
+                        if (el.checked) checkboxMap[key].push(el.getAttribute('data-label'));
+                    } else if (type === 'select') {
+                        const opt = el.options[el.selectedIndex];
+                        activeValues[key] = opt && opt.value ? {
+                            label: opt.value,
+                            score: parseFloat(opt.getAttribute('data-score')) || 0
+                        } : '';
+                    } else {
+                        activeValues[key] = el.value;
+                    }
+                });
+                Object.keys(checkboxMap).forEach(function(k) {
+                    activeValues[k] = checkboxMap[k];
+                });
+            }
+
+            function buildNumericVars() {
+                const vars = {};
+                Object.keys(activeValues).forEach(function(k) {
+                    const v = activeValues[k];
+                    if (v && typeof v === 'object' && v.score !== undefined) {
+                        vars[k] = v.score;
+                    } else if (Array.isArray(v)) {
+                        vars[k] = v.length;
+                    } else {
+                        const n = parseFloat(v);
+                        vars[k] = (!isNaN(n) && String(v).trim() !== '') ? n : v;
+                    }
+                });
+                return vars;
+            }
+
+            function recalculateAll() {
+                collectInputValuesFromDom();
+                const vars = buildNumericVars();
+                activeComputed = {};
+
+                // 1. 刷新所有跨模板引用字段
+                fillPaperDoc.querySelectorAll('[data-live-crossref]').forEach(function(el) {
+                    const key = el.getAttribute('data-live-crossref');
+                    const refTpl = el.getAttribute('data-ref-tpl');
+                    const refField = el.getAttribute('data-ref-field');
+                    const unit = el.getAttribute('data-unit') || '';
+                    const res = EmrEngine.resolveCrossRef(activePatient.id, refTpl, refField, activeRecord.id);
+
+                    if (res.found) {
+                        const val = isNaN(parseFloat(res.value)) ? res.value : res.numValue;
+                        vars[key] = val;
+                        activeValues[key] = res.value;
+                        activeComputed[key] = res.value;
+                        el.innerHTML = `<span class="emr-live-calc">${EmrEngine.escapeHtml(String(res.value) + unit)}</span><span class="emr-live-ref-meta">来自 ${EmrEngine.escapeHtml(res.record.templateName)}（${EmrEngine.escapeHtml(res.record.updatedAt || '')}）</span>`;
+                    } else {
+                        vars[key] = 0;
+                        activeValues[key] = '';
+                        const targetTpl = EmrEngine.getTemplateByCode(refTpl);
+                        const tplLabel = targetTpl ? targetTpl.name : refTpl;
+                        el.innerHTML = `<span class="emr-live-calc">-</span><span class="emr-live-ref-meta">该老人尚未填报「${EmrEngine.escapeHtml(tplLabel)}」</span><button type="button" class="emr-live-ref-link" data-quick-create-tpl="${EmrEngine.escapeHtml(refTpl)}">去填报</button>`;
+                    }
+                });
+
+                // 2. 多轮计算本表公式（支持公式引用其他公式与跨模板 REF 函数）
+                const formulaCfgs = activeFieldConfigs.filter(function(f) { return f.type === 'formula'; });
+                for (let pass = 0; pass < 4; pass++) {
+                    formulaCfgs.forEach(function(cfg) {
+                        const result = EmrEngine.evaluateFormula(cfg.formula, {
+                            vars: vars,
+                            ref: function(tplCode, fieldKey) {
+                                const r = EmrEngine.resolveCrossRef(activePatient.id, tplCode, fieldKey, activeRecord.id);
+                                return r.found ? (isNaN(parseFloat(r.value)) ? r.value : r.numValue) : 0;
+                            }
+                        });
+                        vars[cfg.key] = result;
+                        activeValues[cfg.key] = result;
+                        activeComputed[cfg.key] = result;
+                    });
+                }
+
+                // 3. 回写公式显示
+                fillPaperDoc.querySelectorAll('[data-live-formula]').forEach(function(el) {
+                    const key = el.getAttribute('data-live-formula');
+                    const unit = el.getAttribute('data-unit') || '';
+                    const val = activeComputed[key];
+                    const showUnit = (typeof val === 'number' || (!isNaN(parseFloat(val)) && String(val).trim() !== '')) ? unit : '';
+                    el.textContent = (val === '' || val === undefined) ? '-' : (String(val) + showUnit);
+                });
+            }
+
+            fillPaperDoc.addEventListener('input', function(e) {
+                if (e.target.closest('[data-live-key]')) {
+                    recalculateAll();
+                }
+            });
+            fillPaperDoc.addEventListener('change', function(e) {
+                if (e.target.closest('[data-live-key]')) {
+                    recalculateAll();
+                }
+            });
+            fillPaperDoc.addEventListener('click', function(e) {
+                const link = e.target.closest('[data-quick-create-tpl]');
+                if (!link) return;
+                const refTplCode = link.getAttribute('data-quick-create-tpl');
+                openNewDocModal(activePatient.id, refTplCode);
+            });
+
+            /* 刷新老人基础信息 + 跨模板引用值 */
+            document.getElementById('refreshLinkageBtn').addEventListener('click', function() {
+                const latestPatient = getPatients().find(function(p) { return p.id === activePatient.id; });
+                if (latestPatient) activePatient = latestPatient;
+                fillPaperDoc.querySelectorAll('[data-live-patient]').forEach(function(el) {
+                    el.textContent = EmrEngine.getPatientFieldValue(activePatient, el.getAttribute('data-live-patient'));
+                });
+                recalculateAll();
+                showToast('已同步老人基础信息与跨模板数据');
+            });
+
+            function buildSummaryScore() {
+                const formulaCfgs = activeFieldConfigs.filter(function(f) { return f.type === 'formula'; });
+                if (!formulaCfgs.length) return '-';
+                const parts = formulaCfgs.slice(0, 2).map(function(cfg) {
+                    const v = activeComputed[cfg.key];
+                    if (v === undefined || v === '') return '';
+                    const isNum = typeof v === 'number' || (!isNaN(parseFloat(v)) && String(v).trim() !== '');
+                    return String(v) + (isNum && cfg.unit ? cfg.unit : '');
+                }).filter(Boolean);
+                return parts.length ? parts.join(' / ') : '-';
+            }
+
+            function persistActiveRecord(status) {
+                recalculateAll();
+                const records = EmrEngine.getRecords();
+                const actor = RehabStore.getCurrentActor();
+                const now = RehabStore.formatNow();
+
+                activeRecord.status = status;
+                activeRecord.values = Object.assign({}, activeValues);
+                activeRecord.computed = Object.assign({}, activeComputed);
+                activeRecord.summaryScore = buildSummaryScore();
+                activeRecord.updatedAt = now;
+                if (!activeRecord.createdBy) activeRecord.createdBy = actor ? actor.name : '李医生';
+
+                if (activeRecord.id) {
+                    const idx = records.findIndex(function(r) { return r.id === activeRecord.id; });
+                    if (idx !== -1) records[idx] = activeRecord;
+                    else records.unshift(activeRecord);
+                } else {
+                    activeRecord.id = EmrEngine.nextId('EMRR', records);
+                    activeRecord.createdAt = now;
+                    records.unshift(activeRecord);
+                }
+
+                EmrEngine.saveRecords(records);
+                renderFillSummary();
+                showToast(status === 'submitted' ? '评估文书已提交归档' : '草稿已保存');
+            }
+
+            document.getElementById('saveDraftBtn').addEventListener('click', function() {
+                persistActiveRecord('draft');
+            });
+            document.getElementById('submitDocBtn').addEventListener('click', function() {
+                persistActiveRecord('submitted');
+            });
+            document.getElementById('printDocBtn').addEventListener('click', function() {
+                window.print();
+            });
+            document.getElementById('backRecListBtn').addEventListener('click', function() {
+                fillView.classList.remove('is-open');
+                listView.style.display = 'block';
+                initFilterOptions();
+                renderRecordsList();
+            });
+
+            /* 支持通过 URL 参数 ?patientId=xxx 快速过滤或打开 */
+            const params = new URLSearchParams(window.location.search);
+            const urlPatientId = params.get('patientId');
+            if (urlPatientId) {
+                const p = getPatients().find(function(item) { return item.id === urlPatientId; });
+                if (p) document.getElementById('patientFilter').value = p.name;
+            }
+
+            initFilterOptions();
+            renderRecordsList();
+        })();
+    </script>
+</body>
+</html>

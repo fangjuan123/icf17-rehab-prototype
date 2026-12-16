@@ -3,7 +3,7 @@
  * 纯前端演示数据层（localStorage），供各原型页面共享联动
  */
 (function(window) {
-    const STORE_VERSION = 'v2_20261211_p16';
+    const STORE_VERSION = 'v2_20261215_p20';
     const KEYS = {
         VERSION: 'rehab_v2_version',
         CURRENT_USER: 'rehab_v2_current_user',
@@ -53,6 +53,39 @@
         '每周3次',
         '每周5次',
         '每周1次'
+    ];
+
+    const SCHEDULE_MODE_LABELS = {
+        exclusive: '一对一独占',
+        batch: '一对多班次'
+    };
+
+    const SHIFT_LABELS = {
+        morning: '上午班（08:00-12:00）',
+        afternoon: '下午班（14:00-17:30）'
+    };
+
+    const SHIFT_SHORT_LABELS = {
+        morning: '上午班',
+        afternoon: '下午班'
+    };
+
+    const EXCLUSIVE_TIME_SLOTS = [
+        { value: '08:00-08:30', startTime: '08:00', endTime: '08:30', shift: 'morning' },
+        { value: '08:30-09:00', startTime: '08:30', endTime: '09:00', shift: 'morning' },
+        { value: '09:00-09:30', startTime: '09:00', endTime: '09:30', shift: 'morning' },
+        { value: '09:30-10:00', startTime: '09:30', endTime: '10:00', shift: 'morning' },
+        { value: '10:00-10:30', startTime: '10:00', endTime: '10:30', shift: 'morning' },
+        { value: '10:30-11:00', startTime: '10:30', endTime: '11:00', shift: 'morning' },
+        { value: '11:00-11:30', startTime: '11:00', endTime: '11:30', shift: 'morning' },
+        { value: '11:30-12:00', startTime: '11:30', endTime: '12:00', shift: 'morning' },
+        { value: '14:00-14:30', startTime: '14:00', endTime: '14:30', shift: 'afternoon' },
+        { value: '14:30-15:00', startTime: '14:30', endTime: '15:00', shift: 'afternoon' },
+        { value: '15:00-15:30', startTime: '15:00', endTime: '15:30', shift: 'afternoon' },
+        { value: '15:30-16:00', startTime: '15:30', endTime: '16:00', shift: 'afternoon' },
+        { value: '16:00-16:30', startTime: '16:00', endTime: '16:30', shift: 'afternoon' },
+        { value: '16:30-17:00', startTime: '16:30', endTime: '17:00', shift: 'afternoon' },
+        { value: '17:00-17:30', startTime: '17:00', endTime: '17:30', shift: 'afternoon' }
     ];
 
     const DEFAULT_QUALIFIER_CRITERIA = {
@@ -134,14 +167,16 @@
     ];
 
     const DEFAULT_TREATMENT_ITEMS = [
-        { id: 'TI001', code: 'PT-YD01', name: '运动功能训练', category: '运动治疗', billingUnit: '次', duration: 30, price: 80, defaultFrequency: '每日1次', equipmentType: '运动训练设备', hisItemCode: 'HIS-340100001', medicareCode: '34010000100', status: 'active', description: '针对肌力、平衡与躯干控制的综合运动功能训练。' },
-        { id: 'TI002', code: 'PT-GJ01', name: '关节松动训练', category: '物理治疗', billingUnit: '次', duration: 30, price: 60, defaultFrequency: '隔日1次', equipmentType: '关节康复设备', hisItemCode: 'HIS-340100002', medicareCode: '34010000200', status: 'active', description: '改善关节活动度、缓解关节挛缩与粘连。' },
-        { id: 'TI003', code: 'PT-BX01', name: '步行功能训练', category: '运动治疗', billingUnit: '次', duration: 30, price: 90, defaultFrequency: '每日1次', equipmentType: '减重步态设备', hisItemCode: 'HIS-340100003', medicareCode: '34010000300', status: 'active', description: '立位平衡、重心转移及步态矫正训练。' },
-        { id: 'TI004', code: 'OT-RC01', name: '作业治疗（ADL训练）', category: '作业治疗', billingUnit: '次', duration: 40, price: 100, defaultFrequency: '每日1次', equipmentType: '作业训练设备', hisItemCode: 'HIS-340100004', medicareCode: '34010000400', status: 'active', description: '穿脱衣、盥洗、如厕与日常事务独立性训练。' },
-        { id: 'TI005', code: 'PT-WL01', name: '中频脉冲电治疗', category: '物理因子', billingUnit: '次', duration: 20, price: 50, defaultFrequency: '每日1次', equipmentType: '电疗设备', hisItemCode: 'HIS-340100005', medicareCode: '34010000500', status: 'active', description: '缓解局部疼痛与肌肉痉挛，促进血液循环。' },
-        { id: 'TI006', code: 'RN-PN01', name: '膀胱功能康复训练', category: '专科护理', billingUnit: '次', duration: 25, price: 70, defaultFrequency: '每日2次', equipmentType: '生物反馈仪', hisItemCode: 'HIS-340100006', medicareCode: '34010000600', status: 'active', description: '间歇导尿指导、盆底肌训练及排尿节律重建。' },
-        { id: 'TI007', code: 'ST-TY01', name: '吞咽功能障碍训练', category: '言语吞咽', billingUnit: '次', duration: 30, price: 85, defaultFrequency: '每日1次', equipmentType: '吞咽电刺激仪', hisItemCode: 'HIS-340100007', medicareCode: '34010000700', status: 'active', description: '口颜面肌群训练、吞咽反射促进及进食代偿指导。' },
-        { id: 'TI008', code: 'PS-XL01', name: '心理与睡眠康复干预', category: '心理治疗', billingUnit: '次', duration: 30, price: 65, defaultFrequency: '每周3次', equipmentType: '无专用设备', hisItemCode: 'HIS-340100008', medicareCode: '34010000800', status: 'active', description: '情绪疏导、睡眠行为认知干预及社交适应训练。' }
+        { id: 'TI001', code: 'PT-YD01', name: '运动功能训练', shortName: '运动', category: '运动治疗', scheduleMode: 'exclusive', billingUnit: '次', duration: 30, price: 80, defaultFrequency: '每日1次', equipmentType: '运动训练设备', hisItemCode: 'HIS-340100001', medicareCode: '34010000100', status: 'active', description: '针对肌力、平衡与躯干控制的综合运动功能训练。' },
+        { id: 'TI002', code: 'PT-GJ01', name: '关节松动训练', shortName: '松动', category: '物理治疗', scheduleMode: 'exclusive', billingUnit: '次', duration: 30, price: 60, defaultFrequency: '隔日1次', equipmentType: '关节康复设备', hisItemCode: 'HIS-340100002', medicareCode: '34010000200', status: 'active', description: '改善关节活动度、缓解关节挛缩与粘连。' },
+        { id: 'TI003', code: 'PT-BX01', name: '步行功能训练', shortName: '步行', category: '运动治疗', scheduleMode: 'exclusive', billingUnit: '次', duration: 30, price: 90, defaultFrequency: '每日1次', equipmentType: '减重步态设备', hisItemCode: 'HIS-340100003', medicareCode: '34010000300', status: 'active', description: '立位平衡、重心转移及步态矫正训练。' },
+        { id: 'TI004', code: 'OT-RC01', name: '作业治疗（ADL训练）', shortName: '作业', category: '作业治疗', scheduleMode: 'exclusive', billingUnit: '次', duration: 40, price: 100, defaultFrequency: '每日1次', equipmentType: '作业训练设备', hisItemCode: 'HIS-340100004', medicareCode: '34010000400', status: 'active', description: '穿脱衣、盥洗、如厕与日常事务独立性训练。' },
+        { id: 'TI005', code: 'PT-WL01', name: '中频脉冲电治疗', shortName: '中频', category: '物理因子', scheduleMode: 'batch', billingUnit: '次', duration: 20, price: 50, defaultFrequency: '每日1次', equipmentType: '电疗设备', hisItemCode: 'HIS-340100005', medicareCode: '34010000500', status: 'active', description: '缓解局部疼痛与肌肉痉挛，促进血液循环。' },
+        { id: 'TI006', code: 'RN-PN01', name: '膀胱功能康复训练', shortName: '膀胱', category: '专科护理', scheduleMode: 'exclusive', billingUnit: '次', duration: 25, price: 70, defaultFrequency: '每日2次', equipmentType: '生物反馈仪', hisItemCode: 'HIS-340100006', medicareCode: '34010000600', status: 'active', description: '间歇导尿指导、盆底肌训练及排尿节律重建。' },
+        { id: 'TI007', code: 'ST-TY01', name: '吞咽功能障碍训练', shortName: '吞咽', category: '言语吞咽', scheduleMode: 'exclusive', billingUnit: '次', duration: 30, price: 85, defaultFrequency: '每日1次', equipmentType: '吞咽电刺激仪', hisItemCode: 'HIS-340100007', medicareCode: '34010000700', status: 'active', description: '口颜面肌群训练、吞咽反射促进及进食代偿指导。' },
+        { id: 'TI008', code: 'PS-XL01', name: '心理与睡眠康复干预', shortName: '心理', category: '心理治疗', scheduleMode: 'exclusive', billingUnit: '次', duration: 30, price: 65, defaultFrequency: '每周3次', equipmentType: '无专用设备', hisItemCode: 'HIS-340100008', medicareCode: '34010000800', status: 'active', description: '情绪疏导、睡眠行为认知干预及社交适应训练。' },
+        { id: 'TI009', code: 'TCM-TN01', name: '中医推拿治疗', shortName: '推拿', category: '中医理疗', scheduleMode: 'exclusive', billingUnit: '次', duration: 30, price: 90, defaultFrequency: '每日1次', equipmentType: '无专用设备', hisItemCode: 'HIS-340100009', medicareCode: '34010000900', status: 'active', description: '一对一手法推拿松解软组织、缓解疼痛与肢体僵硬。' },
+        { id: 'TI010', code: 'TCM-ZJ01', name: '针灸治疗', shortName: '针灸', category: '中医理疗', scheduleMode: 'batch', billingUnit: '次', duration: 30, price: 75, defaultFrequency: '每日1次', equipmentType: '无专用设备', hisItemCode: 'HIS-340100010', medicareCode: '34010001000', status: 'active', description: '针刺留针治疗，支持同一班次多床位并行接诊。' }
     ];
 
     const DEFAULT_DEVICES = [
@@ -884,6 +919,7 @@
                     id: 'PI001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练',
                     sourceType: 'auto', status: 'active',
                     frequency: '每日1次',
+                    defaultTherapistId: 4, defaultTherapistName: '周治疗师',
                     sources: [
                         { code: 'b455', name: '运动耐受功能', score: 2 },
                         { code: 'b710', name: '关节活动功能', score: 2 },
@@ -901,6 +937,7 @@
                     id: 'PI002', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练',
                     sourceType: 'auto', status: 'active',
                     frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
                     sources: [
                         { code: 'd450', name: '步行', score: 2 },
                         { code: 'd465', name: '利用设备到处移动', score: 2 }
@@ -915,6 +952,7 @@
                     id: 'PI003', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）',
                     sourceType: 'auto', status: 'active',
                     frequency: '每日1次',
+                    defaultTherapistId: 4, defaultTherapistName: '周治疗师',
                     sources: [
                         { code: 'd230', name: '执行日常事务', score: 2 },
                         { code: 'd510', name: '盥洗自身', score: 2 },
@@ -931,6 +969,7 @@
                     id: 'PI004', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练',
                     sourceType: 'auto', status: 'active',
                     frequency: '隔日1次',
+                    defaultTherapistId: 4, defaultTherapistName: '周治疗师',
                     sources: [
                         { code: 'b710', name: '关节活动功能', score: 2 }
                     ],
@@ -941,9 +980,22 @@
                     stoppedBy: ''
                 },
                 {
+                    id: 'PI004_ZJ', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+                    sourceType: 'manual', status: 'active',
+                    frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
+                    sources: [],
+                    implementation: '偏瘫侧上肢及下肢经络针刺留针30分钟。',
+                    startTime: daysOffset(-4) + ' 09:00:00',
+                    createdBy: '王师长',
+                    stopTime: '',
+                    stoppedBy: ''
+                },
+                {
                     id: 'PI004_S', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗',
                     sourceType: 'manual', status: 'disabled',
                     frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
                     sources: [],
                     implementation: '左肩周疼痛区域中频理疗镇痛（每次20分钟）。',
                     startTime: daysOffset(-9) + ' 09:30:00',
@@ -971,6 +1023,7 @@
                     id: 'PI005', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练',
                     sourceType: 'auto', status: 'active',
                     frequency: '每日1次',
+                    defaultTherapistId: 4, defaultTherapistName: '周治疗师',
                     sources: [
                         { code: 'b455', name: '运动耐受功能', score: 2 },
                         { code: 'b730', name: '肌肉力量功能', score: 2 },
@@ -982,6 +1035,7 @@
                     id: 'PI006', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练',
                     sourceType: 'auto', status: 'active',
                     frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
                     sources: [
                         { code: 'd450', name: '步行', score: 2 },
                         { code: 'd465', name: '利用设备到处移动', score: 1 }
@@ -1003,6 +1057,131 @@
             history: [
                 { id: 'HIS003', action: '自动匹配', updatedBy: '系统映射', updatedAt: hoursAgo(346), summary: '由 ICF-17 初评结果自动映射并去重生成 3 项候选康复项目，待确认匹配项目。' }
             ]
+        },
+        {
+            id: 'PRSP003', patientId: 'RP002', assessmentId: 'AS003', timepoint: 'initial',
+            status: 'confirmed',
+            mappedAt: hoursAgo(40), confirmedAt: hoursAgo(36),
+            updatedBy: '王师长', updatedAt: hoursAgo(36),
+            items: [
+                {
+                    id: 'PI008', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 4, defaultTherapistName: '周治疗师',
+                    sources: [], implementation: '髋周软组织松解及下肢肌群放松推拿。',
+                    startTime: daysOffset(-2) + ' 09:00:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI009', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练',
+                    sourceType: 'auto', status: 'active', frequency: '隔日1次',
+                    defaultTherapistId: 3, defaultTherapistName: '王师长',
+                    sources: [{ code: 'b710', name: '关节活动功能', score: 2 }],
+                    implementation: '髋关节及膝关节轻柔活动度松动训练。',
+                    startTime: daysOffset(-2) + ' 09:00:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI010', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
+                    sources: [], implementation: '术侧下肢循经针刺消肿止痛。',
+                    startTime: daysOffset(-2) + ' 09:00:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                }
+            ],
+            history: [
+                { id: 'HIS005', action: '生成计划', updatedBy: '王师长', updatedAt: hoursAgo(36), summary: '确认生成康复治疗计划（中医推拿治疗、关节松动训练、针灸治疗）。' }
+            ]
+        },
+        {
+            id: 'PRSP004', patientId: 'RP003', assessmentId: 'AS004', timepoint: 'initial',
+            status: 'confirmed',
+            mappedAt: hoursAgo(32), confirmedAt: hoursAgo(28),
+            updatedBy: '王师长', updatedAt: hoursAgo(28),
+            items: [
+                {
+                    id: 'PI011', treatmentItemId: 'TI007', treatmentItemName: '吞咽功能障碍训练',
+                    sourceType: 'auto', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 3, defaultTherapistName: '王师长',
+                    sources: [{ code: 'd550', name: '吃', score: 3 }],
+                    implementation: '吞咽反射诱发与冰刺激训练，进食体位指导。',
+                    startTime: daysOffset(-1) + ' 09:00:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI012', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
+                    sources: [], implementation: '醒脑开窍与吞咽相关穴位针刺。',
+                    startTime: daysOffset(-1) + ' 09:00:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI013', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
+                    sources: [], implementation: '患侧肢体低中频神经肌肉电刺激。',
+                    startTime: daysOffset(-1) + ' 09:00:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                }
+            ],
+            history: [
+                { id: 'HIS006', action: '生成计划', updatedBy: '王师长', updatedAt: hoursAgo(28), summary: '确认生成康复治疗计划（吞咽功能障碍训练、针灸治疗、中频脉冲电治疗）。' }
+            ]
+        },
+        {
+            id: 'PRSP005', patientId: 'RP005', assessmentId: 'AS008', timepoint: 'initial',
+            status: 'confirmed',
+            mappedAt: hoursAgo(20), confirmedAt: hoursAgo(18),
+            updatedBy: '王师长', updatedAt: hoursAgo(18),
+            items: [
+                {
+                    id: 'PI014', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 4, defaultTherapistName: '周治疗师',
+                    sources: [], implementation: '左上肢肩肘腕推拿松解。',
+                    startTime: daysOffset(0) + ' 08:30:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI015', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练',
+                    sourceType: 'auto', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 3, defaultTherapistName: '王师长',
+                    sources: [{ code: 'b730', name: '肌肉力量功能', score: 2 }],
+                    implementation: '左上肢肌力抗阻及平衡稳定性训练。',
+                    startTime: daysOffset(0) + ' 08:30:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI016', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
+                    sources: [], implementation: '左上肢中频理疗促进神经传导。',
+                    startTime: daysOffset(0) + ' 08:30:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                }
+            ],
+            history: [
+                { id: 'HIS007', action: '生成计划', updatedBy: '王师长', updatedAt: hoursAgo(18), summary: '确认生成康复治疗计划（中医推拿治疗、运动功能训练、中频脉冲电治疗）。' }
+            ]
+        },
+        {
+            id: 'PRSP006', patientId: 'RP006', assessmentId: 'AS006', timepoint: 'initial',
+            status: 'confirmed',
+            mappedAt: hoursAgo(22), confirmedAt: hoursAgo(20),
+            updatedBy: '王师长', updatedAt: hoursAgo(20),
+            items: [
+                {
+                    id: 'PI017', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练',
+                    sourceType: 'auto', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 3, defaultTherapistName: '王师长',
+                    sources: [{ code: 'b710', name: '关节活动功能', score: 2 }],
+                    implementation: '右踝关节背屈跖屈松动及本体感觉训练。',
+                    startTime: daysOffset(0) + ' 08:30:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                },
+                {
+                    id: 'PI018', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+                    sourceType: 'manual', status: 'active', frequency: '每日1次',
+                    defaultTherapistId: 5, defaultTherapistName: '郑治疗师',
+                    sources: [], implementation: '右踝周消肿活血针刺。',
+                    startTime: daysOffset(0) + ' 08:30:00', createdBy: '王师长', stopTime: '', stoppedBy: ''
+                }
+            ],
+            history: [
+                { id: 'HIS008', action: '生成计划', updatedBy: '王师长', updatedAt: hoursAgo(20), summary: '确认生成康复治疗计划（关节松动训练、针灸治疗）。' }
+            ]
         }
     ];
 
@@ -1010,6 +1189,7 @@
         {
             id: 'DO001', prspId: 'PRSP001', prspItemId: 'PI001', patientId: 'RP001',
             treatmentItemId: 'TI001', treatmentItemName: '运动功能训练',
+            scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00',
             therapistId: 4, therapistName: '周治疗师',
             dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(38),
             frequency: '每日1次', startDate: daysOffset(-2), totalCount: 5,
@@ -1019,6 +1199,7 @@
         {
             id: 'DO002', prspId: 'PRSP001', prspItemId: 'PI002', patientId: 'RP001',
             treatmentItemId: 'TI003', treatmentItemName: '步行功能训练',
+            scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:00', endTime: '14:30',
             therapistId: 5, therapistName: '郑治疗师',
             dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(38),
             frequency: '每日1次', startDate: daysOffset(-1), totalCount: 4,
@@ -1028,27 +1209,126 @@
         {
             id: 'DO003', prspId: 'PRSP001', prspItemId: 'PI003', patientId: 'RP001',
             treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）',
+            scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30',
             therapistId: 4, therapistName: '周治疗师',
             dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(36),
             frequency: '每日1次', startDate: daysOffset(0), totalCount: 3,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO004', prspId: '', prspItemId: '', patientId: 'RP002',
+            treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗',
+            scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30',
+            therapistId: 4, therapistName: '周治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(12),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 3,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO005', prspId: '', prspItemId: '', patientId: 'RP001',
+            treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+            scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '',
+            therapistId: 5, therapistName: '郑治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(10),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 2,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO006', prspId: '', prspItemId: '', patientId: 'RP002',
+            treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+            scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '',
+            therapistId: 5, therapistName: '郑治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(10),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 2,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO007', prspId: '', prspItemId: '', patientId: 'RP003',
+            treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+            scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '',
+            therapistId: 5, therapistName: '郑治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(9),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 2,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO008', prspId: '', prspItemId: '', patientId: 'RP006',
+            treatmentItemId: 'TI010', treatmentItemName: '针灸治疗',
+            scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '',
+            therapistId: 5, therapistName: '郑治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(9),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 1,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO009', prspId: '', prspItemId: '', patientId: 'RP005',
+            treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗',
+            scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:30', endTime: '15:00',
+            therapistId: 4, therapistName: '周治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(8),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 2,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO010', prspId: '', prspItemId: '', patientId: 'RP003',
+            treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗',
+            scheduleMode: 'batch', shift: 'afternoon', startTime: '', endTime: '',
+            therapistId: 5, therapistName: '郑治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(6),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 2,
+            sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
+            status: 'pending'
+        },
+        {
+            id: 'DO011', prspId: '', prspItemId: '', patientId: 'RP005',
+            treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗',
+            scheduleMode: 'batch', shift: 'afternoon', startTime: '', endTime: '',
+            therapistId: 5, therapistName: '郑治疗师',
+            dispatchedBy: 3, dispatchedByName: '王师长', dispatchedAt: hoursAgo(6),
+            frequency: '每日1次', startDate: daysOffset(0), totalCount: 2,
             sourceType: 'PRSP_LOCAL', hisOrderId: '', hisOrderStatus: '',
             status: 'pending'
         }
     ];
 
     const DEFAULT_REHAB_TASKS = [
-        { id: 'RT001', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(-2), seqNo: 1, status: 'completed', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT002', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(-1), seqNo: 2, status: 'completed', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT003', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(0), seqNo: 3, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT004', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(1), seqNo: 4, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT005', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(2), seqNo: 5, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT006', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(-1), seqNo: 1, status: 'completed', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT007', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 2, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT008', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(1), seqNo: 3, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT009', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(2), seqNo: 4, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT010', dispatchId: 'DO003', patientId: 'RP001', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT011', dispatchId: 'DO003', patientId: 'RP001', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
-        { id: 'RT012', dispatchId: 'DO003', patientId: 'RP001', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(2), seqNo: 3, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' }
+        { id: 'RT001', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(-2), seqNo: 1, status: 'completed', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT002', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(-1), seqNo: 2, status: 'completed', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT003', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(0), seqNo: 3, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT004', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(1), seqNo: 4, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT005', dispatchId: 'DO001', patientId: 'RP001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(2), seqNo: 5, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT006', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:00', endTime: '14:30', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(-1), seqNo: 1, status: 'completed', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT007', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:00', endTime: '14:30', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 2, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT008', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:00', endTime: '14:30', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(1), seqNo: 3, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT009', dispatchId: 'DO002', patientId: 'RP001', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:00', endTime: '14:30', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(2), seqNo: 4, status: 'accepted', accepted: true, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT010', dispatchId: 'DO003', patientId: 'RP001', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT011', dispatchId: 'DO003', patientId: 'RP001', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT012', dispatchId: 'DO003', patientId: 'RP001', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(2), seqNo: 3, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT013', dispatchId: 'DO004', patientId: 'RP002', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗', scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT014', dispatchId: 'DO004', patientId: 'RP002', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗', scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT015', dispatchId: 'DO005', patientId: 'RP001', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT016', dispatchId: 'DO006', patientId: 'RP002', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT017', dispatchId: 'DO007', patientId: 'RP003', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT018', dispatchId: 'DO008', patientId: 'RP006', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT019', dispatchId: 'DO009', patientId: 'RP005', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:30', endTime: '15:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT020', dispatchId: 'DO010', patientId: 'RP003', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗', scheduleMode: 'batch', shift: 'afternoon', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT021', dispatchId: 'DO011', patientId: 'RP005', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗', scheduleMode: 'batch', shift: 'afternoon', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT022', dispatchId: 'DO005', patientId: 'RP001', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT023', dispatchId: 'DO006', patientId: 'RP002', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT024', dispatchId: 'DO007', patientId: 'RP003', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT025', dispatchId: 'DO009', patientId: 'RP005', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:30', endTime: '15:00', therapistId: 4, therapistName: '周治疗师', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT026', dispatchId: 'DO012', patientId: 'RP003', treatmentItemId: 'TI007', treatmentItemName: '吞咽功能障碍训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30', therapistId: 3, therapistName: '王师长', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT027', dispatchId: 'DO012', patientId: 'RP003', treatmentItemId: 'TI007', treatmentItemName: '吞咽功能障碍训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30', therapistId: 3, therapistName: '王师长', scheduledDate: daysOffset(1), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT028', dispatchId: 'DO013', patientId: 'RP006', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 3, therapistName: '王师长', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT029', dispatchId: 'DO014', patientId: 'RP005', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '15:00', endTime: '15:30', therapistId: 3, therapistName: '王师长', scheduledDate: daysOffset(0), seqNo: 1, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' },
+        { id: 'RT030', dispatchId: 'DO013', patientId: 'RP006', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 3, therapistName: '王师长', scheduledDate: daysOffset(2), seqNo: 2, status: 'pending', accepted: false, sourceType: 'PRSP_LOCAL', hisOrderId: '' }
     ];
 
     const DEFAULT_EXECUTION_RECORDS = [
@@ -1209,13 +1489,21 @@
                 writeJson(KEYS.TREATMENT_ITEMS, DEFAULT_TREATMENT_ITEMS);
             } else {
                 const defFreqMap = {};
-                DEFAULT_TREATMENT_ITEMS.forEach(function(d) { defFreqMap[d.id] = d.defaultFrequency || '每日1次'; });
+                const defModeMap = {};
+                const defShortMap = {};
+                DEFAULT_TREATMENT_ITEMS.forEach(function(d) {
+                    defFreqMap[d.id] = d.defaultFrequency || '每日1次';
+                    defModeMap[d.id] = d.scheduleMode || 'exclusive';
+                    defShortMap[d.id] = d.shortName || d.name.slice(0, 2);
+                });
                 const backfilledItems = readJson(KEYS.TREATMENT_ITEMS, []).map(function(t) {
                     return Object.assign({}, t, {
-                        defaultFrequency: t.defaultFrequency || defFreqMap[t.id] || '每日1次'
+                        defaultFrequency: t.defaultFrequency || defFreqMap[t.id] || '每日1次',
+                        scheduleMode: t.scheduleMode || defModeMap[t.id] || 'exclusive',
+                        shortName: t.shortName || defShortMap[t.id] || String(t.name || '').slice(0, 2)
                     });
                 });
-                writeJson(KEYS.TREATMENT_ITEMS, backfilledItems);
+                writeJson(KEYS.TREATMENT_ITEMS, mergeMissingById(backfilledItems, DEFAULT_TREATMENT_ITEMS, 'id'));
             }
             if (!localStorage.getItem(KEYS.DEVICES)) writeJson(KEYS.DEVICES, DEFAULT_DEVICES);
             if (!localStorage.getItem(KEYS.ICF_ITEMS)) writeJson(KEYS.ICF_ITEMS, DEFAULT_ICF_ITEMS);
@@ -1275,8 +1563,38 @@
                 const cleanedPlans = readJson(KEYS.PRSP_PLANS, []).filter(function(pl) { return validPatientIds.has(pl.patientId); });
                 writeJson(KEYS.PRSP_PLANS, backfillPrspPlans(cleanedPlans));
             }
-            if (!localStorage.getItem(KEYS.DISPATCH_ORDERS)) writeJson(KEYS.DISPATCH_ORDERS, DEFAULT_DISPATCH_ORDERS);
-            if (!localStorage.getItem(KEYS.REHAB_TASKS)) writeJson(KEYS.REHAB_TASKS, DEFAULT_REHAB_TASKS);
+            if (!localStorage.getItem(KEYS.DISPATCH_ORDERS)) {
+                writeJson(KEYS.DISPATCH_ORDERS, DEFAULT_DISPATCH_ORDERS);
+            } else {
+                const defOrderMap = {};
+                DEFAULT_DISPATCH_ORDERS.forEach(function(d) { defOrderMap[d.id] = d; });
+                const backfilledOrders = readJson(KEYS.DISPATCH_ORDERS, []).map(function(o) {
+                    const def = defOrderMap[o.id] || {};
+                    return Object.assign({}, o, {
+                        scheduleMode: o.scheduleMode || def.scheduleMode || 'exclusive',
+                        shift: o.shift || def.shift || 'morning',
+                        startTime: o.startTime !== undefined ? o.startTime : (def.startTime || ''),
+                        endTime: o.endTime !== undefined ? o.endTime : (def.endTime || '')
+                    });
+                });
+                writeJson(KEYS.DISPATCH_ORDERS, mergeMissingById(backfilledOrders, DEFAULT_DISPATCH_ORDERS, 'id'));
+            }
+            if (!localStorage.getItem(KEYS.REHAB_TASKS)) {
+                writeJson(KEYS.REHAB_TASKS, DEFAULT_REHAB_TASKS);
+            } else {
+                const defTaskMap = {};
+                DEFAULT_REHAB_TASKS.forEach(function(d) { defTaskMap[d.id] = d; });
+                const backfilledTasks = readJson(KEYS.REHAB_TASKS, []).map(function(t) {
+                    const def = defTaskMap[t.id] || {};
+                    return Object.assign({}, t, {
+                        scheduleMode: t.scheduleMode || def.scheduleMode || 'exclusive',
+                        shift: t.shift || def.shift || (t.startTime && t.startTime >= '13:00' ? 'afternoon' : 'morning'),
+                        startTime: t.startTime !== undefined ? t.startTime : (def.startTime || ''),
+                        endTime: t.endTime !== undefined ? t.endTime : (def.endTime || '')
+                    });
+                });
+                writeJson(KEYS.REHAB_TASKS, mergeMissingById(backfilledTasks, DEFAULT_REHAB_TASKS, 'id'));
+            }
             if (!localStorage.getItem(KEYS.EXECUTION_RECORDS)) writeJson(KEYS.EXECUTION_RECORDS, DEFAULT_EXECUTION_RECORDS);
             if (!localStorage.getItem(KEYS.BILLING_LEDGER)) writeJson(KEYS.BILLING_LEDGER, DEFAULT_BILLING_LEDGER);
             if (!localStorage.getItem(KEYS.NOTIFICATIONS)) {
@@ -1872,6 +2190,8 @@
                 const isDis = it.status === 'disabled';
                 return Object.assign({}, it, {
                     frequency: freq,
+                    defaultTherapistId: it.defaultTherapistId !== undefined ? it.defaultTherapistId : (defIt.defaultTherapistId || ''),
+                    defaultTherapistName: it.defaultTherapistName !== undefined ? it.defaultTherapistName : (defIt.defaultTherapistName || ''),
                     startTime: it.startTime ? fallbackDtSec(it.startTime) : (defIt.startTime || fallbackDtSec(plan.confirmedAt || plan.updatedAt)),
                     createdBy: it.createdBy || defIt.createdBy || fallbackCreator,
                     stopTime: isDis ? fallbackDtSec(it.stopTime || defIt.stopTime || plan.updatedAt) : '',
@@ -2250,6 +2570,178 @@
         }
     }
 
+    function getTreatmentShortName(itemIdOrName) {
+        if (!itemIdOrName) return '';
+        const items = readJson(KEYS.TREATMENT_ITEMS, DEFAULT_TREATMENT_ITEMS);
+        const found = items.find(function(i) { return i.id === itemIdOrName || i.name === itemIdOrName; });
+        if (found) return found.shortName || String(found.name || '').slice(0, 2);
+        return String(itemIdOrName).replace(/(功能训练|治疗|干预|训练|（.*）)/g, '').slice(0, 3) || String(itemIdOrName).slice(0, 2);
+    }
+
+    function findNextAvailableSlot(tasks, therapistId, patientId, dateStr, durationMin, preferredShift) {
+        const dur = parseInt(durationMin, 10) || 30;
+        const ranges = preferredShift === 'afternoon'
+            ? [[14 * 60, 17 * 60 + 30], [8 * 60, 12 * 60]]
+            : [[8 * 60 + 30, 12 * 60], [14 * 60, 17 * 60 + 30]];
+
+        for (let r = 0; r < ranges.length; r++) {
+            const [rStart, rEnd] = ranges[r];
+            for (let m = rStart; m + dur <= rEnd; m += 30) {
+                const sH = String(Math.floor(m / 60)).padStart(2, '0');
+                const sM = String(m % 60).padStart(2, '0');
+                const st = sH + ':' + sM;
+                const et = addMinutesToTime(st, dur);
+                const check = checkScheduleConflict(tasks, {
+                    scheduledDate: dateStr,
+                    scheduleMode: 'exclusive',
+                    shift: m >= 13 * 60 ? 'afternoon' : 'morning',
+                    startTime: st,
+                    endTime: et,
+                    therapistId: therapistId,
+                    patientId: patientId,
+                    treatmentItemId: ''
+                });
+                if (!check.hasConflict) {
+                    return { startTime: st, endTime: et, shift: m >= 13 * 60 ? 'afternoon' : 'morning' };
+                }
+            }
+        }
+        return { startTime: '09:00', endTime: addMinutesToTime('09:00', dur), shift: 'morning' };
+    }
+
+    function getPlanItemDefaultTherapist(patientId, treatmentItemId) {
+        if (!patientId || !treatmentItemId) return null;
+        const plans = readJson(KEYS.PRSP_PLANS, []);
+        const plan = plans.find(function(p) { return p && p.patientId === patientId; });
+        if (!plan || !Array.isArray(plan.items)) return null;
+        const activeMatch = plan.items.find(function(i) {
+            return i.status !== 'disabled' && i.treatmentItemId === treatmentItemId && i.defaultTherapistId;
+        });
+        const item = activeMatch || plan.items.find(function(i) {
+            return i.treatmentItemId === treatmentItemId && i.defaultTherapistId;
+        });
+        if (!item) return null;
+        return {
+            therapistId: item.defaultTherapistId,
+            therapistName: item.defaultTherapistName || ''
+        };
+    }
+
+    function timeToMinutes(hhmm) {
+        if (!hhmm || typeof hhmm !== 'string') return -1;
+        const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return -1;
+        return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    function addMinutesToTime(hhmm, deltaMin) {
+        const base = timeToMinutes(hhmm);
+        if (base < 0) return '';
+        const total = Math.max(0, Math.min(23 * 60 + 59, base + (parseInt(deltaMin, 10) || 30)));
+        const h = String(Math.floor(total / 60)).padStart(2, '0');
+        const m = String(total % 60).padStart(2, '0');
+        return h + ':' + m;
+    }
+
+    function getTaskScheduleMode(task) {
+        if (!task) return 'exclusive';
+        if (task.scheduleMode === 'batch' || task.scheduleMode === 'exclusive') return task.scheduleMode;
+        const items = readJson(KEYS.TREATMENT_ITEMS, DEFAULT_TREATMENT_ITEMS);
+        const found = items.find(function(i) { return i.id === task.treatmentItemId || i.name === task.treatmentItemName; });
+        return (found && found.scheduleMode) || 'exclusive';
+    }
+
+    function getTaskShift(task) {
+        if (!task) return 'morning';
+        if (task.shift === 'morning' || task.shift === 'afternoon') return task.shift;
+        if (task.startTime && task.startTime >= '13:00') return 'afternoon';
+        return 'morning';
+    }
+
+    function formatTaskScheduleText(task) {
+        if (!task) return '-';
+        const date = task.scheduledDate || (task.scheduledDateTime ? String(task.scheduledDateTime).slice(0, 10) : '');
+        const mode = getTaskScheduleMode(task);
+        if (mode === 'batch') {
+            const shiftLabel = SHIFT_SHORT_LABELS[getTaskShift(task)] || '上午班';
+            return (date ? (date + ' ') : '') + shiftLabel + '（一对多）';
+        }
+        if (task.startTime && task.endTime) {
+            return (date ? (date + ' ') : '') + task.startTime + '-' + task.endTime + '（一对一）';
+        }
+        if (task.scheduledDateTime) return task.scheduledDateTime;
+        return date || '-';
+    }
+
+    /**
+     * 双模式排班冲突校验：
+     * - 一对一独占（exclusive）：同一治疗师在同一日期精确时段内不可与另一条一对一独占任务重叠；
+     *   同一患者在同一日期精确时段内也不可同时排两条一对一独占任务。
+     * - 一对多班次（batch）：同一治疗师在同一班次允许并行接诊多名患者，不报时间重叠冲突；
+     *   仅防止“同一患者 + 同一项目 + 同一治疗师 + 同一班次”完全重复排入。
+     */
+    function checkScheduleConflict(tasks, candidate, ignoreTaskId) {
+        const list = (tasks || []).filter(function(t) {
+            if (!t || t.status === 'cancelled') return false;
+            if (ignoreTaskId && t.id === ignoreTaskId) return false;
+            return t.scheduledDate === candidate.scheduledDate;
+        });
+
+        const mode = candidate.scheduleMode || 'exclusive';
+        if (mode === 'batch') {
+            const dup = list.find(function(t) {
+                return getTaskScheduleMode(t) === 'batch' &&
+                    String(t.therapistId) === String(candidate.therapistId) &&
+                    getTaskShift(t) === candidate.shift &&
+                    t.patientId === candidate.patientId &&
+                    t.treatmentItemId === candidate.treatmentItemId;
+            });
+            if (dup) {
+                return {
+                    hasConflict: true,
+                    type: 'duplicate_batch',
+                    conflictTask: dup,
+                    message: `${candidate.scheduledDate} ${SHIFT_SHORT_LABELS[candidate.shift] || ''}该患者已排入相同项目`
+                };
+            }
+            return { hasConflict: false, type: '', conflictTask: null, message: '' };
+        }
+
+        const cStart = timeToMinutes(candidate.startTime);
+        const cEnd = timeToMinutes(candidate.endTime);
+        if (cStart < 0 || cEnd <= cStart) {
+            return { hasConflict: true, type: 'invalid_time', conflictTask: null, message: '结束时间必须晚于开始时间' };
+        }
+
+        for (let i = 0; i < list.length; i++) {
+            const t = list[i];
+            if (getTaskScheduleMode(t) !== 'exclusive') continue;
+            const tStart = timeToMinutes(t.startTime);
+            const tEnd = timeToMinutes(t.endTime);
+            if (tStart < 0 || tEnd <= tStart) continue;
+            const overlapped = cStart < tEnd && cEnd > tStart;
+            if (!overlapped) continue;
+
+            if (String(t.therapistId) === String(candidate.therapistId)) {
+                return {
+                    hasConflict: true,
+                    type: 'therapist_overlap',
+                    conflictTask: t,
+                    message: `${candidate.scheduledDate} ${t.startTime}-${t.endTime} 治疗师「${t.therapistName}」已被占用（${t.treatmentItemName}）`
+                };
+            }
+            if (t.patientId === candidate.patientId) {
+                return {
+                    hasConflict: true,
+                    type: 'patient_overlap',
+                    conflictTask: t,
+                    message: `${candidate.scheduledDate} ${t.startTime}-${t.endTime} 该患者已安排「${t.treatmentItemName}」`
+                };
+            }
+        }
+        return { hasConflict: false, type: '', conflictTask: null, message: '' };
+    }
+
     function nextId(prefix, list) {
         let maxNum = 0;
         (list || []).forEach(function(item) {
@@ -2271,6 +2763,10 @@
         LEVEL_LABELS: LEVEL_LABELS,
         TIMEPOINT_LABELS: TIMEPOINT_LABELS,
         FREQUENCY_OPTIONS: FREQUENCY_OPTIONS,
+        SCHEDULE_MODE_LABELS: SCHEDULE_MODE_LABELS,
+        SHIFT_LABELS: SHIFT_LABELS,
+        SHIFT_SHORT_LABELS: SHIFT_SHORT_LABELS,
+        EXCLUSIVE_TIME_SLOTS: EXCLUSIVE_TIME_SLOTS,
         MAPPING_OPERATOR_LABELS: MAPPING_OPERATOR_LABELS,
         MAPPING_OPERATOR_OPTIONS: MAPPING_OPERATOR_OPTIONS,
         SPECIAL_SCALE_DEFS: SPECIAL_SCALE_DEFS,
@@ -2315,6 +2811,14 @@
         getAssessmentGroupProgress: getAssessmentGroupProgress,
         prefillAssessmentDemoData: prefillAssessmentDemoData,
         evaluateSpecialScale: evaluateSpecialScale,
-        getHoursUntilDeadline: getHoursUntilDeadline
+        getHoursUntilDeadline: getHoursUntilDeadline,
+        addMinutesToTime: addMinutesToTime,
+        getTaskScheduleMode: getTaskScheduleMode,
+        getTaskShift: getTaskShift,
+        formatTaskScheduleText: formatTaskScheduleText,
+        checkScheduleConflict: checkScheduleConflict,
+        getPlanItemDefaultTherapist: getPlanItemDefaultTherapist,
+        getTreatmentShortName: getTreatmentShortName,
+        findNextAvailableSlot: findNextAvailableSlot
     };
 })(window);
