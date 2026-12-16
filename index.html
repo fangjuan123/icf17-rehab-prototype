@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>康复管理系统 - 登录</title>
+    <title>管理后台</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/main.css">
     <script src="js/mockData.js"></script>
@@ -29,13 +29,22 @@
         
         .login-header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 28px;
         }
-        
+
+        .login-brand {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
         .login-header h1 {
-            font-size: 24px;
-            color: var(--primary-color);
-            margin-bottom: 10px;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0;
         }
         
         .login-header p {
@@ -127,7 +136,23 @@
 <body>
     <div class="login-container">
         <div class="login-header">
-            <h1>康复管理系统</h1>
+            <div class="login-brand">
+                <svg viewBox="0 0 32 32" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="loginBrandGrad" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#358BFF"/>
+                            <stop offset="100%" stop-color="#145EE6"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="url(#loginBrandGrad)"/>
+                    <rect x="2" y="2" width="28" height="28" rx="7.5" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+                    <path d="M18.85 8.95A7.6 7.6 0 1 0 23.6 15.73" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2.2" stroke-linecap="round"/>
+                    <rect x="14.6" y="10.8" width="2.8" height="10.4" rx="1.4" fill="#ffffff"/>
+                    <rect x="10.8" y="14.6" width="10.4" height="2.8" rx="1.4" fill="#ffffff"/>
+                    <circle cx="22.23" cy="11.64" r="1.95" fill="#ffffff"/>
+                </svg>
+                <h1>康复管理系统</h1>
+            </div>
             <p>专业的医疗康复患者管理平台</p>
         </div>
         

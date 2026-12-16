@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康复管理系统 - 患者管理</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p23">
     <style>
         .detail-summary-grid {
             display: grid;
@@ -499,9 +499,36 @@
         </div>
     </div>
 
-    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <!-- 退出康复管理弹窗 -->
+    <div class="proto-modal-overlay" id="patientExitModal">
+        <div class="proto-modal-dialog is-sm">
+            <div class="proto-modal-header">
+                <h3>退出管理</h3>
+                <button type="button" class="proto-modal-close" data-close="patientExitModal">&times;</button>
+            </div>
+            <div class="proto-modal-body">
+                <div class="proto-form-grid">
+                    <div class="proto-form-field is-full" id="patientExitBrief" style="font-size: 14px; color: var(--text-primary); background: #f7f8fa; padding: 10px 12px; border-radius: 4px; border: 1px solid #ebeef5;"></div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="patientExitReason"><span class="required-mark">*</span>退出原因</label>
+                        <select id="patientExitReason" class="proto-select"></select>
+                    </div>
+                    <div class="proto-form-field is-full">
+                        <label class="proto-field-label" for="patientExitRemark">退出备注</label>
+                        <textarea id="patientExitRemark" class="proto-textarea" placeholder="请输入补充说明（选填）"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="proto-modal-footer">
+                <button type="button" class="ui-btn ui-btn-default" data-close="patientExitModal">取消</button>
+                <button type="button" class="ui-btn ui-btn-primary" id="confirmPatientExitBtn">确认退出</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/rehabStore.js?v=20261216_p24"></script>
     <script src="../js/main.js"></script>
-    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/sidebar.js?v=20261216_p24"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             initSidebar('patients');
@@ -523,6 +550,7 @@
                 assessPatientId: null,
                 assessMode: 'initial',
                 delayTaskId: null,
+                exitingPatientId: null,
                 hisSyncSeq: 1
             };
 
@@ -713,8 +741,12 @@
                 deptFilterSelect.setOptions(depts);
             }
 
+            function getAllRehabList() {
+                return RehabStore.getAllRehabPatients();
+            }
+
             function getManagedList() {
-                return RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                return RehabStore.getActiveRehabPatients();
             }
 
             function getHisPendingList() {
@@ -808,7 +840,7 @@
                 } else if (info.status === 'submitted' && hasConfirmedPlan) {
                     btns.push('<button type="button" class="row-btn action-create-reassess">发起复评</button>');
                 }
-                btns.push('<button type="button" class="row-btn is-danger action-remove">剔除</button>');
+                btns.push('<button type="button" class="row-btn is-danger action-exit">退出</button>');
                 return btns.join('');
             }
 
@@ -1114,10 +1146,14 @@
                     });
                 };
 
-                const alreadyManaged = getManagedList().find(matchByNo);
-                if (alreadyManaged) {
+                const existingRehab = getAllRehabList().find(matchByNo);
+                if (existingRehab) {
                     resetManualIncludeFields();
-                    showMessage('该患者已在康复管理列表中，无需重复纳入', 'warning');
+                    if (RehabStore.isPatientExited(existingRehab)) {
+                        showMessage('该患者已退出管理，请前往“全部患者查询”恢复', 'warning');
+                    } else {
+                        showMessage('该患者已在康复管理列表中，无需重复纳入', 'warning');
+                    }
                     return;
                 }
 
@@ -1179,9 +1215,9 @@
                 target.included = true;
                 RehabStore.write(RehabStore.KEYS.HIS_PATIENTS, hisList);
 
-                const managed = getManagedList();
+                const allPatients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
                 const newPatient = {
-                    id: RehabStore.nextId('RP', managed),
+                    id: RehabStore.nextId('RP', allPatients),
                     source: 'HIS',
                     hisPatientId: target.hisPatientId,
                     visitType: '住院',
@@ -1206,10 +1242,15 @@
                     totalFee: target.totalFee !== undefined ? target.totalFee : 0,
                     inHospitalStatus: target.inHospitalStatus,
                     gcsScore: '',
-                    acuteDischargeTime: ''
+                    acuteDischargeTime: '',
+                    manageStatus: 'managed',
+                    exitedAt: '',
+                    exitReason: '',
+                    exitRemark: '',
+                    exitedBy: ''
                 };
-                managed.unshift(newPatient);
-                RehabStore.write(RehabStore.KEYS.REHAB_PATIENTS, managed);
+                allPatients.unshift(newPatient);
+                RehabStore.write(RehabStore.KEYS.REHAB_PATIENTS, allPatients);
 
                 createAssessmentTaskForPatient(newPatient, opts.doctorId, opts.therapistId, opts.nurseId, 'initial');
 
@@ -1367,55 +1408,40 @@
                 }
             });
 
-            function removeManagedPatient(patient) {
-                if (!confirm(`确定将患者“${patient.name}”从在管康复患者中剔除吗？`)) return;
-
-                const managed = getManagedList().filter(function(p) { return p.id !== patient.id; });
-                RehabStore.write(RehabStore.KEYS.REHAB_PATIENTS, managed);
-
-                const hisList = RehabStore.read(RehabStore.KEYS.HIS_PATIENTS, []);
-                const hisMatch = hisList.find(function(h) {
-                    return (patient.hisPatientId && h.hisPatientId === patient.hisPatientId) || (patient.visitNo && h.visitNo === patient.visitNo);
-                });
-                if (hisMatch) {
-                    hisMatch.included = false;
-                } else {
-                    hisList.unshift({
-                        hisPatientId: patient.hisPatientId || ('HIS-RET-' + Date.now()),
-                        visitType: '住院',
-                        visitNo: getInpatientNo(patient),
-                        inpatientNo: getInpatientNo(patient),
-                        admissionCount: patient.admissionCount !== undefined && patient.admissionCount !== null ? patient.admissionCount : 1,
-                        name: patient.name,
-                        gender: patient.gender,
-                        age: patient.age,
-                        phone: patient.phone || '',
-                        idCard: patient.idCard || '',
-                        deptName: patient.deptName || '',
-                        wardName: patient.wardName || '',
-                        bedNo: patient.bedNo || '-',
-                        admissionTime: patient.admissionTime || '',
-                        mainDiagnosis: patient.mainDiagnosis || '',
-                        admissionDoctor: patient.admissionDoctor || patient.attendingDoctor || '',
-                        bedDoctor: patient.bedDoctor || (patient.visitType === '住院' ? (patient.attendingDoctor || '') : '-'),
-                        attendingDoctor: patient.attendingDoctor || '',
-                        insuranceType: patient.insuranceType || '',
-                        totalFee: patient.totalFee !== undefined ? patient.totalFee : 0,
-                        inHospitalStatus: patient.inHospitalStatus || '在院',
-                        included: false
-                    });
-                }
-                RehabStore.write(RehabStore.KEYS.HIS_PATIENTS, hisList);
-
-                const remainingTasks = RehabStore.read(RehabStore.KEYS.ASSESSMENT_TASKS, []).filter(function(t) {
-                    return t.patientId !== patient.id;
-                });
-                RehabStore.write(RehabStore.KEYS.ASSESSMENT_TASKS, remainingTasks);
-
-                refreshDropdownOptions();
-                render();
-                showMessage(`已将患者“${patient.name}”剔除`, 'success');
+            function openPatientExitModal(patient) {
+                state.exitingPatientId = patient.id;
+                document.getElementById('patientExitBrief').textContent =
+                    `患者：${patient.name}（${patient.visitNo || '-'} · ${patient.wardName || '-'}${patient.bedNo && patient.bedNo !== '-' ? ' ' + patient.bedNo : ''}）`;
+                const reasonEl = document.getElementById('patientExitReason');
+                const reasons = RehabStore.PATIENT_EXIT_REASONS || ['康复结案出院', '转科/转院', '患者主动退出', '其他'];
+                reasonEl.innerHTML = reasons.map(function(r) {
+                    return `<option value="${RehabStore.escapeHtml(r)}">${RehabStore.escapeHtml(r)}</option>`;
+                }).join('');
+                document.getElementById('patientExitRemark').value = '';
+                document.getElementById('patientExitModal').classList.add('is-open');
             }
+
+            document.getElementById('confirmPatientExitBtn').addEventListener('click', function() {
+                if (!state.exitingPatientId) return;
+                const reason = document.getElementById('patientExitReason').value.trim();
+                const remark = document.getElementById('patientExitRemark').value.trim();
+                if (!reason) {
+                    showMessage('请选择退出原因', 'error');
+                    return;
+                }
+                const updated = RehabStore.exitPatientManagement({
+                    patientId: state.exitingPatientId,
+                    reason: reason,
+                    remark: remark,
+                    actor: actor
+                });
+                if (!updated) return;
+
+                state.exitingPatientId = null;
+                document.getElementById('patientExitModal').classList.remove('is-open');
+                render();
+                showMessage(`患者“${updated.name}”已退出管理`, 'success');
+            });
 
             // 事件绑定
             document.getElementById('mainTabs').addEventListener('click', function(e) {
@@ -1505,8 +1531,8 @@
                     } else if (e.target.closest('.action-delay-unlock')) {
                         const tid = e.target.closest('.action-delay-unlock').getAttribute('data-tid');
                         openPatientDelayModal(patient, tid);
-                    } else if (e.target.closest('.action-remove')) {
-                        removeManagedPatient(patient);
+                    } else if (e.target.closest('.action-exit')) {
+                        openPatientExitModal(patient);
                     }
                 } else {
                     const row = e.target.closest('tr[data-his-id]');

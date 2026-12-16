@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康复管理系统 - 康复任务排班</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/main.css?v=20261215_p19">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p23">
     <style>
         /* 严格控制字号层级：20px / 16px / 14px / 12px，朴素克制配色 */
         .sched-bar {
@@ -680,7 +680,7 @@
                 <div class="breadcrumb">
                     <i class="fas fa-home"></i>
                     <span>首页</span>
-                    <span>康复患者管理</span>
+                    <span>排班与执行</span>
                     <span>康复任务排班</span>
                 </div>
 
@@ -997,9 +997,9 @@
         </div>
     </div>
 
-    <script src="../js/rehabStore.js?v=20261215_p19"></script>
+    <script src="../js/rehabStore.js?v=20261216_p24"></script>
     <script src="../js/main.js"></script>
-    <script src="../js/sidebar.js?v=20261215_p19"></script>
+    <script src="../js/sidebar.js?v=20261216_p24"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             initSidebar('schedule');
@@ -1258,7 +1258,9 @@
             }
 
             function buildWorkbenchPatientGroups(therapistId, scope, keyword) {
-                const patients = getPatients().filter(function(p) { return p.inHospitalStatus !== '已出院'; });
+                const patients = getPatients().filter(function(p) {
+                    return p.inHospitalStatus !== '已出院' && !RehabStore.isPatientExited(p);
+                });
                 const plans = RehabStore.read(RehabStore.KEYS.PRSP_PLANS, []);
                 const itemMap = getTreatmentItemMap();
                 const kw = (keyword || '').trim().toLowerCase();
@@ -1805,7 +1807,7 @@
                 const opts = preset || {};
                 const items = getTreatmentItems();
                 const therapists = getTherapists();
-                const patients = getPatients();
+                const patients = RehabStore.getActiveRehabPatients();
 
                 document.getElementById('scItem').innerHTML = items.map(function(it) {
                     const modeTag = it.scheduleMode === 'batch' ? '一对多' : '一对一';

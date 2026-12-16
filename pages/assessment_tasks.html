@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康复管理系统 - 评估任务与延期</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p23">
     <style>
         .row-actions.is-compact-wrap {
             flex-wrap: wrap;
@@ -245,9 +245,9 @@
         </div>
     </div>
 
-    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/rehabStore.js?v=20261216_p24"></script>
     <script src="../js/main.js"></script>
-    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/sidebar.js?v=20261216_p24"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             initSidebar('assessment_tasks');
@@ -465,7 +465,7 @@
             }
 
             function openCreateModal(preselectPatientId, preselectTimepoint) {
-                const patients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+                const patients = RehabStore.getActiveRehabPatients();
                 document.getElementById('ctPatient').innerHTML = patients.map(function(p) {
                     return `<option value="${p.id}">${RehabStore.escapeHtml(p.name)}（${RehabStore.escapeHtml(p.visitNo)} · ${RehabStore.escapeHtml(p.wardName)}）</option>`;
                 }).join('');

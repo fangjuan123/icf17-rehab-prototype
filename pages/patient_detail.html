@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康复管理系统 - 患者详情</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p23">
     <style>
         .pd-top-bar {
             display: flex;
@@ -645,7 +645,7 @@
                     <i class="fas fa-home"></i>
                     <span>首页</span>
                     <span>康复患者管理</span>
-                    <a href="patients.html">患者管理</a>
+                    <a href="patients.html" id="breadcrumbParentLink">患者管理</a>
                     <span>患者详情</span>
                 </div>
 
@@ -868,27 +868,39 @@
         </div>
     </div>
 
-    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/rehabStore.js?v=20261216_p24"></script>
     <script src="../js/main.js"></script>
-    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/sidebar.js?v=20261216_p24"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            initSidebar('patients');
-
             const urlParams = new URLSearchParams(window.location.search);
-            const managedPatients = RehabStore.read(RehabStore.KEYS.REHAB_PATIENTS, []);
+            const fromPage = urlParams.get('from') || 'patients';
+            const isFromAllPatients = fromPage === 'all_patients';
+            const backUrl = isFromAllPatients ? 'all_patients.html' : 'patients.html';
+
+            initSidebar(isFromAllPatients ? 'all_patients' : 'patients');
+
+            const breadcrumbParentLink = document.getElementById('breadcrumbParentLink');
+            if (breadcrumbParentLink && isFromAllPatients) {
+                breadcrumbParentLink.href = 'all_patients.html';
+                breadcrumbParentLink.textContent = '全部患者查询';
+            }
+
+            const managedPatients = RehabStore.getAllRehabPatients();
             const requestedId = urlParams.get('patientId') || '';
             let patient = managedPatients.find(function(p) { return p.id === requestedId; }) || managedPatients[0];
 
             if (!patient) {
-                document.getElementById('patientHeaderCard').innerHTML = '<div style="padding:20px;color:var(--text-secondary);">未找到在管患者信息</div>';
+                document.getElementById('patientHeaderCard').innerHTML = '<div style="padding:20px;color:var(--text-secondary);">未找到患者信息</div>';
                 document.getElementById('patientTreeNav').style.display = 'none';
                 document.getElementById('patientMainContent').innerHTML = '<div style="text-align:center;padding:48px;color:var(--text-secondary);">暂无可查看的患者档案</div>';
                 document.getElementById('backPatientsBtn').addEventListener('click', function() {
-                    window.location.href = 'patients.html';
+                    window.location.href = backUrl;
                 });
                 return;
             }
+
+            const isReadonlyPatient = RehabStore.isPatientExited(patient);
 
             const actor = RehabStore.getCurrentActor();
             const DEMO_PLANS_STORAGE_KEY = 'rehab_v2_demo_patient_plans_v2';
@@ -1069,9 +1081,10 @@
                         <div class="pd-info-item">
                             <span class="pd-info-label">状态：</span>
                             <span class="pd-info-val">
+                                <span class="plain-tag${isReadonlyPatient ? '' : ' is-primary'}">${isReadonlyPatient ? '已退出' : '在管'}</span>
                                 <span class="plain-tag">${RehabStore.escapeHtml(patient.inHospitalStatus || '-')}</span>
                                 <span class="plain-tag${initSt.label === '已完成' ? ' is-primary' : ''}">初评：${initSt.label}</span>
-                                ${initSt.isOverdue ? '<span class="plain-tag is-danger">已超时</span>' : ''}
+                                ${!isReadonlyPatient && initSt.isOverdue ? '<span class="plain-tag is-danger">已超时</span>' : ''}
                             </span>
                         </div>
                         <div class="pd-info-item">
@@ -1273,8 +1286,19 @@
                     { label: '格拉斯评分', val: patient.gcsScore || '-' },
                     { label: '急性期出院时间', val: patient.acuteDischargeTime || '-' },
                     { label: '纳入康复时间', val: patient.includedAt || '-' },
-                    { label: '入院主诊断', val: patient.mainDiagnosis || '-', full: true }
+                    { label: '管理状态', val: isReadonlyPatient ? '已退出' : '在管' }
                 ];
+                if (isReadonlyPatient) {
+                    fields.push(
+                        { label: '退出时间', val: patient.exitedAt || '-' },
+                        { label: '退出原因', val: patient.exitReason || '-' },
+                        { label: '退出操作人', val: patient.exitedBy || '-' }
+                    );
+                    if (patient.exitRemark) {
+                        fields.push({ label: '退出备注', val: patient.exitRemark, full: true });
+                    }
+                }
+                fields.push({ label: '入院主诊断', val: patient.mainDiagnosis || '-', full: true });
 
                 container.innerHTML = `
                     <div class="pd-section-header">
@@ -1321,7 +1345,7 @@
                         const stText = t.status === 'locked'
                             ? '<span class="plain-tag is-danger">已超时锁定</span>'
                             : (prog.submitted ? '<span class="plain-tag is-primary">本组已提交</span>' : `<span class="plain-tag">${prog.filled > 0 ? '填报中' : '待填报'}</span>`);
-                        const fillBtn = t.status !== 'locked'
+                        const fillBtn = (!isReadonlyPatient && t.status !== 'locked')
                             ? `<button type="button" class="row-btn action-goto-icf" data-tid="${t.id}" data-role="${roleKey}">${t.status === 'submitted' ? '查看/修改' : '去填报'}</button>`
                             : '';
                         return `
@@ -1454,8 +1478,7 @@
                                 <td>
                                     <div class="row-actions">
                                         <button type="button" class="row-btn is-primary action-scale-detail" data-srid="${r.id}">详情</button>
-                                        <button type="button" class="row-btn action-scale-edit" data-srid="${r.id}">编辑</button>
-                                        <button type="button" class="row-btn is-danger action-scale-del" data-srid="${r.id}">删除</button>
+                                        ${isReadonlyPatient ? '' : `<button type="button" class="row-btn action-scale-edit" data-srid="${r.id}">编辑</button><button type="button" class="row-btn is-danger action-scale-del" data-srid="${r.id}">删除</button>`}
                                     </div>
                                 </td>
                             </tr>
@@ -1468,7 +1491,7 @@
                     </div>
                     ${renderDateFilterBar('评估日期')}
                     <div class="pd-toolbar-row">
-                        <button type="button" class="ui-btn ui-btn-primary" id="addScaleRecordBtn" data-scale="${scaleCode}">新增</button>
+                        ${isReadonlyPatient ? '' : `<button type="button" class="ui-btn ui-btn-primary" id="addScaleRecordBtn" data-scale="${scaleCode}">新增</button>`}
                         <button type="button" class="ui-btn ui-btn-default" id="printLatestScaleBtn" data-scale="${scaleCode}">打印</button>
                     </div>
                     <div class="table-wrapper">
@@ -1492,9 +1515,12 @@
                 `;
                 bindDateFilterEvents();
 
-                document.getElementById('addScaleRecordBtn').addEventListener('click', function() {
-                    openScaleFormModal(scaleCode, null);
-                });
+                const addScaleBtn = document.getElementById('addScaleRecordBtn');
+                if (addScaleBtn) {
+                    addScaleBtn.addEventListener('click', function() {
+                        openScaleFormModal(scaleCode, null);
+                    });
+                }
                 document.getElementById('printLatestScaleBtn').addEventListener('click', function() {
                     if (records.length === 0) {
                         showMessage('暂无可打印的评定记录', 'warning');
@@ -1694,7 +1720,7 @@
                                 return `${s.code} ${s.name || ''}(${s.score}分)`;
                             }).join('、');
 
-                        const actionHtml = isDisabled
+                        const actionHtml = (isDisabled || isReadonlyPatient)
                             ? '<span style="color:var(--text-secondary);">-</span>'
                             : `<div class="row-actions">
                                    <button type="button" class="row-btn is-primary action-pd-plan-edit" data-item-id="${RehabStore.escapeHtml(item.id)}">编辑</button>
@@ -1730,7 +1756,7 @@
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
                             <button type="button" class="ui-btn ui-btn-default ui-btn-sm" id="pdPlanHistoryBtn">修改记录（${historyCount}）</button>
-                            <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" id="pdPlanAddItemBtn">新增项目</button>
+                            ${isReadonlyPatient ? '' : '<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" id="pdPlanAddItemBtn">新增项目</button>'}
                         </div>
                     </div>
 
@@ -2182,7 +2208,7 @@
 
             // 事件绑定
             document.getElementById('backPatientsBtn').addEventListener('click', function() {
-                window.location.href = 'patients.html';
+                window.location.href = backUrl;
             });
 
             document.getElementById('patientTreeNav').addEventListener('click', function(e) {

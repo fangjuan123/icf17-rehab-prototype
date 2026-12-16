@@ -3,7 +3,7 @@
  * 纯前端演示数据层（localStorage），供各原型页面共享联动
  */
 (function(window) {
-    const STORE_VERSION = 'v2_20261215_p20';
+    const STORE_VERSION = 'v2_20261216_p24';
     const KEYS = {
         VERSION: 'rehab_v2_version',
         CURRENT_USER: 'rehab_v2_current_user',
@@ -45,6 +45,24 @@
         middle: '中评',
         final: '末评'
     };
+
+    const MANAGE_STATUS_LABELS = {
+        managed: '在管',
+        exited: '已退出'
+    };
+
+    const EXEC_SOURCE_LABELS = {
+        mobile_scan: '扫码执行',
+        pc: 'PC端执行'
+    };
+
+    const PATIENT_EXIT_REASONS = [
+        '康复结案出院',
+        '转科/转院',
+        '患者主动退出',
+        '病情变化暂停康复',
+        '其他'
+    ];
 
     const FREQUENCY_OPTIONS = [
         '每日1次',
@@ -313,7 +331,8 @@
             deptName: '神经内科', wardName: '神经一病区', bedNo: '203床', admissionTime: hoursAgo(6),
             includedAt: hoursAgo(5), mainDiagnosis: '急性脑梗死恢复期（左上肢肌力减退）',
             admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生',
-            insuranceType: '职工医保', totalFee: 7420.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: ''
+            insuranceType: '职工医保', totalFee: 7420.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: '',
+            manageStatus: 'managed', exitedAt: '', exitReason: '', exitRemark: '', exitedBy: ''
         },
         {
             id: 'RP006', source: 'HIS', hisPatientId: 'HIS-P0906', visitType: '住院', visitNo: '10100004',
@@ -322,7 +341,8 @@
             deptName: '骨科', wardName: '骨科一病区', bedNo: '115床', admissionTime: hoursAgo(26),
             includedAt: hoursAgo(25), mainDiagnosis: '右踝关节骨折内固定术后活动受限',
             admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生',
-            insuranceType: '职工医保', totalFee: 10960.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: ''
+            insuranceType: '职工医保', totalFee: 10960.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: '',
+            manageStatus: 'managed', exitedAt: '', exitReason: '', exitRemark: '', exitedBy: ''
         },
         {
             id: 'RP002', source: 'HIS', hisPatientId: 'HIS-P0902', visitType: '住院', visitNo: '10100003',
@@ -331,7 +351,8 @@
             deptName: '骨科', wardName: '骨科一病区', bedNo: '106床', admissionTime: hoursAgo(54),
             includedAt: hoursAgo(52), mainDiagnosis: '股骨颈骨折人工髋关节置换术后',
             admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生',
-            insuranceType: '职工医保', totalFee: 12480.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: ''
+            insuranceType: '职工医保', totalFee: 12480.00, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: '',
+            manageStatus: 'managed', exitedAt: '', exitReason: '', exitRemark: '', exitedBy: ''
         },
         {
             id: 'RP003', source: 'HIS', hisPatientId: 'HIS-P0903', visitType: '住院', visitNo: '10100002',
@@ -340,7 +361,8 @@
             deptName: '神经内科', wardName: '神经一病区', bedNo: '209床', admissionTime: hoursAgo(80),
             includedAt: hoursAgo(78), mainDiagnosis: '脑出血恢复期伴吞咽障碍',
             admissionDoctor: '张主任', bedDoctor: '张主任', attendingDoctor: '张主任',
-            insuranceType: '居民医保', totalFee: 24310.80, inHospitalStatus: '在院', gcsScore: '13', acuteDischargeTime: daysOffset(-6)
+            insuranceType: '居民医保', totalFee: 24310.80, inHospitalStatus: '在院', gcsScore: '13', acuteDischargeTime: daysOffset(-6),
+            manageStatus: 'managed', exitedAt: '', exitReason: '', exitRemark: '', exitedBy: ''
         },
         {
             id: 'RP001', source: 'HIS', hisPatientId: 'HIS-P0901', visitType: '住院', visitNo: '10100001',
@@ -349,7 +371,8 @@
             deptName: '康复医学科', wardName: '康复一病区', bedNo: '101床', admissionTime: hoursAgo(240),
             includedAt: hoursAgo(236), mainDiagnosis: '脑卒中恢复期（左侧偏瘫）',
             admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生',
-            insuranceType: '职工医保', totalFee: 18640.50, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: daysOffset(-12)
+            insuranceType: '职工医保', totalFee: 18640.50, inHospitalStatus: '在院', gcsScore: '15', acuteDischargeTime: daysOffset(-12),
+            manageStatus: 'managed', exitedAt: '', exitReason: '', exitRemark: '', exitedBy: ''
         },
         {
             id: 'RP007', source: 'HIS', hisPatientId: 'HIS-P0907', visitType: '住院', visitNo: '10100000',
@@ -358,7 +381,18 @@
             deptName: '心肺康复科', wardName: '康复二病区', bedNo: '202床', admissionTime: hoursAgo(360),
             includedAt: hoursAgo(356), mainDiagnosis: '冠心病支架植入术后心肺功能康复',
             admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生',
-            insuranceType: '居民医保', totalFee: 15290.00, inHospitalStatus: '已出院', gcsScore: '15', acuteDischargeTime: daysOffset(-18)
+            insuranceType: '居民医保', totalFee: 15290.00, inHospitalStatus: '已出院', gcsScore: '15', acuteDischargeTime: daysOffset(-18),
+            manageStatus: 'exited', exitedAt: hoursAgo(24), exitReason: '康复结案出院', exitRemark: '心肺康复疗程完成，办理出院结案', exitedBy: '张主任'
+        },
+        {
+            id: 'RP008', source: 'HIS', hisPatientId: 'HIS-P0908', visitType: '住院', visitNo: '10099999',
+            inpatientNo: '10099999', admissionCount: 1,
+            name: '林建华', gender: '男', age: 58, phone: '13812345608', idCard: '320102196804198088',
+            deptName: '骨科', wardName: '骨科一病区', bedNo: '109床', admissionTime: hoursAgo(312),
+            includedAt: hoursAgo(308), mainDiagnosis: '腰椎间盘突出术后下肢功能障碍',
+            admissionDoctor: '张主任', bedDoctor: '李医生', attendingDoctor: '李医生',
+            insuranceType: '职工医保', totalFee: 13820.00, inHospitalStatus: '已出院', gcsScore: '15', acuteDischargeTime: daysOffset(-15),
+            manageStatus: 'exited', exitedAt: hoursAgo(48), exitReason: '转科/转院', exitRemark: '转至上级医院继续专科治疗', exitedBy: '李医生'
         }
     ];
 
@@ -1340,7 +1374,7 @@
             deviceId: 'DEV002', deviceName: '上下肢主被动训练仪',
             quantity: 1, unitPrice: 80, amount: 80,
             note: '患者配合度良好，坐位平衡稳定性较前提升，无不适反应。',
-            patientSignature: SAMPLE_SIG_DATAURL, status: 'completed', createdAt: hoursAgo(42)
+            patientSignature: SAMPLE_SIG_DATAURL, status: 'completed', execSource: 'pc', createdAt: hoursAgo(42)
         },
         {
             id: 'EX002', taskId: 'RT002', dispatchId: 'DO001', patientId: 'RP001',
@@ -1350,7 +1384,7 @@
             deviceId: 'DEV001', deviceName: '电动起立床 1号',
             quantity: 1, unitPrice: 80, amount: 80,
             note: '完成核心稳定性及立位耐力训练，心率血压平稳。',
-            patientSignature: SAMPLE_SIG_DATAURL, status: 'completed', createdAt: hoursAgo(20)
+            patientSignature: SAMPLE_SIG_DATAURL, status: 'completed', execSource: 'mobile_scan', createdAt: hoursAgo(20)
         },
         {
             id: 'EX003', taskId: 'RT006', dispatchId: 'DO002', patientId: 'RP001',
@@ -1360,7 +1394,7 @@
             deviceId: 'DEV004', deviceName: '天轨减重步态训练系统',
             quantity: 1, unitPrice: 90, amount: 90,
             note: '减重30%条件下平地步行120米，步态对称性改善。',
-            patientSignature: SAMPLE_SIG_DATAURL, status: 'completed', createdAt: hoursAgo(15)
+            patientSignature: SAMPLE_SIG_DATAURL, status: 'completed', execSource: 'mobile_scan', createdAt: hoursAgo(15)
         }
     ];
 
@@ -1422,6 +1456,13 @@
         const d = new Date();
         const pad = function(n) { return String(n).padStart(2, '0'); };
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function formatNowSeconds() {
+        const d = new Date();
+        const pad = function(n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' '
+            + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
     }
 
     function formatToday() {
@@ -1595,7 +1636,19 @@
                 });
                 writeJson(KEYS.REHAB_TASKS, mergeMissingById(backfilledTasks, DEFAULT_REHAB_TASKS, 'id'));
             }
-            if (!localStorage.getItem(KEYS.EXECUTION_RECORDS)) writeJson(KEYS.EXECUTION_RECORDS, DEFAULT_EXECUTION_RECORDS);
+            if (!localStorage.getItem(KEYS.EXECUTION_RECORDS)) {
+                writeJson(KEYS.EXECUTION_RECORDS, DEFAULT_EXECUTION_RECORDS);
+            } else {
+                const defExecMap = {};
+                DEFAULT_EXECUTION_RECORDS.forEach(function(d) { defExecMap[d.id] = d; });
+                const backfilledExecs = readJson(KEYS.EXECUTION_RECORDS, []).map(function(ex) {
+                    const def = defExecMap[ex.id] || {};
+                    return Object.assign({}, ex, {
+                        execSource: ex.execSource || def.execSource || 'pc'
+                    });
+                });
+                writeJson(KEYS.EXECUTION_RECORDS, backfilledExecs);
+            }
             if (!localStorage.getItem(KEYS.BILLING_LEDGER)) writeJson(KEYS.BILLING_LEDGER, DEFAULT_BILLING_LEDGER);
             if (!localStorage.getItem(KEYS.NOTIFICATIONS)) {
                 writeJson(KEYS.NOTIFICATIONS, DEFAULT_NOTIFICATIONS);
@@ -1608,6 +1661,107 @@
             if (!localStorage.getItem(KEYS.CURRENT_USER)) writeJson(KEYS.CURRENT_USER, { staffId: 3 }); // 默认治疗师长视角，可随时切换
 
             localStorage.setItem(KEYS.VERSION, STORE_VERSION);
+        }
+        ensureTodayDemoRehabTasks();
+    }
+
+    function ensureTodayDemoRehabTasks() {
+        const today = formatToday();
+        const tasks = readJson(KEYS.REHAB_TASKS, []);
+        const activePatients = getActiveRehabPatients();
+        if (activePatients.length === 0) return;
+
+        const hasTodayTaskForPatient = function(pid) {
+            return tasks.some(function(t) {
+                return t && t.patientId === pid && String(t.scheduledDate || '').slice(0, 10) === today && t.status !== 'cancelled';
+            });
+        };
+
+        const presetsByPatient = {
+            RP001: [
+                { dispatchId: 'DO001', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '08:30', endTime: '09:00', therapistId: 4, therapistName: '周治疗师' },
+                { dispatchId: 'DO003', treatmentItemId: 'TI004', treatmentItemName: '作业治疗（ADL训练）', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 4, therapistName: '周治疗师' },
+                { dispatchId: 'DO002', treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:00', endTime: '14:30', therapistId: 5, therapistName: '郑治疗师' }
+            ],
+            RP002: [
+                { dispatchId: 'DO004', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗', scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30', therapistId: 4, therapistName: '周治疗师' },
+                { dispatchId: 'DO006', treatmentItemId: 'TI010', treatmentItemName: '针灸治疗', scheduleMode: 'batch', shift: 'morning', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师' }
+            ],
+            RP003: [
+                { dispatchId: 'DO012', treatmentItemId: 'TI007', treatmentItemName: '吞咽功能障碍训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '09:00', endTime: '09:30', therapistId: 3, therapistName: '王师长' },
+                { dispatchId: 'DO010', treatmentItemId: 'TI005', treatmentItemName: '中频脉冲电治疗', scheduleMode: 'batch', shift: 'afternoon', startTime: '', endTime: '', therapistId: 5, therapistName: '郑治疗师' }
+            ],
+            RP005: [
+                { dispatchId: 'DO009', treatmentItemId: 'TI009', treatmentItemName: '中医推拿治疗', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '14:30', endTime: '15:00', therapistId: 4, therapistName: '周治疗师' },
+                { dispatchId: 'DO014', treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', scheduleMode: 'exclusive', shift: 'afternoon', startTime: '15:00', endTime: '15:30', therapistId: 3, therapistName: '王师长' }
+            ],
+            RP006: [
+                { dispatchId: 'DO013', treatmentItemId: 'TI002', treatmentItemName: '关节松动训练', scheduleMode: 'exclusive', shift: 'morning', startTime: '10:00', endTime: '10:30', therapistId: 3, therapistName: '王师长' }
+            ]
+        };
+
+        let changed = false;
+        activePatients.forEach(function(pat) {
+            if (hasTodayTaskForPatient(pat.id)) return;
+            const tpls = presetsByPatient[pat.id];
+            if (!tpls || tpls.length === 0) return;
+            tpls.forEach(function(tpl, idx) {
+                tasks.push({
+                    id: nextId('RT', tasks),
+                    dispatchId: tpl.dispatchId,
+                    patientId: pat.id,
+                    treatmentItemId: tpl.treatmentItemId,
+                    treatmentItemName: tpl.treatmentItemName,
+                    scheduleMode: tpl.scheduleMode,
+                    shift: tpl.shift,
+                    startTime: tpl.startTime,
+                    endTime: tpl.endTime,
+                    therapistId: tpl.therapistId,
+                    therapistName: tpl.therapistName,
+                    scheduledDate: today,
+                    seqNo: idx + 1,
+                    status: 'pending',
+                    accepted: false,
+                    sourceType: 'PRSP_LOCAL',
+                    hisOrderId: ''
+                });
+                changed = true;
+            });
+        });
+
+        // 若所有在管患者均无今日任务（例如全部为手动新纳入患者），为首位在管患者补 2 条今日演示任务
+        const anyActiveHasToday = activePatients.some(function(pat) { return hasTodayTaskForPatient(pat.id); });
+        if (!anyActiveHasToday) {
+            const firstPat = activePatients[0];
+            [
+                { treatmentItemId: 'TI001', treatmentItemName: '运动功能训练', startTime: '09:00', endTime: '09:30', therapistId: 4, therapistName: '周治疗师' },
+                { treatmentItemId: 'TI003', treatmentItemName: '步行功能训练', startTime: '14:00', endTime: '14:30', therapistId: 5, therapistName: '郑治疗师' }
+            ].forEach(function(tpl, idx) {
+                tasks.push({
+                    id: nextId('RT', tasks),
+                    dispatchId: '',
+                    patientId: firstPat.id,
+                    treatmentItemId: tpl.treatmentItemId,
+                    treatmentItemName: tpl.treatmentItemName,
+                    scheduleMode: 'exclusive',
+                    shift: idx === 0 ? 'morning' : 'afternoon',
+                    startTime: tpl.startTime,
+                    endTime: tpl.endTime,
+                    therapistId: tpl.therapistId,
+                    therapistName: tpl.therapistName,
+                    scheduledDate: today,
+                    seqNo: idx + 1,
+                    status: 'pending',
+                    accepted: false,
+                    sourceType: 'PRSP_LOCAL',
+                    hisOrderId: ''
+                });
+            });
+            changed = true;
+        }
+
+        if (changed) {
+            writeJson(KEYS.REHAB_TASKS, tasks);
         }
     }
 
@@ -1910,6 +2064,13 @@
                 bedDoctor: p.bedDoctor !== undefined && p.bedDoctor !== '-' ? p.bedDoctor : (def.bedDoctor || p.attendingDoctor || '李医生'),
                 totalFee: p.totalFee !== undefined ? p.totalFee : (def.totalFee !== undefined ? def.totalFee : 8560.00)
             });
+            if (idField === 'id') {
+                cleaned.manageStatus = p.manageStatus || def.manageStatus || 'managed';
+                cleaned.exitedAt = p.exitedAt !== undefined ? p.exitedAt : (def.exitedAt || '');
+                cleaned.exitReason = p.exitReason !== undefined ? p.exitReason : (def.exitReason || '');
+                cleaned.exitRemark = p.exitRemark !== undefined ? p.exitRemark : (def.exitRemark || '');
+                cleaned.exitedBy = p.exitedBy !== undefined ? p.exitedBy : (def.exitedBy || '');
+            }
             delete cleaned.outpatientNo;
             return cleaned;
         });
@@ -2514,7 +2675,7 @@
         let changed = false;
 
         patients.forEach(function(p) {
-            if (!p || !p.id) return;
+            if (!p || !p.id || p.manageStatus === 'exited') return;
             const hasInitial = tasks.some(function(t) {
                 return t.patientId === p.id && t.timepoint === 'initial';
             });
@@ -2742,6 +2903,245 @@
         return { hasConflict: false, type: '', conflictTask: null, message: '' };
     }
 
+    function isPatientExited(patient) {
+        return Boolean(patient && patient.manageStatus === 'exited');
+    }
+
+    function getAllRehabPatients() {
+        return readJson(KEYS.REHAB_PATIENTS, []).map(function(p) {
+            if (!p.manageStatus) {
+                return Object.assign({}, p, { manageStatus: 'managed' });
+            }
+            return p;
+        });
+    }
+
+    function getActiveRehabPatients() {
+        return getAllRehabPatients().filter(function(p) {
+            return !isPatientExited(p);
+        });
+    }
+
+    function exitPatientManagement(options) {
+        const opts = options || {};
+        const patients = readJson(KEYS.REHAB_PATIENTS, []);
+        const target = patients.find(function(p) { return p.id === opts.patientId; });
+        if (!target) return null;
+        const actor = opts.actor || getCurrentActor();
+        target.manageStatus = 'exited';
+        target.exitedAt = formatNow();
+        target.exitReason = String(opts.reason || '').trim();
+        target.exitRemark = String(opts.remark || '').trim();
+        target.exitedBy = (actor && actor.name) || '系统管理员';
+        writeJson(KEYS.REHAB_PATIENTS, patients);
+        return target;
+    }
+
+    function restorePatientManagement(options) {
+        const opts = options || {};
+        const patients = readJson(KEYS.REHAB_PATIENTS, []);
+        const target = patients.find(function(p) { return p.id === opts.patientId; });
+        if (!target) return null;
+        const actor = opts.actor || getCurrentActor();
+        target.manageStatus = 'managed';
+        target.exitedAt = '';
+        target.exitReason = '';
+        target.exitRemark = '';
+        target.exitedBy = '';
+        target.restoredAt = formatNow();
+        target.restoredBy = (actor && actor.name) || '系统管理员';
+        writeJson(KEYS.REHAB_PATIENTS, patients);
+        return target;
+    }
+
+    function resolvePatientByQrCode(rawCode) {
+        const text = String(rawCode || '').trim();
+        if (!text) return null;
+        const all = getAllRehabPatients();
+        let token = text;
+        if (text.indexOf('PATIENT|') === 0) {
+            const parts = text.split('|');
+            token = String(parts[1] || '').trim();
+        }
+        const upper = token.toUpperCase();
+        return all.find(function(p) {
+            return [p.id, p.inpatientNo, p.visitNo].some(function(v) {
+                return v && String(v).trim().toUpperCase() === upper;
+            });
+        }) || null;
+    }
+
+    function normalizeDateTimeSec(val) {
+        if (!val) return formatNowSeconds();
+        const s = String(val).trim().replace('T', ' ');
+        if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$/.test(s)) return s;
+        if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}$/.test(s)) return s + ':00';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + ' 08:00:00';
+        return s;
+    }
+
+    function calcMinutesBetween(startStr, endStr) {
+        const sDt = new Date(String(startStr || '').replace(' ', 'T'));
+        const eDt = new Date(String(endStr || '').replace(' ', 'T'));
+        if (isNaN(sDt.getTime()) || isNaN(eDt.getTime())) return 1;
+        return Math.max(1, Math.round((eDt.getTime() - sDt.getTime()) / 60000));
+    }
+
+    function startRehabTaskExecution(options) {
+        const opts = options || {};
+        const tasks = readJson(KEYS.REHAB_TASKS, []);
+        const task = tasks.find(function(t) { return t.id === opts.taskId; });
+        if (!task) return { ok: false, message: '未找到对应治疗任务' };
+        if (task.status !== 'pending' && task.status !== 'accepted') {
+            return { ok: false, message: '该任务当前不是待执行状态' };
+        }
+        const actor = opts.actor || getCurrentActor();
+        const treatments = readJson(KEYS.TREATMENT_ITEMS, []);
+        const availableDevices = readJson(KEYS.DEVICES, []).filter(function(d) { return d.status === 'available'; });
+        let dev = null;
+        if (opts.deviceId) {
+            dev = availableDevices.find(function(d) { return d.id === opts.deviceId; }) || null;
+        } else {
+            const tInfo = treatments.find(function(t) { return t.id === task.treatmentItemId; });
+            if (tInfo && tInfo.equipmentType && tInfo.equipmentType !== '无专用设备') {
+                dev = availableDevices.find(function(d) { return d.category === tInfo.equipmentType; }) || null;
+            }
+        }
+        const startFull = normalizeDateTimeSec(opts.startTime || formatNowSeconds());
+        task.status = 'in_progress';
+        task.accepted = true;
+        task.actualStartTime = startFull;
+        task.deviceId = dev ? dev.id : '';
+        task.deviceName = dev ? dev.name : '无专用设备';
+        task.startedBy = (actor && actor.name) || '治疗师';
+        task.execSource = opts.execSource || 'mobile_scan';
+        writeJson(KEYS.REHAB_TASKS, tasks);
+        return { ok: true, task: task };
+    }
+
+    function finishRehabTaskExecution(options) {
+        const opts = options || {};
+        const tasks = readJson(KEYS.REHAB_TASKS, []);
+        const task = tasks.find(function(t) { return t.id === opts.taskId; });
+        if (!task) return { ok: false, message: '未找到对应治疗任务' };
+        if (task.status !== 'in_progress') {
+            return { ok: false, message: '该任务当前不是执行中状态' };
+        }
+        const actor = opts.actor || getCurrentActor();
+        const endFull = normalizeDateTimeSec(opts.endTime || formatNowSeconds());
+        const startFull = normalizeDateTimeSec(task.actualStartTime || endFull);
+        const durationMin = calcMinutesBetween(startFull, endFull);
+        const execDate = endFull.slice(0, 10);
+        const nowSec = formatNowSeconds();
+
+        const treatments = readJson(KEYS.TREATMENT_ITEMS, []);
+        const records = readJson(KEYS.EXECUTION_RECORDS, []);
+        const bills = readJson(KEYS.BILLING_LEDGER, []);
+        const dispatches = readJson(KEYS.DISPATCH_ORDERS, []);
+        const plans = readJson(KEYS.PRSP_PLANS, []);
+
+        const tInfo = treatments.find(function(t) { return t.id === task.treatmentItemId; });
+        const unitPrice = tInfo ? (Number(tInfo.price) || 0) : 0;
+        const quantity = 1;
+        const amount = quantity * unitPrice;
+        const dispatch = dispatches.find(function(d) { return d.id === task.dispatchId; });
+        const patPlan = plans.find(function(p) { return p.patientId === task.patientId; });
+        const planNo = (dispatch && dispatch.prspId) || (patPlan && patPlan.id) || '-';
+        const execDept = (actor && actor.department) || '康复部';
+        const execSource = opts.execSource || task.execSource || 'mobile_scan';
+
+        task.status = 'completed';
+        task.actualEndTime = endFull;
+        task.effectNote = String(opts.effectNote || '').trim() || '扫码完成本次康复训练，患者耐受良好。';
+        task.execSource = execSource;
+
+        const execId = nextId('EX', records);
+        const execRecord = {
+            id: execId,
+            planNo: planNo,
+            taskId: task.id,
+            dispatchId: task.dispatchId || '',
+            patientId: task.patientId,
+            treatmentItemId: task.treatmentItemId,
+            treatmentItemName: task.treatmentItemName,
+            therapistId: actor.id,
+            therapistName: actor.name,
+            execDate: execDate,
+            startDateTime: startFull,
+            endDateTime: endFull,
+            startTime: startFull.slice(11),
+            endTime: endFull.slice(11),
+            durationMin: durationMin,
+            deviceId: task.deviceId || '',
+            deviceName: task.deviceName || '无专用设备',
+            quantity: quantity,
+            unitPrice: unitPrice,
+            amount: amount,
+            note: task.effectNote,
+            patientSignature: '',
+            status: 'completed',
+            execSource: execSource,
+            createdAt: nowSec
+        };
+        records.unshift(execRecord);
+
+        const billRecord = {
+            id: nextId('BL', bills),
+            billingNo: 'KF-BILL-' + String(Date.now()).slice(-9),
+            planNo: planNo,
+            executionId: execId,
+            patientId: task.patientId,
+            treatmentItemId: task.treatmentItemId,
+            treatmentItemName: task.treatmentItemName,
+            hisItemCode: tInfo ? (tInfo.hisItemCode || '') : '',
+            therapistId: actor.id,
+            therapistName: actor.name,
+            execDept: execDept,
+            quantity: quantity,
+            unitPrice: unitPrice,
+            amount: amount,
+            scheduledDate: task.scheduledDate || execDate,
+            billingDate: execDate,
+            billingDateTime: nowSec,
+            operatedAt: nowSec,
+            sourceType: task.sourceType || 'PRSP_LOCAL',
+            hisOrderId: task.hisOrderId || '',
+            hisSyncStatus: 'LOCAL_ONLY',
+            hisBillNo: '',
+            status: 'active',
+            voidReason: '',
+            voidedAt: '',
+            createdAt: nowSec
+        };
+        bills.unshift(billRecord);
+
+        writeJson(KEYS.REHAB_TASKS, tasks);
+        writeJson(KEYS.EXECUTION_RECORDS, records);
+        writeJson(KEYS.BILLING_LEDGER, bills);
+
+        return { ok: true, task: task, record: execRecord, bill: billRecord };
+    }
+
+    function updateExecutionRecordNote(execId, noteText) {
+        const note = String(noteText || '').trim();
+        if (!execId || !note) return false;
+        const records = readJson(KEYS.EXECUTION_RECORDS, []);
+        const rec = records.find(function(r) { return r.id === execId; });
+        if (!rec) return false;
+        rec.note = note;
+        writeJson(KEYS.EXECUTION_RECORDS, records);
+
+        if (rec.taskId) {
+            const tasks = readJson(KEYS.REHAB_TASKS, []);
+            const task = tasks.find(function(t) { return t.id === rec.taskId; });
+            if (task) {
+                task.effectNote = note;
+                writeJson(KEYS.REHAB_TASKS, tasks);
+            }
+        }
+        return true;
+    }
+
     function nextId(prefix, list) {
         let maxNum = 0;
         (list || []).forEach(function(item) {
@@ -2762,6 +3162,9 @@
         GROUP_LABELS: GROUP_LABELS,
         LEVEL_LABELS: LEVEL_LABELS,
         TIMEPOINT_LABELS: TIMEPOINT_LABELS,
+        MANAGE_STATUS_LABELS: MANAGE_STATUS_LABELS,
+        EXEC_SOURCE_LABELS: EXEC_SOURCE_LABELS,
+        PATIENT_EXIT_REASONS: PATIENT_EXIT_REASONS,
         FREQUENCY_OPTIONS: FREQUENCY_OPTIONS,
         SCHEDULE_MODE_LABELS: SCHEDULE_MODE_LABELS,
         SHIFT_LABELS: SHIFT_LABELS,
@@ -2779,12 +3182,23 @@
         write: writeJson,
         resetAllDemoData: resetAllDemoData,
         formatNow: formatNow,
+        formatNowSeconds: formatNowSeconds,
         formatToday: formatToday,
         formatCurrency: formatCurrency,
         addHoursStr: addHoursStr,
         addDaysStr: addDaysStr,
         escapeHtml: escapeHtml,
         nextId: nextId,
+        isPatientExited: isPatientExited,
+        getAllRehabPatients: getAllRehabPatients,
+        getActiveRehabPatients: getActiveRehabPatients,
+        exitPatientManagement: exitPatientManagement,
+        restorePatientManagement: restorePatientManagement,
+        resolvePatientByQrCode: resolvePatientByQrCode,
+        startRehabTaskExecution: startRehabTaskExecution,
+        finishRehabTaskExecution: finishRehabTaskExecution,
+        updateExecutionRecordNote: updateExecutionRecordNote,
+        ensureTodayDemoRehabTasks: ensureTodayDemoRehabTasks,
         nextInpatientNo: nextInpatientNo,
         getAdmissionDeptOptions: getAdmissionDeptOptions,
         getAdmissionWardOptions: getAdmissionWardOptions,

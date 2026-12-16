@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>康复管理系统 - 康复计划详情</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../css/main.css?v=20261210_p13">
+    <link rel="stylesheet" href="../css/main.css?v=20261216_p23">
     <style>
         .prsp-detail-head {
             display: flex;
@@ -143,7 +143,7 @@
                 <div class="breadcrumb">
                     <i class="fas fa-home"></i>
                     <span>首页</span>
-                    <span>康复患者管理</span>
+                    <span>排班与执行</span>
                     <a href="prsp_plans.html">PRSP 康复计划</a>
                     <span>康复计划详情</span>
                 </div>
@@ -161,7 +161,6 @@
                 <div class="prsp-detail-head">
                     <h1 class="page-title">康复计划详情</h1>
                     <div class="prsp-head-actions">
-                        <button type="button" class="ui-btn ui-btn-default" id="dispatchBtn">前往排班</button>
                         <button type="button" class="ui-btn ui-btn-default" id="backListBtn">返回列表</button>
                     </div>
                 </div>
@@ -334,9 +333,9 @@
         </div>
     </div>
 
-    <script src="../js/rehabStore.js?v=20261210_p13"></script>
+    <script src="../js/rehabStore.js?v=20261216_p24"></script>
     <script src="../js/main.js"></script>
-    <script src="../js/sidebar.js?v=20261210_p13"></script>
+    <script src="../js/sidebar.js?v=20261216_p24"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             initSidebar('prsp_plans');
@@ -573,7 +572,6 @@
                     document.getElementById('summaryGrid').innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary);">未找到对应的康复计划记录</div>';
                     document.getElementById('planItemsBody').innerHTML = '<tr class="empty-row"><td colspan="12">暂无数据</td></tr>';
                     document.getElementById('historyTableBody').innerHTML = '<tr class="empty-row"><td colspan="5">暂无数据</td></tr>';
-                    document.getElementById('dispatchBtn').disabled = true;
                     document.getElementById('addPlanItemBtn').disabled = true;
                     return;
                 }
@@ -835,10 +833,6 @@
                 document.getElementById('planStopModal').classList.remove('is-open');
                 renderPage();
                 showMessage(`已停用【${stoppedName}】`, 'success');
-            });
-
-            document.getElementById('dispatchBtn').addEventListener('click', function() {
-                window.location.href = `schedule.html?planId=${encodeURIComponent(state.planId)}`;
             });
 
             document.getElementById('backListBtn').addEventListener('click', function() {
