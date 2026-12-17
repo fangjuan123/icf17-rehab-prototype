@@ -3,141 +3,278 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>管理后台</title>
+    <title>康复管理系统 - 登录</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/main.css?v=20261217_p19">
     <script src="js/mockData.js"></script>
     <script src="js/mockDataManager.js"></script>
     <script src="js/main.js"></script>
     <style>
         body {
-            background-color: #f5f7fa;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+            background-color: #eef5ff;
+            background-image:
+                radial-gradient(ellipse 65% 55% at 50% 50%, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0) 70%),
+                linear-gradient(145deg, #f7fbff 0%, #eef5ff 50%, #e5f0ff 100%);
         }
-        
-        .login-container {
-            width: 400px;
-            padding: 30px;
-            background-color: white;
-            border-radius: 4px;
-            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+
+        /* 柔和弥散发光光晕（无硬边） */
+        body::before,
+        body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(84px);
         }
-        
-        .login-header {
-            text-align: center;
-            margin-bottom: 28px;
+
+        body::before {
+            width: 540px;
+            height: 540px;
+            top: -160px;
+            left: -120px;
+            background: radial-gradient(circle, rgba(56, 152, 255, 0.34) 0%, rgba(96, 185, 255, 0.12) 48%, rgba(255, 255, 255, 0) 76%);
+        }
+
+        body::after {
+            width: 600px;
+            height: 600px;
+            right: -140px;
+            bottom: -180px;
+            background: radial-gradient(circle, rgba(22, 119, 255, 0.28) 0%, rgba(86, 198, 255, 0.14) 50%, rgba(255, 255, 255, 0) 78%);
+        }
+
+        .login-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            min-height: 520px;
+            display: flex;
+            background-color: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow:
+                0 20px 54px rgba(22, 119, 255, 0.12),
+                0 0 42px rgba(96, 181, 255, 0.16);
+        }
+
+        /* 左侧 2.5D 医疗插画与波浪过渡区 */
+        .login-visual {
+            position: relative;
+            width: 52%;
+            flex-shrink: 0;
+            background-color: #2173f5;
+            background-image: url('images/login-illustration.jpg?v=20261217_p19');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+        }
+
+        .login-wave-svg {
+            position: absolute;
+            top: 0;
+            right: -1px;
+            height: 100%;
+            width: 96px;
+            display: block;
+            pointer-events: none;
+        }
+
+        /* 右侧纯白登录表单区 */
+        .login-form-panel {
+            flex: 1;
+            min-width: 0;
+            background-color: #fff;
+            padding: 52px 54px 48px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         .login-brand {
-            display: inline-flex;
+            display: flex;
             align-items: center;
             justify-content: center;
             gap: 10px;
-            margin-bottom: 8px;
+            margin-bottom: 36px;
         }
 
-        .login-header h1 {
+        .login-brand svg {
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .login-brand h1 {
             font-size: 22px;
             font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0;
+            color: var(--primary-color);
+            margin: 0;
+            letter-spacing: 0.6px;
         }
-        
-        .login-header p {
-            color: var(--text-secondary);
-            font-size: 14px;
-        }
-        
+
         .input-group {
-            margin-bottom: 20px;
             position: relative;
+            display: flex;
+            align-items: center;
+            margin-bottom: 18px;
         }
-        
-        .input-group i {
+
+        .input-group .input-icon {
             position: absolute;
-            left: 12px;
-            top: 12px;
+            left: 15px;
+            font-size: 14px;
             color: var(--text-secondary);
+            pointer-events: none;
+            transition: color 0.2s;
         }
-        
+
         .input-group input {
             width: 100%;
-            padding: 10px 15px 10px 35px;
-            border-radius: var(--border-radius);
-            border: 1px solid var(--border-color);
-            font-size: var(--font-size-base);
-            transition: all 0.3s;
-        }
-        
-        .input-group input:focus {
-            border-color: var(--primary-color);
+            height: 44px;
+            padding: 0 40px 0 40px;
+            border: 1px solid #eef2f7;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text-primary);
+            background-color: #f4f7fc;
             outline: none;
-            box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+            transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
         }
-        
+
+        .input-group input::placeholder {
+            color: #9aa5b4;
+        }
+
+        .input-group input:focus {
+            background-color: #fff;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+        }
+
+        .input-group:focus-within .input-icon {
+            color: var(--primary-color);
+        }
+
+        .pwd-toggle {
+            position: absolute;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: color 0.2s, background-color 0.2s;
+        }
+
+        .pwd-toggle:hover {
+            color: var(--primary-color);
+            background-color: var(--primary-soft);
+        }
+
+        .login-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 2px 0 26px;
+            font-size: 14px;
+            color: var(--text-regular);
+        }
+
+        .remember-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .remember-check input {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+
         .login-btn {
             width: 100%;
-            padding: 12px;
-            background-color: var(--primary-color);
-            color: white;
+            height: 44px;
             border: none;
-            border-radius: var(--border-radius);
-            font-size: 16px;
+            border-radius: 22px;
+            background: linear-gradient(90deg, #4397ff 0%, #1677ff 60%, #1261e6 100%);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 500;
+            font-family: inherit;
+            letter-spacing: 3px;
             cursor: pointer;
-            transition: all 0.3s;
+            box-shadow: 0 6px 16px rgba(22, 119, 255, 0.28);
+            transition: transform 0.15s, box-shadow 0.2s, filter 0.2s, opacity 0.2s;
         }
-        
-        .login-btn:hover {
-            opacity: 0.9;
+
+        .login-btn:hover:not(:disabled) {
+            filter: brightness(1.04);
+            box-shadow: 0 8px 20px rgba(22, 119, 255, 0.34);
         }
-        
-        .login-footer {
-            margin-top: 20px;
-            text-align: center;
-            color: var(--text-secondary);
-            font-size: 13px;
+
+        .login-btn:active:not(:disabled) {
+            transform: translateY(1px);
         }
-        
-        .message {
-            position: fixed;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 10px 20px;
-            border-radius: 4px;
-            color: white;
-            font-size: 14px;
-            opacity: 1;
-            transition: all 0.3s;
-            z-index: 9999;
+
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
-        
-        .message-success {
-            background-color: #67C23A;
-        }
-        
-        .message-error {
-            background-color: #F56C6C;
-        }
-        
-        .message-info {
-            background-color: #909399;
-        }
-        
-        .message-warning {
-            background-color: #E6A23C;
+
+        @media screen and (max-width: 820px) {
+            .login-shell {
+                max-width: 420px;
+                min-height: 0;
+                flex-direction: column;
+            }
+
+            .login-visual {
+                width: 100%;
+                height: 220px;
+            }
+
+            .login-wave-svg {
+                display: none;
+            }
+
+            .login-form-panel {
+                padding: 32px 28px 36px;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="login-container">
-        <div class="login-header">
+    <div class="login-shell">
+        <div class="login-visual" aria-hidden="true">
+            <svg class="login-wave-svg" viewBox="0 0 96 520" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M52,0 C18,95 6,165 44,258 C78,342 74,435 16,520 L96,520 L96,0 Z" fill="rgba(255,255,255,0.28)"/>
+                <path d="M70,0 C36,92 26,168 60,260 C92,346 86,438 34,520 L96,520 L96,0 Z" fill="#ffffff"/>
+            </svg>
+        </div>
+
+        <div class="login-form-panel">
             <div class="login-brand">
-                <svg viewBox="0 0 32 32" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg viewBox="0 0 32 32" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <defs>
                         <linearGradient id="loginBrandGrad" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
                             <stop offset="0%" stop-color="#358BFF"/>
@@ -153,41 +290,43 @@
                 </svg>
                 <h1>康复管理系统</h1>
             </div>
-            <p>专业的医疗康复患者管理平台</p>
-        </div>
-        
-        <form id="loginForm">
-            <div class="input-group">
-                <i class="fas fa-user"></i>
-                <input type="text" id="username" name="username" placeholder="用户名" value="admin" required>
-            </div>
-            
-            <div class="input-group">
-                <i class="fas fa-lock"></i>
-                <input type="password" id="password" name="password" placeholder="密码" value="admin123" required>
-            </div>
-            
-            <button type="submit" class="login-btn" id="loginBtn">登录</button>
-        </form>
-        
-        <div class="login-footer">
-            ©2023 康复管理系统 - 技术支持热线: 400-123-4567
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <i class="far fa-user input-icon"></i>
+                    <input type="text" id="username" name="username" placeholder="请输入账号" value="admin" autocomplete="username" required>
+                </div>
+
+                <div class="input-group">
+                    <i class="fas fa-lock input-icon"></i>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" value="admin123" autocomplete="current-password" required>
+                    <button type="button" class="pwd-toggle" id="pwdToggleBtn" aria-label="显示或隐藏密码" title="显示/隐藏密码">
+                        <i class="far fa-eye"></i>
+                    </button>
+                </div>
+
+                <div class="login-options">
+                    <label class="remember-check">
+                        <input type="checkbox" id="rememberPwd" checked>
+                        <span>记住密码</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="login-btn" id="loginBtn">登录</button>
+            </form>
         </div>
     </div>
-    
+
     <script>
         // 模拟请求函数
         function request(url, method, data) {
             return new Promise((resolve, reject) => {
-                // 模拟网络延迟
                 setTimeout(() => {
-                    // 模拟登录验证
                     if (url === '/api/login') {
                         const username = data.username;
                         const password = data.password;
-                        
-                        // 简单验证：admin/admin123 或 doctor/doctor123
-                        if ((username === 'admin' && password === 'admin123') || 
+
+                        if ((username === 'admin' && password === 'admin123') ||
                             (username === 'doctor' && password === 'doctor123')) {
                             resolve({
                                 code: 200,
@@ -205,20 +344,17 @@
                             });
                         }
                     } else {
-                        // 其他请求
                         resolve({
                             code: 200,
                             message: '操作成功',
                             data: {}
                         });
                     }
-                }, 1000); // 模拟1秒延迟
+                }, 800);
             });
         }
-        
-        // 页面加载完毕后执行
+
         document.addEventListener('DOMContentLoaded', function() {
-            // 如果已经登录过，直接跳转到主页
             const userData = localStorage.getItem('rehab_system_user');
             if (userData) {
                 try {
@@ -230,72 +366,72 @@
                     console.error('解析用户数据失败', e);
                 }
             }
-            
-            // 处理登录表单提交
+
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const rememberInput = document.getElementById('rememberPwd');
+
+            try {
+                const saved = JSON.parse(localStorage.getItem('rehab_login_remember') || 'null');
+                if (saved && saved.username) {
+                    usernameInput.value = saved.username;
+                    passwordInput.value = saved.password || '';
+                    rememberInput.checked = true;
+                }
+            } catch (e) {}
+
+            const pwdToggleBtn = document.getElementById('pwdToggleBtn');
+            pwdToggleBtn.addEventListener('click', function() {
+                const isPwd = passwordInput.type === 'password';
+                passwordInput.type = isPwd ? 'text' : 'password';
+                const icon = pwdToggleBtn.querySelector('i');
+                icon.className = isPwd ? 'far fa-eye-slash' : 'far fa-eye';
+            });
+
             document.getElementById('loginForm').addEventListener('submit', function(e) {
                 e.preventDefault();
-                
-                const username = document.getElementById('username').value;
-                const password = document.getElementById('password').value;
-                
+
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value;
+
                 if (!username || !password) {
-                    showMessage('用户名和密码不能为空', 'error');
+                    showMessage('账号和密码不能为空', 'error');
                     return;
                 }
-                
-                // 禁用登录按钮并显示加载状态
+
                 const loginBtn = document.getElementById('loginBtn');
                 loginBtn.disabled = true;
-                loginBtn.textContent = '提交中...';
-                
-                // 模拟登录请求
+                loginBtn.textContent = '登录中...';
+
                 request('/api/login', 'POST', { username, password })
-                    .then(response => {
-                        // 登录成功
-                        const userData = {
+                    .then(() => {
+                        if (rememberInput.checked) {
+                            localStorage.setItem('rehab_login_remember', JSON.stringify({ username, password }));
+                        } else {
+                            localStorage.removeItem('rehab_login_remember');
+                        }
+
+                        const userObj = {
                             username: username,
                             name: username === 'admin' ? '管理员' : '医生',
                             role: username === 'admin' ? 'admin' : 'doctor',
                             token: 'mock-token-' + Date.now()
                         };
-                        
-                        // 保存用户数据
-                        localStorage.setItem('rehab_system_user', JSON.stringify(userData));
-                        
-                        // 显示成功消息
-                        showMessage('登录成功');
-                        
-                        // 跳转到首页
+
+                        localStorage.setItem('rehab_system_user', JSON.stringify(userObj));
+                        showMessage('登录成功', 'success');
+
                         setTimeout(() => {
                             window.location.href = 'pages/dashboard.html';
-                        }, 1000);
+                        }, 600);
                     })
                     .catch(error => {
-                        // 显示错误消息
-                        showMessage(error.message || '登录失败，请检查用户名和密码', 'error');
-                        
-                        // 恢复按钮状态
+                        showMessage(error.message || '登录失败，请检查账号和密码', 'error');
                         loginBtn.disabled = false;
                         loginBtn.textContent = '登录';
                     });
             });
-            
-            // 显示消息提示
-            window.showMessage = function(message, type = 'success') {
-                const messageElement = document.createElement('div');
-                messageElement.className = `message message-${type}`;
-                messageElement.textContent = message;
-                document.body.appendChild(messageElement);
-                
-                // 2秒后自动消失
-                setTimeout(() => {
-                    messageElement.style.opacity = '0';
-                    setTimeout(() => {
-                        document.body.removeChild(messageElement);
-                    }, 300);
-                }, 2000);
-            };
         });
     </script>
 </body>
-</html> 
+</html>
